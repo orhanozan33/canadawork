@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "Service" ADD COLUMN     "cost" DECIMAL(12,2),
+ADD COLUMN     "link" VARCHAR(255),
+ADD COLUMN     "note" TEXT,
+ADD COLUMN     "position" INTEGER NOT NULL DEFAULT 100;

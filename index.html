@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ServisBul | Yerel Hizmetleri Kolayca Bulun</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --background: #f5f7fb;
+        --surface: #ffffff;
+        --primary: #275efe;
+        --primary-dark: #1d45b5;
+        --accent: #ffd166;
+        --text-main: #1f2a44;
+        --text-muted: #4c5d7a;
+        --border: #dbe2ef;
+        --shadow: 0 10px 30px rgba(31, 42, 68, 0.12);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        background: var(--background);
+        color: var(--text-main);
+        line-height: 1.6;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        background: var(--surface);
+        box-shadow: 0 1px 0 var(--border);
+      }
+
+      .top-bar {
+        max-width: 1240px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 24px;
+        gap: 32px;
+      }
+
+      .logo {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--primary);
+      }
+
+      nav {
+        display: flex;
+        gap: 20px;
+        align-items: center;
+        flex: 1;
+      }
+
+      nav a {
+        font-weight: 600;
+        color: var(--text-muted);
+        transition: color 0.2s;
+      }
+
+      nav a:hover,
+      nav a:focus {
+        color: var(--primary);
+      }
+
+      .cta-link {
+        padding: 10px 20px;
+        border-radius: 999px;
+        background: var(--primary);
+        color: #fff;
+        font-weight: 600;
+        transition: background 0.2s;
+      }
+
+      .cta-link:hover {
+        background: var(--primary-dark);
+      }
+
+      main {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 32px 24px 120px;
+      }
+
+      .hero {
+        display: grid;
+        gap: 32px;
+        padding: 56px;
+        background: linear-gradient(130deg, rgba(39, 94, 254, 0.1), rgba(39, 94, 254, 0));
+        border-radius: 32px;
+        box-shadow: var(--shadow);
+        margin-bottom: 72px;
+      }
+
+      .hero h1 {
+        font-size: clamp(2rem, 3.4vw, 3.1rem);
+        margin: 0;
+      }
+
+      .hero p {
+        max-width: 520px;
+        margin: 0;
+        color: var(--text-muted);
+      }
+
+      .search-bar {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+
+      .search-bar input[type="text"],
+      .search-bar input[type="search"] {
+        flex: 1 1 260px;
+        padding: 14px 18px;
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        font-size: 1rem;
+        transition: border-color 0.2s, box-shadow 0.2s;
+      }
+
+      .search-bar input:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 4px rgba(39, 94, 254, 0.2);
+      }
+
+      .search-bar button {
+        padding: 14px 28px;
+        border-radius: 14px;
+        border: none;
+        background: var(--primary);
+        color: #fff;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.2s, background 0.2s;
+      }
+
+      .search-bar button:hover {
+        transform: translateY(-1px);
+        background: var(--primary-dark);
+      }
+
+      .pill-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        color: var(--text-muted);
+      }
+
+      .pill-row span {
+        padding: 10px 16px;
+        border-radius: 999px;
+        background: rgba(255, 209, 102, 0.18);
+        font-weight: 600;
+        color: var(--text-main);
+      }
+
+      .section-heading {
+        margin: 0 0 24px;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+      }
+
+      .section-heading h2 {
+        margin: 0;
+        font-size: 1.75rem;
+      }
+
+      .card-grid {
+        display: grid;
+        gap: 24px;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      }
+
+      .service-card {
+        background: var(--surface);
+        border-radius: 20px;
+        padding: 24px;
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .service-card h3 {
+        margin: 0;
+        font-size: 1.1rem;
+      }
+
+      .service-card .meta {
+        color: var(--text-muted);
+        font-size: 0.95rem;
+      }
+
+      .service-card button {
+        align-self: flex-start;
+        padding: 10px 18px;
+        border-radius: 12px;
+        border: none;
+        background: rgba(39, 94, 254, 0.12);
+        color: var(--primary);
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+
+      .service-card button:hover {
+        background: rgba(39, 94, 254, 0.24);
+      }
+
+      .benefits {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 24px;
+        margin-bottom: 72px;
+      }
+
+      .benefit-item {
+        background: var(--surface);
+        border-radius: 24px;
+        padding: 28px;
+        box-shadow: var(--shadow);
+      }
+
+      .benefit-item h3 {
+        margin: 0 0 12px;
+      }
+
+      .timeline {
+        background: var(--surface);
+        padding: 40px;
+        border-radius: 28px;
+        box-shadow: var(--shadow);
+        margin-bottom: 72px;
+      }
+
+      .timeline-steps {
+        display: grid;
+        gap: 24px;
+      }
+
+      .timeline-step {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 24px;
+        align-items: start;
+      }
+
+      .step-index {
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        background: var(--primary);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+      }
+
+      .provider-callout {
+        display: grid;
+        gap: 18px;
+        background: radial-gradient(circle at top left, rgba(255, 209, 102, 0.35), rgba(255, 209, 102, 0));
+        padding: 44px;
+        border-radius: 28px;
+        box-shadow: var(--shadow);
+        margin-bottom: 72px;
+      }
+
+      .provider-callout h2 {
+        margin: 0;
+      }
+
+      .provider-callout p {
+        margin: 0;
+        color: var(--text-muted);
+      }
+
+      .provider-callout button {
+        justify-self: start;
+        padding: 14px 26px;
+        border-radius: 14px;
+        border: none;
+        background: var(--primary);
+        color: #fff;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+
+      .provider-callout button:hover {
+        background: var(--primary-dark);
+      }
+
+      .catalog {
+        background: var(--surface);
+        border-radius: 28px;
+        padding: 40px;
+        box-shadow: var(--shadow);
+        margin-bottom: 72px;
+      }
+
+      .catalog-columns {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 24px;
+      }
+
+      .catalog-list {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .catalog-list li {
+        color: var(--text-muted);
+        font-weight: 500;
+      }
+
+      .app-banner {
+        display: grid;
+        gap: 18px;
+        background: var(--primary);
+        border-radius: 28px;
+        color: #fff;
+        padding: 42px;
+        box-shadow: var(--shadow);
+      }
+
+      .app-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+      }
+
+      .app-buttons a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 12px 18px;
+        border-radius: 14px;
+        background: rgba(0, 0, 0, 0.15);
+        font-weight: 600;
+      }
+
+      footer {
+        background: #0f172a;
+        color: rgba(255, 255, 255, 0.78);
+        padding: 48px 24px 64px;
+      }
+
+      .footer-inner {
+        max-width: 1240px;
+        margin: 0 auto;
+        display: grid;
+        gap: 36px;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      }
+
+      .footer-inner h4 {
+        margin: 0 0 12px;
+        color: #fff;
+      }
+
+      .footer-inner ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 10px;
+      }
+
+      .footer-bottom {
+        max-width: 1240px;
+        margin: 24px auto 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        justify-content: space-between;
+        color: rgba(255, 255, 255, 0.6);
+        font-size: 0.9rem;
+      }
+
+      @media (max-width: 900px) {
+        .hero {
+          padding: 40px 28px;
+        }
+
+        nav {
+          display: none;
+        }
+
+        .top-bar {
+          justify-content: space-between;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="top-bar">
+        <a class="logo" href="#">ServisBul</a>
+        <nav>
+          <a href="#trend">Öne Çıkanlar</a>
+          <a href="#benefits">Neden ServisBul?</a>
+          <a href="#workflow">Nasıl Çalışır?</a>
+          <a href="#catalog">Hizmet Kataloğu</a>
+          <a href="#app">Mobil Uygulama</a>
+        </nav>
+        <a class="cta-link" href="#provider">Profesyonel Olarak Katıl</a>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div>
+          <h1>Her İş İçin Yerel Uzmanları Dakikalar İçinde Bulun</h1>
+          <p>
+            ServisBul, ihtiyaç duyduğunuz hizmeti bulunduğunuz bölgedeki onaylı ve puanlanmış uzmanlarla bir araya getirir. Tek form, birden fazla teklif, kontrol sizde.
+          </p>
+        </div>
+        <form class="search-bar" autocomplete="on">
+          <input type="search" name="service" placeholder="Hangi hizmete ihtiyacınız var?" aria-label="Hizmet ara" />
+          <input type="text" name="location" placeholder="Şehir veya ilçe" aria-label="Konum" />
+          <button type="submit">Teklifleri Gör</button>
+        </form>
+        <div class="pill-row">
+          <span>Ev Bakımı</span>
+          <span>Tadilat &amp; Dekorasyon</span>
+          <span>Özel Ders</span>
+          <span>Taşınma &amp; Nakliye</span>
+        </div>
+      </section>
+
+      <section id="trend">
+        <div class="section-heading">
+          <h2>Öne Çıkan Hizmet Başlıkları</h2>
+          <a href="#catalog">Tümünü Gör</a>
+        </div>
+        <div class="card-grid">
+          <article class="service-card">
+            <h3>Evden Eve Taşıma</h3>
+            <span class="meta">3.120 uzman · %98 memnuniyet</span>
+            <p>Taşınma planınızı geniş araç filosu ve sigortalı ekiplerle stressiz planlayın.</p>
+            <button type="button">Teklif Al</button>
+          </article>
+          <article class="service-card">
+            <h3>Detaylı Ev Temizliği</h3>
+            <span class="meta">9.880 uzman · Esnek randevu</span>
+            <p>Ev temizliğinizi profesyonel ekipler ve çevre dostu ürünlerle planlayın.</p>
+            <button type="button">Rezervasyon Yap</button>
+          </article>
+          <article class="service-card">
+            <h3>Boyama &amp; Yenileme</h3>
+            <span class="meta">10.540 uzman · 4.8 ortalama puan</span>
+            <p>Duvarlarınızı ustasından boya seçenekleriyle yenileyin, renk danışmanlığı dahil.</p>
+            <button type="button">Teklif Al</button>
+          </article>
+          <article class="service-card">
+            <h3>Banyo Yenileme</h3>
+            <span class="meta">7.420 uzman · Garanti kapsamı</span>
+            <p>Seramikten tesisata tüm banyo dönüşümünü tek ekipten yönetin.</p>
+            <button type="button">Proje Planla</button>
+          </article>
+        </div>
+      </section>
+
+      <section id="benefits" class="benefits">
+        <article class="benefit-item">
+          <h3>Doğrulanmış Uzmanlar</h3>
+          <p>ServisBul profillerinde kimlik, vergi ve sertifika kontrolleri tamamlanmış profesyoneller listelenir. Geçmiş iş değerlendirmeleri karar verirken rehberiniz olur.</p>
+        </article>
+        <article class="benefit-item">
+          <h3>Zaman Kazandıran Platform</h3>
+          <p>İhtiyacınızı detaylandırın, aynı gün içinde müsait uzmanlardan kişiselleştirilmiş teklifler alın. Tek ekrandan fiyat ve zaman planlarını karşılaştırın.</p>
+        </article>
+        <article class="benefit-item">
+          <h3>Güvence ve Destek</h3>
+          <p>ServisBul seçtiğiniz teklifleri proje tamamlanana kadar izler. Plan dışı durumlarda destek ekibimiz devreye girer, ödemeler güvende kalır.</p>
+        </article>
+        <article class="benefit-item">
+          <h3>Akıllı Eşleştirme</h3>
+          <p>Yakın çevrenizden, yüksek puanlı profesyonelleri tercihlerinize göre otomatik eşleştirir; istediğiniz uzmanla direkt iletişime geçersiniz.</p>
+        </article>
+      </section>
+
+      <section id="workflow" class="timeline">
+        <div class="section-heading">
+          <h2>Üç Adımda ServisBul</h2>
+        </div>
+        <div class="timeline-steps">
+          <div class="timeline-step">
+            <span class="step-index">1</span>
+            <div>
+              <h3>İhtiyacınızı Anlatın</h3>
+              <p>Basit sorularla projenizi tanımlayın, fotoğraf ekleyerek uzmanların doğru plan yapmasını sağlayın.</p>
+            </div>
+          </div>
+          <div class="timeline-step">
+            <span class="step-index">2</span>
+            <div>
+              <h3>Özel Teklifleri Karşılaştırın</h3>
+              <p>Müsait profesyonellerden fiyat, süre ve garanti bilgilerini aynı anda görüntüleyin; sohbetle detaylandırın.</p>
+            </div>
+          </div>
+          <div class="timeline-step">
+            <span class="step-index">3</span>
+            <div>
+              <h3>Onaylayın ve Takip Edin</h3>
+              <p>Seçiminizi yapın, proje takvimini uygulama üzerinden takip edin. Tamamlanan her hizmet için puan verin.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="provider" class="provider-callout">
+        <h2>Uzmanların Tercihi: ServisBul</h2>
+        <p>Her ay binlerce yeni talep ServisBul üzerinden profesyonellere ulaşıyor. Profilinizi oluşturun, iş planınızı doldurun ve müşterilerle güvenle çalışmaya başlayın.</p>
+        <button type="button">Ücretsiz Hesap Aç</button>
+      </section>
+
+      <section id="catalog" class="catalog">
+        <div class="section-heading">
+          <h2>Hizmet Kataloğu</h2>
+        </div>
+        <div class="catalog-columns">
+          <div>
+            <h3>Ev &amp; Yaşam</h3>
+            <ul class="catalog-list">
+              <li>Villa Temizliği</li>
+              <li>Perde &amp; Halı Bakımı</li>
+              <li>Mobilya Montajı</li>
+              <li>Beyaz Eşya Servisi</li>
+              <li>Akıllı Ev Kurulumu</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Tadilat &amp; Onarım</h3>
+            <ul class="catalog-list">
+              <li>Mutfak Yenileme</li>
+              <li>İzolasyon Uygulamaları</li>
+              <li>Elektrik &amp; Tesisat</li>
+              <li>Parke Döşeme</li>
+              <li>Çatı Onarımı</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Eğitim &amp; Destek</h3>
+            <ul class="catalog-list">
+              <li>Yabancı Dil Dersleri</li>
+              <li>STEM Atölyeleri</li>
+              <li>Müzik &amp; Sanat Eğitimi</li>
+              <li>Üniversite Hazırlık</li>
+              <li>Yaşam Koçluğu</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Taşınma &amp; Lojistik</h3>
+            <ul class="catalog-list">
+              <li>Şehir İçi Nakliye</li>
+              <li>Parça Eşya Gönderimi</li>
+              <li>Depolama Çözümleri</li>
+              <li>Ofis Taşıma Planlama</li>
+              <li>Uluslararası Taşınma</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="app" class="app-banner">
+        <h2>ServisBul Uygulaması ile İşlerinizi Anlık Yönetin</h2>
+        <p>Teklifleri anında görün, mesajlara yanıt verin, takımınızla görev paylaşın. Mobil uygulamamız iOS ve Android’de ücretsiz.</p>
+        <div class="app-buttons">
+          <a href="#" aria-label="App Store">App Store</a>
+          <a href="#" aria-label="Google Play">Google Play</a>
+          <a href="#" aria-label="Web Uygulama">Web Uygulaması</a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="footer-inner">
+        <div>
+          <h4>ServisBul</h4>
+          <p>Yerel hizmetleri şeffaf ve güvenli biçimde bulmanız için 2015’ten beri yanınızdayız.</p>
+        </div>
+        <div>
+          <h4>Keşfedin</h4>
+          <ul>
+            <li><a href="#trend">Öne Çıkanlar</a></li>
+            <li><a href="#benefits">Platform Avantajları</a></li>
+            <li><a href="#workflow">Süreç</a></li>
+            <li><a href="#catalog">Katalog</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Kaynaklar</h4>
+          <ul>
+            <li><a href="#">Yardım Merkezi</a></li>
+            <li><a href="#">Blog</a></li>
+            <li><a href="#">Topluluk</a></li>
+            <li><a href="#">Basın</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Yasal</h4>
+          <ul>
+            <li><a href="#">Kullanım Şartları</a></li>
+            <li><a href="#">Gizlilik Politikası</a></li>
+            <li><a href="#">Çerez Politikası</a></li>
+            <li><a href="#">Kullanıcı Aydınlatması</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>.</span>
+        <span></span>
+      </div>
+    </footer>
+  </body>
+</html>
+

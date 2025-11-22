@@ -1,0 +1,183 @@
+.feature-dialog__overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 2100;
+}
+
+.feature-dialog__card {
+  width: min(100%, 720px);
+  max-height: 90vh;
+  background: #ffffff;
+  border-radius: 24px;
+  box-shadow: 0 50px 90px rgba(15, 23, 42, 0.35);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.feature-dialog__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 26px 30px 20px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.feature-dialog__header h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  color: #0f172a;
+}
+
+.feature-dialog__header p {
+  margin: 6px 0 0;
+  color: #475569;
+}
+
+.feature-dialog__close {
+  background: none;
+  border: none;
+  font-size: 1.9rem;
+  line-height: 1;
+  cursor: pointer;
+  color: #1f2937;
+}
+
+.feature-dialog__form {
+  display: grid;
+  gap: 18px;
+  padding: 26px 30px 32px;
+  overflow-y: auto;
+}
+
+.feature-dialog__form label {
+  display: grid;
+  gap: 8px;
+  color: #1f2937;
+  font-weight: 600;
+}
+
+.feature-dialog__form input,
+.feature-dialog__form textarea {
+  border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  padding: 12px 14px;
+  font-size: 0.95rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.feature-dialog__form textarea {
+  resize: vertical;
+  min-height: 120px;
+}
+
+.feature-dialog__form input:focus,
+.feature-dialog__form textarea:focus {
+  border-color: rgba(37, 99, 235, 0.6);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+  outline: none;
+}
+
+.feature-dialog__full {
+  grid-column: 1 / -1;
+}
+
+.feature-dialog__file input {
+  padding: 8px 0;
+}
+
+.feature-dialog__preview {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  padding: 12px;
+  border: 1px dashed rgba(148, 163, 184, 0.35);
+  border-radius: 16px;
+  background: rgba(248, 250, 252, 0.6);
+}
+
+.feature-dialog__preview img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.2);
+}
+
+.feature-dialog__error {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.feature-dialog__success {
+  color: #047857;
+  font-weight: 600;
+}
+
+.feature-dialog__actions {
+  display: flex;
+  gap: 14px;
+  justify-content: flex-end;
+}
+
+.feature-dialog__actions button {
+  border: none;
+  border-radius: 999px;
+  padding: 10px 22px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.feature-dialog__actions button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.3);
+}
+
+.feature-dialog__actions button:disabled {
+  opacity: 0.7;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.feature-dialog__actions button:first-of-type {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #fff;
+}
+
+.feature-dialog__actions button.secondary {
+  background: rgba(148, 163, 184, 0.2);
+  color: #1f2937;
+}
+
+.feature-dialog__actions button.danger {
+  background: rgba(239, 68, 68, 0.15);
+  color: #b91c1c;
+}
+
+.feature-dialog__actions button.danger:hover {
+  box-shadow: 0 10px 24px rgba(239, 68, 68, 0.25);
+}
+
+@media (max-width: 640px) {
+  .feature-dialog__card {
+    border-radius: 18px;
+  }
+
+  .feature-dialog__header,
+  .feature-dialog__form {
+    padding: 22px;
+  }
+
+  .feature-dialog__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+

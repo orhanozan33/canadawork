@@ -1,0 +1,1947 @@
+// Service name translations for all 452 services
+// This file contains translations for all services in the system
+
+export const SERVICE_TRANSLATIONS: Record<string, Record<string, string>> = {
+  // TEMIZLIK (Cleaning) services
+  "Apartman Temizliği": {
+    "en": "Apartment Cleaning", "fr": "Nettoyage d'Appartement", "it": "Pulizia Appartamento", "es": "Limpieza de Apartamento",
+    "ar": "تنظيف الشقة", "fa": "نظافت آپارتمان", "zh": "公寓清洁", "ja": "アパート清掃", "hi": "अपार्टमेंट सफाई", "he": "ניקיון דירה",
+  },
+  "Böcek İlaçlama": {
+    "en": "Pest Control", "fr": "Dératisation", "it": "Disinfestazione", "es": "Control de Plagas",
+    "ar": "مكافحة الآفات", "fa": "سمپاشی", "zh": "害虫防治", "ja": "害虫駆除", "hi": "कीट नियंत्रण", "he": "הדברת מזיקים",
+  },
+  "Buharlı Ev Temizliği": {
+    "en": "Steam House Cleaning", "fr": "Nettoyage à la Vapeur", "it": "Pulizia a Vapore", "es": "Limpieza con Vapor",
+    "ar": "تنظيف المنزل بالبخار", "fa": "نظافت بخار", "zh": "蒸汽房屋清洁", "ja": "スチームハウスクリーニング", "hi": "भाप घर सफाई", "he": "ניקיון בית באדים",
+  },
+  "Cam Silme": {
+    "en": "Window Cleaning", "fr": "Nettoyage de Vitres", "it": "Pulizia Vetri", "es": "Limpieza de Ventanas",
+    "ar": "تنظيف النوافذ", "fa": "شیشه‌شویی", "zh": "窗户清洁", "ja": "窓掃除", "hi": "खिड़की सफाई", "he": "ניקיון חלונות",
+  },
+  "Dış Cephe Cam Silme": {
+    "en": "Exterior Window Cleaning", "fr": "Nettoyage de Vitres Extérieures", "it": "Pulizia Vetri Esterni", "es": "Limpieza de Ventanas Exteriores",
+    "ar": "تنظيف النوافذ الخارجية", "fa": "شیشه‌شویی نمای بیرونی", "zh": "外窗清洁", "ja": "外窓清掃", "hi": "बाहरी खिड़की सफाई", "he": "ניקיון חלונות חיצוניים",
+  },
+  "Dükkan Temizliği": {
+    "en": "Shop Cleaning", "fr": "Nettoyage de Magasin", "it": "Pulizia Negozio", "es": "Limpieza de Tienda",
+    "ar": "تنظيف المتجر", "fa": "نظافت فروشگاه", "zh": "商店清洁", "ja": "店舗清掃", "hi": "दुकान सफाई", "he": "ניקיון חנות",
+  },
+  "Ev Cam Silme": {
+    "en": "Home Window Cleaning", "fr": "Nettoyage de Vitres à Domicile", "it": "Pulizia Vetri a Casa", "es": "Limpieza de Ventanas en Casa",
+    "ar": "تنظيف نوافذ المنزل", "fa": "شیشه‌شویی منزل", "zh": "家庭窗户清洁", "ja": "家庭窓掃除", "hi": "घर की खिड़की सफाई", "he": "ניקיון חלונות בית",
+  },
+  "Evde Koltuk Yıkama": {
+    "en": "Home Sofa Cleaning", "fr": "Nettoyage de Canapé à Domicile", "it": "Pulizia Divano a Casa", "es": "Limpieza de Sofá en Casa",
+    "ar": "تنظيف الأريكة في المنزل", "fa": "شستشوی مبل در منزل", "zh": "家庭沙发清洁", "ja": "家庭ソファ清掃", "hi": "घर सोफा सफाई", "he": "ניקיון ספה ביתית",
+  },
+  "Ev İlaçlama": {
+    "en": "Home Pest Control", "fr": "Dératisation à Domicile", "it": "Disinfestazione Domestica", "es": "Control de Plagas en Casa",
+    "ar": "مكافحة الآفات المنزلية", "fa": "سمپاشی منزل", "zh": "家庭害虫防治", "ja": "家庭害虫駆除", "hi": "घर कीट नियंत्रण", "he": "הדברת מזיקים ביתית",
+  },
+  "İlaçlama": {
+    "en": "Pest Control", "fr": "Dératisation", "it": "Disinfestazione", "es": "Control de Plagas",
+    "ar": "مكافحة الآفات", "fa": "سمپاشی", "zh": "害虫防治", "ja": "害虫駆除", "hi": "कीट नियंत्रण", "he": "הדברת מזיקים",
+  },
+  "Ev Temizliği": {
+    "en": "House Cleaning", "fr": "Nettoyage de Maison", "it": "Pulizia Casa", "es": "Limpieza de Casa",
+    "ar": "تنظيف المنزل", "fa": "نظافت منزل", "zh": "房屋清洁", "ja": "ハウスクリーニング", "hi": "घर सफाई", "he": "ניקיון בית",
+  },
+  "Halı Yıkama": {
+    "en": "Carpet Cleaning", "fr": "Nettoyage de Tapis", "it": "Pulizia Tappeti", "es": "Limpieza de Alfombras",
+    "ar": "تنظيف السجاد", "fa": "شستشوی فرش", "zh": "地毯清洁", "ja": "カーペット清掃", "hi": "कार्पेट सफाई", "he": "ניקיון שטיחים",
+  },
+  "Halı Yıkama Makinesi Kiralama": {
+    "en": "Carpet Cleaning Machine Rental", "fr": "Location de Machine à Nettoyer les Tapis", "it": "Noleggio Macchina Pulizia Tappeti", "es": "Alquiler de Máquina de Limpieza de Alfombras",
+    "ar": "استئجار آلة تنظيف السجاد", "fa": "اجاره دستگاه فرش‌شویی", "zh": "地毯清洁机租赁", "ja": "カーペット清掃機レンタル", "hi": "कार्पेट सफाई मशीन किराया", "he": "השכרת מכונת ניקיון שטיחים",
+  },
+  "İnşaat Sonrası Temizlik": {
+    "en": "Post-Construction Cleaning", "fr": "Nettoyage Post-Construction", "it": "Pulizia Post-Costruzione", "es": "Limpieza Post-Construcción",
+    "ar": "تنظيف ما بعد البناء", "fa": "نظافت پس از ساخت", "zh": "施工后清洁", "ja": "建設後清掃", "hi": "निर्माण के बाद सफाई", "he": "ניקיון לאחר בנייה",
+  },
+  "Koltuk Yıkama": {
+    "en": "Sofa Cleaning", "fr": "Nettoyage de Canapé", "it": "Pulizia Divano", "es": "Limpieza de Sofá",
+    "ar": "تنظيف الأريكة", "fa": "شستشوی مبل", "zh": "沙发清洁", "ja": "ソファ清掃", "hi": "सोफा सफाई", "he": "ניקיון ספה",
+  },
+  "Kuru Temizleme": {
+    "en": "Dry Cleaning", "fr": "Nettoyage à Sec", "it": "Lavaggio a Secco", "es": "Limpieza en Seco",
+    "ar": "التنظيف الجاف", "fa": "خشک‌شویی", "zh": "干洗", "ja": "ドライクリーニング", "hi": "ड्राई क्लीनिंग", "he": "ניקוי יבש",
+  },
+  "Mağaza Cam Temizliği": {
+    "en": "Store Window Cleaning", "fr": "Nettoyage de Vitrines", "it": "Pulizia Vetrine", "es": "Limpieza de Escaparates",
+    "ar": "تنظيف واجهات المتاجر", "fa": "شیشه‌شویی فروشگاه", "zh": "商店橱窗清洁", "ja": "店舗窓清掃", "hi": "दुकान खिड़की सफाई", "he": "ניקיון חלונות חנות",
+  },
+  "Merdiven Temizliği": {
+    "en": "Stair Cleaning", "fr": "Nettoyage d'Escaliers", "it": "Pulizia Scale", "es": "Limpieza de Escaleras",
+    "ar": "تنظيف السلالم", "fa": "نظافت پله", "zh": "楼梯清洁", "ja": "階段清掃", "hi": "सीढ़ी सफाई", "he": "ניקיון מדרגות",
+  },
+  "Mermer Cilalama": {
+    "en": "Marble Polishing", "fr": "Polissage de Marbre", "it": "Lucidatura Marmo", "es": "Pulido de Mármol",
+    "ar": "تلميع الرخام", "fa": "جلاکاری سنگ مرمر", "zh": "大理石抛光", "ja": "大理石磨き", "hi": "संगमरमर पॉलिशिंग", "he": "ליטוש שיש",
+  },
+  "Mermer Silim": {
+    "en": "Marble Cleaning", "fr": "Nettoyage de Marbre", "it": "Pulizia Marmo", "es": "Limpieza de Mármol",
+    "ar": "تنظيف الرخام", "fa": "نظافت سنگ مرمر", "zh": "大理石清洁", "ja": "大理石清掃", "hi": "संगमरमर सफाई", "he": "ניקיון שיש",
+  },
+  "Ofis Halı Yıkama": {
+    "en": "Office Carpet Cleaning", "fr": "Nettoyage de Tapis de Bureau", "it": "Pulizia Tappeti Ufficio", "es": "Limpieza de Alfombras de Oficina",
+    "ar": "تنظيف سجاد المكتب", "fa": "شستشوی فرش دفتر", "zh": "办公室地毯清洁", "ja": "オフィスカーペット清掃", "hi": "ऑफिस कार्पेट सफाई", "he": "ניקיון שטיחי משרד",
+  },
+  "Ofis Temizliği": {
+    "en": "Office Cleaning", "fr": "Nettoyage de Bureau", "it": "Pulizia Ufficio", "es": "Limpieza de Oficina",
+    "ar": "تنظيف المكتب", "fa": "نظافت دفتر", "zh": "办公室清洁", "ja": "オフィス清掃", "hi": "ऑफिस सफाई", "he": "ניקיון משרד",
+  },
+  "Su Deposu Temizliği": {
+    "en": "Water Tank Cleaning", "fr": "Nettoyage de Réservoir d'Eau", "it": "Pulizia Serbatoio Acqua", "es": "Limpieza de Tanque de Agua",
+    "ar": "تنظيف خزان المياه", "fa": "نظافت مخزن آب", "zh": "水箱清洁", "ja": "水タンク清掃", "hi": "पानी टैंक सफाई", "he": "ניקיון מיכל מים",
+  },
+  "Tahta Kurusu İlaçlama": {
+    "en": "Woodworm Treatment", "fr": "Traitement des Vers à Bois", "it": "Trattamento Tarlo", "es": "Tratamiento de Carcoma",
+    "ar": "معالجة سوس الخشب", "fa": "سمپاشی موریانه", "zh": "木虫防治", "ja": "木材害虫駆除", "hi": "लकड़ी कीट उपचार", "he": "טיפול בעץ",
+  },
+  "Yatak Yıkama": {
+    "en": "Mattress Cleaning", "fr": "Nettoyage de Matelas", "it": "Pulizia Materasso", "es": "Limpieza de Colchón",
+    "ar": "تنظيف المرتبة", "fa": "شستشوی تشک", "zh": "床垫清洁", "ja": "マットレス清掃", "hi": "गद्दा सफाई", "he": "ניקיון מזרן",
+  },
+  "Yerinde Araç Yıkama": {
+    "en": "On-Site Car Wash", "fr": "Lavage de Voiture sur Place", "it": "Lavaggio Auto sul Posto", "es": "Lavado de Auto en el Lugar",
+    "ar": "غسيل السيارة في الموقع", "fa": "شستشوی خودرو در محل", "zh": "现场洗车", "ja": "現地車両洗浄", "hi": "साइट पर कार धुलाई", "he": "שטיפת רכב באתר",
+  },
+  
+  // DIGER (Job Listings) services - already added some, adding more
+  "Afiş Dağıtımı": {
+    "en": "Poster Distribution", "fr": "Distribution d'Affiches", "it": "Distribuzione Poster", "es": "Distribución de Carteles",
+    "ar": "توزيع الملصقات", "fa": "توزیع پوستر", "zh": "海报分发", "ja": "ポスター配布", "hi": "पोस्टर वितरण", "he": "הפצת פוסטרים",
+  },
+  "Afiş Dagıtımı": {
+    "en": "Poster Distribution", "fr": "Distribution d'Affiches", "it": "Distribuzione Poster", "es": "Distribución de Carteles",
+    "ar": "توزيع الملصقات", "fa": "توزیع پوستر", "zh": "海报分发", "ja": "ポスター配布", "hi": "पोस्टर वितरण", "he": "הפצת פוסטרים",
+  },
+  "Aşçı": {
+    "en": "Chef", "fr": "Chef", "it": "Chef", "es": "Chef",
+    "ar": "طاهٍ", "fa": "آشپز", "zh": "厨师", "ja": "シェフ", "hi": "शेफ", "he": "שף",
+  },
+  "Bahçıvan / Peyzaj Görevlisi": {
+    "en": "Gardener / Landscape Officer", "fr": "Jardinier / Agent Paysagiste", "it": "Giardiniere / Addetto al Paesaggio", "es": "Jardinero / Oficial de Paisaje",
+    "ar": "بستاني / موظف المناظر الطبيعية", "fa": "باغبان / مسئول محوطه‌سازی", "zh": "园丁/景观官员", "ja": "庭師/造園担当者", "hi": "माली/लैंडस्केप अधिकारी", "he": "גנן/פקיד נוף",
+  },
+  "Barmen / Bar Görevlisi": {
+    "en": "Bartender / Bar Staff", "fr": "Barman / Personnel de Bar", "it": "Barman / Personale Bar", "es": "Camarero / Personal de Bar",
+    "ar": "نادل / موظف البار", "fa": "بارمن / کارمند بار", "zh": "调酒师/酒吧员工", "ja": "バーテンダー/バースタッフ", "hi": "बारटेंडर/बार स्टाफ", "he": "ברמן/צוות בר",
+  },
+  "Belboy": {
+    "en": "Bellboy", "fr": "Groom", "it": "Portiere", "es": "Botones",
+    "ar": "حمال", "fa": "پیشخدمت", "zh": "行李员", "ja": "ベルボーイ", "hi": "बेलबॉय", "he": "שוער",
+  },
+  "Bilgi Teknolojileri Destek Uzmanı": {
+    "en": "IT Support Specialist", "fr": "Spécialiste du Support Informatique", "it": "Specialista Supporto IT", "es": "Especialista en Soporte de TI",
+    "ar": "أخصائي دعم تكنولوجيا المعلومات", "fa": "متخصص پشتیبانی فناوری اطلاعات", "zh": "IT支持专家", "ja": "ITサポート専門家", "hi": "आईटी सपोर्ट विशेषज्ञ", "he": "מומחה תמיכה IT",
+  },
+  "Boyacı / Dekoratör": {
+    "en": "Painter / Decorator", "fr": "Peintre / Décorateur", "it": "Pittore / Decoratore", "es": "Pintor / Decorador",
+    "ar": "رسام / ديكوراتور", "fa": "نقاش / دکوراتور", "zh": "画家/装饰师", "ja": "ペインター/デコレーター", "hi": "पेंटर/डेकोरेटर", "he": "צייר/מעצב",
+  },
+  "Broşür Dağıtımı": {
+    "en": "Brochure Distribution", "fr": "Distribution de Brochures", "it": "Distribuzione Brochure", "es": "Distribución de Folletos",
+    "ar": "توزيع الكتيبات", "fa": "توزیع بروشور", "zh": "宣传册分发", "ja": "パンフレット配布", "hi": "ब्रोशर वितरण", "he": "הפצת חוברות",
+  },
+  "Depo Görevlisi": {
+    "en": "Warehouse Officer", "fr": "Agent d'Entrepôt", "it": "Addetto Magazzino", "es": "Oficial de Almacén",
+    "ar": "موظف المستودع", "fa": "کارمند انبار", "zh": "仓库管理员", "ja": "倉庫担当者", "hi": "गोदाम अधिकारी", "he": "פקיד מחסן",
+  },
+  "Dijital Pazarlama Uzmanı": {
+    "en": "Digital Marketing Specialist", "fr": "Spécialiste du Marketing Numérique", "it": "Specialista Marketing Digitale", "es": "Especialista en Marketing Digital",
+    "ar": "أخصائي التسويق الرقمي", "fa": "متخصص بازاریابی دیجیتال", "zh": "数字营销专家", "ja": "デジタルマーケティング専門家", "hi": "डिजिटल मार्केटिंग विशेषज्ञ", "he": "מומחה שיווק דיגיטלי",
+  },
+  "Garson": {
+    "en": "Waiter", "fr": "Serveur", "it": "Cameriere", "es": "Camarero",
+    "ar": "نادل", "fa": "گارسون", "zh": "服务员", "ja": "ウェイター", "hi": "वेटर", "he": "מלצר",
+  },
+  "Resepsiyonist": {
+    "en": "Receptionist", "fr": "Réceptionniste", "it": "Receptionist", "es": "Recepcionista",
+    "ar": "موظف الاستقبال", "fa": "پذیرشگر", "zh": "接待员", "ja": "受付", "hi": "रिसेप्शनिस्ट", "he": "פקיד קבלה",
+  },
+  "Temizlik Görevlisi": {
+    "en": "Cleaning Staff", "fr": "Personnel de Nettoyage", "it": "Personale Pulizie", "es": "Personal de Limpieza",
+    "ar": "موظف التنظيف", "fa": "کارمند نظافت", "zh": "清洁人员", "ja": "清掃スタッフ", "hi": "सफाई कर्मचारी", "he": "צוות ניקיון",
+  },
+  "Kasiyer": {
+    "en": "Cashier", "fr": "Caissier", "it": "Cassiere", "es": "Cajero",
+    "ar": "أمين الصندوق", "fa": "صندوقدار", "zh": "收银员", "ja": "レジ係", "hi": "कैशियर", "he": "קופאי",
+  },
+  "Şoför": {
+    "en": "Driver", "fr": "Chauffeur", "it": "Autista", "es": "Conductor",
+    "ar": "سائق", "fa": "راننده", "zh": "司机", "ja": "運転手", "hi": "चालक", "he": "נהג",
+  },
+  "Elektrikçi": {
+    "en": "Electrician", "fr": "Électricien", "it": "Elettricista", "es": "Electricista",
+    "ar": "كهربائي", "fa": "برقکار", "zh": "电工", "ja": "電気工", "hi": "बिजली मिस्त्री", "he": "חשמלאי",
+  },
+  "Tesisatçı": {
+    "en": "Plumber", "fr": "Plombier", "it": "Idraulico", "es": "Fontanero",
+    "ar": "سباك", "fa": "لوله‌کش", "zh": "水管工", "ja": "配管工", "hi": "प्लंबर", "he": "אינסטלטור",
+  },
+  "Marangoz": {
+    "en": "Carpenter", "fr": "Menuisier", "it": "Falegname", "es": "Carpintero",
+    "ar": "نجار", "fa": "نجار", "zh": "木匠", "ja": "大工", "hi": "बढ़ई", "he": "נגר",
+  },
+  "Kuaför": {
+    "en": "Hairdresser", "fr": "Coiffeur", "it": "Parrucchiere", "es": "Peluquero",
+    "ar": "مصفف شعر", "fa": "آرایشگر", "zh": "理发师", "ja": "美容師", "hi": "हजामत", "he": "מעצב שיער",
+  },
+  "Fotoğrafçı": {
+    "en": "Photographer", "fr": "Photographe", "it": "Fotografo", "es": "Fotógrafo",
+    "ar": "مصور", "fa": "عکاس", "zh": "摄影师", "ja": "写真家", "hi": "फोटोग्राफर", "he": "צלם",
+  },
+  "Yazılım Geliştirici": {
+    "en": "Software Developer", "fr": "Développeur de Logiciels", "it": "Sviluppatore Software", "es": "Desarrollador de Software",
+    "ar": "مطور برمجيات", "fa": "توسعه‌دهنده نرم‌افزار", "zh": "软件开发人员", "ja": "ソフトウェア開発者", "hi": "सॉफ्टवेयर डेवलपर", "he": "מפתח תוכנה",
+  },
+  "Web Tasarımcısı": {
+    "en": "Web Designer", "fr": "Concepteur Web", "it": "Web Designer", "es": "Diseñador Web",
+    "ar": "مصمم ويب", "fa": "طراح وب", "zh": "网页设计师", "ja": "ウェブデザイナー", "hi": "वेब डिज़ाइनर", "he": "מעצב אתרים",
+  },
+  
+  // DIGER (Job Listings) - Additional services
+  "Temizlik Sorumlusu": {
+    "en": "Cleaning Supervisor", "fr": "Superviseur de Nettoyage", "it": "Supervisore Pulizie", "es": "Supervisor de Limpieza",
+    "ar": "مشرف التنظيف", "fa": "ناظر نظافت", "zh": "清洁主管", "ja": "清掃監督", "hi": "सफाई पर्यवेक्षक", "he": "מפקח ניקיון",
+  },
+  "Gıda Servis Görevlisi / Tezgâhtar": {
+    "en": "Food Service Staff / Counter Attendant", "fr": "Personnel de Service Alimentaire / Préposé au Comptoir", "it": "Personale Servizio Alimentare / Addetto Bancone", "es": "Personal de Servicio de Alimentos / Atendente de Mostrador",
+    "ar": "موظف خدمة الطعام / أمين الصندوق", "fa": "کارمند خدمات غذایی / پیشخوان", "zh": "餐饮服务人员/收银员", "ja": "食品サービススタッフ/カウンター係", "hi": "खाद्य सेवा कर्मचारी/काउंटर अटेंडेंट", "he": "צוות שירות מזון/מוכר",
+  },
+  "Restoran Müdürü": {
+    "en": "Restaurant Manager", "fr": "Gestionnaire de Restaurant", "it": "Direttore Ristorante", "es": "Gerente de Restaurante",
+    "ar": "مدير المطعم", "fa": "مدیر رستوران", "zh": "餐厅经理", "ja": "レストランマネージャー", "hi": "रेस्तरां प्रबंधक", "he": "מנהל מסעדה",
+  },
+  "Otel Müdürü": {
+    "en": "Hotel Manager", "fr": "Gestionnaire d'Hôtel", "it": "Direttore Hotel", "es": "Gerente de Hotel",
+    "ar": "مدير الفندق", "fa": "مدیر هتل", "zh": "酒店经理", "ja": "ホテルマネージャー", "hi": "होटल प्रबंधक", "he": "מנהל מלון",
+  },
+  "Fırıncı": {
+    "en": "Baker", "fr": "Boulanger", "it": "Panettiere", "es": "Panadero",
+    "ar": "خباز", "fa": "نانوا", "zh": "面包师", "ja": "パン職人", "hi": "बेकर", "he": "אופה",
+  },
+  "Güvenlik Görevlisi": {
+    "en": "Security Guard", "fr": "Agent de Sécurité", "it": "Guardia di Sicurezza", "es": "Guardia de Seguridad",
+    "ar": "حارس أمن", "fa": "نگهبان امنیتی", "zh": "保安", "ja": "警備員", "hi": "सुरक्षा गार्ड", "he": "שומר",
+  },
+  "Günlük Şoför": {
+    "en": "Daily Driver", "fr": "Chauffeur Quotidien", "it": "Autista Giornaliero", "es": "Conductor Diario",
+    "ar": "سائق يومي", "fa": "راننده روزانه", "zh": "日常司机", "ja": "日雇い運転手", "hi": "दैनिक चालक", "he": "נהג יומי",
+  },
+  "Kamyon Şoförü": {
+    "en": "Truck Driver", "fr": "Chauffeur de Camion", "it": "Autista di Camion", "es": "Conductor de Camión",
+    "ar": "سائق شاحنة", "fa": "راننده کامیون", "zh": "卡车司机", "ja": "トラック運転手", "hi": "ट्रक चालक", "he": "נהג משאית",
+  },
+  "İnşaat İşçisi": {
+    "en": "Construction Worker", "fr": "Ouvrier du Bâtiment", "it": "Operaio Edile", "es": "Obrero de Construcción",
+    "ar": "عامل بناء", "fa": "کارگر ساختمان", "zh": "建筑工人", "ja": "建設作業員", "hi": "निर्माण कर्मचारी", "he": "פועל בניין",
+  },
+  "Hasta / Yaşlı Bakım Görevlisi": {
+    "en": "Patient / Elderly Care Worker", "fr": "Travailleur en Soins aux Patients / Personnes Âgées", "it": "Operatore Assistenza Pazienti / Anziani", "es": "Trabajador de Cuidado de Pacientes / Ancianos",
+    "ar": "عامل رعاية المرضى / كبار السن", "fa": "کارمند مراقبت از بیمار/سالمند", "zh": "病人/老人护理员", "ja": "患者/高齢者ケアワーカー", "hi": "रोगी/बुजुर्ग देखभाल कर्मचारी", "he": "עובד טיפול בחולים/קשישים",
+  },
+  "Hemşire": {
+    "en": "Nurse", "fr": "Infirmière", "it": "Infermiere", "es": "Enfermera",
+    "ar": "ممرضة", "fa": "پرستار", "zh": "护士", "ja": "看護師", "hi": "नर्स", "he": "אחות",
+  },
+  "Doktor": {
+    "en": "Doctor", "fr": "Médecin", "it": "Medico", "es": "Médico",
+    "ar": "طبيب", "fa": "پزشک", "zh": "医生", "ja": "医師", "hi": "डॉक्टर", "he": "רופא",
+  },
+  "Ebe": {
+    "en": "Midwife", "fr": "Sage-femme", "it": "Ostetrica", "es": "Matrona",
+    "ar": "قابلة", "fa": "ماما", "zh": "助产士", "ja": "助産師", "hi": "दाई", "he": "מיילדת",
+  },
+  "Fizyoterapist": {
+    "en": "Physiotherapist", "fr": "Physiothérapeute", "it": "Fisioterapista", "es": "Fisioterapeuta",
+    "ar": "أخصائي العلاج الطبيعي", "fa": "فیزیوتراپیست", "zh": "物理治疗师", "ja": "理学療法士", "hi": "फिजियोथेरेपिस्ट", "he": "פיזיותרפיסט",
+  },
+  "Kreş / Çocuk Eğitim Görevlisi": {
+    "en": "Daycare / Child Education Officer", "fr": "Garderie / Agent d'Éducation des Enfants", "it": "Asilo Nido / Addetto Educazione Bambini", "es": "Guardería / Oficial de Educación Infantil",
+    "ar": "حضانة / موظف تعليم الأطفال", "fa": "مهدکودک / کارمند آموزش کودکان", "zh": "托儿所/儿童教育官员", "ja": "保育園/児童教育担当者", "hi": "डेकेयर/बाल शिक्षा अधिकारी", "he": "מעון יום/פקיד חינוך ילדים",
+  },
+  "Öğretmen": {
+    "en": "Teacher", "fr": "Enseignant", "it": "Insegnante", "es": "Maestro",
+    "ar": "معلم", "fa": "معلم", "zh": "教师", "ja": "教師", "hi": "शिक्षक", "he": "מורה",
+  },
+  "Müzik Öğretmeni": {
+    "en": "Music Teacher", "fr": "Professeur de Musique", "it": "Insegnante di Musica", "es": "Profesor de Música",
+    "ar": "معلم موسيقى", "fa": "معلم موسیقی", "zh": "音乐教师", "ja": "音楽教師", "hi": "संगीत शिक्षक", "he": "מורה למוזיקה",
+  },
+  "Muhasebeci": {
+    "en": "Accountant", "fr": "Comptable", "it": "Contabile", "es": "Contador",
+    "ar": "محاسب", "fa": "حسابدار", "zh": "会计师", "ja": "会計士", "hi": "लेखाकार", "he": "רואה חשבון",
+  },
+  "İnsan Kaynakları Uzmanı": {
+    "en": "Human Resources Specialist", "fr": "Spécialiste en Ressources Humaines", "it": "Specialista Risorse Umane", "es": "Especialista en Recursos Humanos",
+    "ar": "أخصائي الموارد البشرية", "fa": "متخصص منابع انسانی", "zh": "人力资源专家", "ja": "人事専門家", "hi": "मानव संसाधन विशेषज्ञ", "he": "מומחה משאבי אנוש",
+  },
+  "Pazarlama Koordinatörü": {
+    "en": "Marketing Coordinator", "fr": "Coordinateur Marketing", "it": "Coordinatore Marketing", "es": "Coordinador de Marketing",
+    "ar": "منسق التسويق", "fa": "هماهنگ‌کننده بازاریابی", "zh": "营销协调员", "ja": "マーケティングコーディネーター", "hi": "मार्केटिंग समन्वयक", "he": "מתאם שיווק",
+  },
+  "Reklam / Pazarlama Uzmanı": {
+    "en": "Advertising / Marketing Specialist", "fr": "Spécialiste Publicité / Marketing", "it": "Specialista Pubblicità / Marketing", "es": "Especialista en Publicidad / Marketing",
+    "ar": "أخصائي إعلانات / تسويق", "fa": "متخصص تبلیغات/بازاریابی", "zh": "广告/营销专家", "ja": "広告/マーケティング専門家", "hi": "विज्ञापन/मार्केटिंग विशेषज्ञ", "he": "מומחה פרסום/שיווק",
+  },
+  "Satış Temsilcisi": {
+    "en": "Sales Representative", "fr": "Représentant Commercial", "it": "Rappresentante Vendite", "es": "Representante de Ventas",
+    "ar": "مندوب مبيعات", "fa": "نماینده فروش", "zh": "销售代表", "ja": "営業担当者", "hi": "बिक्री प्रतिनिधि", "he": "נציג מכירות",
+  },
+  "Müşteri Hizmetleri Temsilcisi": {
+    "en": "Customer Service Representative", "fr": "Représentant du Service Client", "it": "Rappresentante Servizio Clienti", "es": "Representante de Atención al Cliente",
+    "ar": "مندوب خدمة العملاء", "fa": "نماینده خدمات مشتری", "zh": "客户服务代表", "ja": "カスタマーサービス担当者", "hi": "ग्राहक सेवा प्रतिनिधि", "he": "נציג שירות לקוחות",
+  },
+  "Tornacı / CNC Operatörü": {
+    "en": "Turner / CNC Operator", "fr": "Tourneur / Opérateur CNC", "it": "Tornitore / Operatore CNC", "es": "Tornero / Operador CNC",
+    "ar": "خراط / مشغل CNC", "fa": "تراشکار / اپراتور CNC", "zh": "车工/CNC操作员", "ja": "旋盤工/CNCオペレーター", "hi": "टर्नर/CNC ऑपरेटर", "he": "חריטה/מפעיל CNC",
+  },
+  "Kaporta Ustası": {
+    "en": "Auto Body Technician", "fr": "Technicien Carrossier", "it": "Tecnico Carrozzeria", "es": "Técnico de Carrocería",
+    "ar": "فني هيكل السيارة", "fa": "تکنسین بدنه خودرو", "zh": "汽车车身技师", "ja": "自動車ボディ技術者", "hi": "ऑटो बॉडी तकनीशियन", "he": "טכנאי מרכב",
+  },
+  "Elektrikçi Yardımcısı": {
+    "en": "Electrician Helper", "fr": "Aide Électricien", "it": "Aiuto Elettricista", "es": "Ayudante de Electricista",
+    "ar": "مساعد كهربائي", "fa": "کمک برقکار", "zh": "电工助手", "ja": "電気工助手", "hi": "बिजली मिस्त्री सहायक", "he": "עוזר חשמלאי",
+  },
+  "Klima ve Havalandırma Teknikeri": {
+    "en": "HVAC Technician", "fr": "Technicien CVC", "it": "Tecnico HVAC", "es": "Técnico HVAC",
+    "ar": "فني تكييف وتهوية", "fa": "تکنسین تهویه و سرمایش", "zh": "暖通空调技师", "ja": "HVAC技術者", "hi": "HVAC तकनीशियन", "he": "טכנאי מיזוג אוויר",
+  },
+  "Kaynakçı": {
+    "en": "Welder", "fr": "Soudeur", "it": "Saldatore", "es": "Soldador",
+    "ar": "لحام", "fa": "جوشکار", "zh": "焊工", "ja": "溶接工", "hi": "वेल्डर", "he": "רתך",
+  },
+  "Mekanik / Tamirci": {
+    "en": "Mechanic", "fr": "Mécanicien", "it": "Meccanico", "es": "Mecánico",
+    "ar": "ميكانيكي", "fa": "مکانیک", "zh": "机械师", "ja": "整備士", "hi": "मैकेनिक", "he": "מכונאי",
+  },
+  "Duvarcı / Tuğla Ustası": {
+    "en": "Mason / Bricklayer", "fr": "Maçon", "it": "Muratore", "es": "Albañil",
+    "ar": "بناء / بنّاء", "fa": "بنّا", "zh": "泥瓦匠/砌砖工", "ja": "左官/レンガ職人", "hi": "मेसन/ईंट बिछाने वाला", "he": "בנאי",
+  },
+  "Güzellik Uzmanı": {
+    "en": "Beauty Therapist", "fr": "Thérapeute en Beauté", "it": "Terapista della Bellezza", "es": "Terapeuta de Belleza",
+    "ar": "أخصائي التجميل", "fa": "متخصص زیبایی", "zh": "美容治疗师", "ja": "美容セラピスト", "hi": "सौंदर्य चिकित्सक", "he": "מטפל יופי",
+  },
+  "Masaj Terapisti": {
+    "en": "Massage Therapist", "fr": "Massothérapeute", "it": "Massaggiatore", "es": "Masajista",
+    "ar": "أخصائي تدليك", "fa": "ماساژور", "zh": "按摩治疗师", "ja": "マッサージセラピスト", "hi": "मालिश चिकित्सक", "he": "מעסה",
+  },
+  "Grafiker / Grafik Tasarımcı": {
+    "en": "Graphic Designer", "fr": "Graphiste", "it": "Grafico", "es": "Diseñador Gráfico",
+    "ar": "مصمم جرافيك", "fa": "طراح گرافیک", "zh": "平面设计师", "ja": "グラフィックデザイナー", "hi": "ग्राफिक डिज़ाइनर", "he": "מעצב גרפי",
+  },
+  "Tasarımcı": {
+    "en": "Designer", "fr": "Designer", "it": "Designer", "es": "Diseñador",
+    "ar": "مصمم", "fa": "طراح", "zh": "设计师", "ja": "デザイナー", "hi": "डिज़ाइनर", "he": "מעצב",
+  },
+  "Moda Tasarımcısı": {
+    "en": "Fashion Designer", "fr": "Créateur de Mode", "it": "Stilista", "es": "Diseñador de Moda",
+    "ar": "مصمم أزياء", "fa": "طراح مد", "zh": "时装设计师", "ja": "ファッションデザイナー", "hi": "फैशन डिज़ाइनर", "he": "מעצב אופנה",
+  },
+  "Veri Analisti": {
+    "en": "Data Analyst", "fr": "Analyste de Données", "it": "Analista Dati", "es": "Analista de Datos",
+    "ar": "محلل بيانات", "fa": "تحلیل‌گر داده", "zh": "数据分析师", "ja": "データアナリスト", "hi": "डेटा विश्लेषक", "he": "אנליסט נתונים",
+  },
+  "Freelance Yazılım Projesi": {
+    "en": "Freelance Software Project", "fr": "Projet Logiciel Freelance", "it": "Progetto Software Freelance", "es": "Proyecto de Software Freelance",
+    "ar": "مشروع برمجيات مستقل", "fa": "پروژه نرم‌افزاری فریلنس", "zh": "自由职业软件项目", "ja": "フリーランスソフトウェアプロジェクト", "hi": "फ्रीलांस सॉफ्टवेयर प्रोजेक्ट", "he": "פרויקט תוכנה פרילנס",
+  },
+  "Grafik Tasarım İlanı": {
+    "en": "Graphic Design Ad", "fr": "Annonce Design Graphique", "it": "Annuncio Design Grafico", "es": "Anuncio de Diseño Gráfico",
+    "ar": "إعلان تصميم جرافيك", "fa": "آگهی طراحی گرافیک", "zh": "平面设计广告", "ja": "グラフィックデザイン広告", "hi": "ग्राफिक डिज़ाइन विज्ञापन", "he": "מודעה עיצוב גרפי",
+  },
+  "Müşteri Temsilcisi İlanı": {
+    "en": "Customer Representative Ad", "fr": "Annonce Représentant Client", "it": "Annuncio Rappresentante Clienti", "es": "Anuncio de Representante de Clientes",
+    "ar": "إعلان ممثل العملاء", "fa": "آگهی نماینده مشتری", "zh": "客户代表广告", "ja": "カスタマー担当者広告", "hi": "ग्राहक प्रतिनिधि विज्ञापन", "he": "מודעה נציג לקוחות",
+  },
+  "Proje Bazlı Çeviri": {
+    "en": "Project-Based Translation", "fr": "Traduction par Projet", "it": "Traduzione su Progetto", "es": "Traducción por Proyecto",
+    "ar": "ترجمة قائمة على المشروع", "fa": "ترجمه پروژه‌ای", "zh": "项目翻译", "ja": "プロジェクトベースの翻訳", "hi": "प्रोजेक्ट आधारित अनुवाद", "he": "תרגום מבוסס פרויקט",
+  },
+  "İK Danışmanı": {
+    "en": "HR Consultant", "fr": "Conseiller RH", "it": "Consulente HR", "es": "Consultor de RRHH",
+    "ar": "مستشار موارد بشرية", "fa": "مشاور منابع انسانی", "zh": "人力资源顾问", "ja": "人事コンサルタント", "hi": "HR सलाहकार", "he": "יועץ משאבי אנוש",
+  },
+  "Eğitim ve Workshop Eğitmeni": {
+    "en": "Education and Workshop Instructor", "fr": "Instructeur Éducation et Atelier", "it": "Istruttore Educazione e Workshop", "es": "Instructor de Educación y Taller",
+    "ar": "مدرس التعليم وورش العمل", "fa": "مربی آموزش و کارگاه", "zh": "教育和研讨会讲师", "ja": "教育・ワークショップ講師", "hi": "शिक्षा और वर्कशॉप प्रशिक्षक", "he": "מדריך חינוך וסדנה",
+  },
+  "Operasyon Destek Uzmanı": {
+    "en": "Operations Support Specialist", "fr": "Spécialiste Support Opérations", "it": "Specialista Supporto Operazioni", "es": "Especialista en Soporte de Operaciones",
+    "ar": "أخصائي دعم العمليات", "fa": "متخصص پشتیبانی عملیات", "zh": "运营支持专家", "ja": "オペレーションサポート専門家", "hi": "ऑपरेशन सपोर्ट विशेषज्ञ", "he": "מומחה תמיכה בפעילות",
+  },
+  "Kedi Bakımı": {
+    "en": "Cat Care", "fr": "Soins pour Chats", "it": "Cura del Gatto", "es": "Cuidado de Gatos",
+    "ar": "رعاية القطط", "fa": "مراقبت از گربه", "zh": "猫咪护理", "ja": "猫のケア", "hi": "बिल्ली देखभाल", "he": "טיפול בחתולים",
+  },
+  "Köpek Bakımı": {
+    "en": "Dog Care", "fr": "Soins pour Chiens", "it": "Cura del Cane", "es": "Cuidado de Perros",
+    "ar": "رعاية الكلاب", "fa": "مراقبت از سگ", "zh": "狗狗护理", "ja": "犬のケア", "hi": "कुत्ता देखभाल", "he": "טיפול בכלבים",
+  },
+  "Pet Taksi": {
+    "en": "Pet Taxi", "fr": "Taxi pour Animaux", "it": "Taxi per Animali", "es": "Taxi para Mascotas",
+    "ar": "تاكسي الحيوانات الأليفة", "fa": "تاکسی حیوان خانگی", "zh": "宠物出租车", "ja": "ペットタクシー", "hi": "पेट टैक्सी", "he": "מונית חיות מחמד",
+  },
+  "Pet Bakımı": {
+    "en": "Pet Care", "fr": "Soins pour Animaux", "it": "Cura degli Animali", "es": "Cuidado de Mascotas",
+    "ar": "رعاية الحيوانات الأليفة", "fa": "مراقبت از حیوان خانگی", "zh": "宠物护理", "ja": "ペットケア", "hi": "पालतू देखभाल", "he": "טיפול בחיות מחמד",
+  },
+  
+  // TADILAT (Renovation) services
+  "3D Mimari Modelleme": {
+    "en": "3D Architectural Modeling", "fr": "Modélisation Architecturale 3D", "it": "Modellazione Architettonica 3D", "es": "Modelado Arquitectónico 3D",
+    "ar": "النمذجة المعمارية ثلاثية الأبعاد", "fa": "مدل‌سازی معماری سه‌بعدی", "zh": "3D建筑建模", "ja": "3D建築モデリング", "hi": "3D वास्तुकला मॉडलिंग", "he": "דוגמנות אדריכלית תלת מימדית",
+  },
+  "Ağaç Budama": {
+    "en": "Tree Pruning", "fr": "Élagage d'Arbres", "it": "Potatura Alberi", "es": "Poda de Árboles",
+    "ar": "تقليم الأشجار", "fa": "هرس درخت", "zh": "树木修剪", "ja": "剪定", "hi": "पेड़ छंटाई", "he": "גיזום עצים",
+  },
+  "Ahşap Ev Yapımı": {
+    "en": "Wooden House Construction", "fr": "Construction de Maison en Bois", "it": "Costruzione Casa in Legno", "es": "Construcción de Casa de Madera",
+    "ar": "بناء منزل خشبي", "fa": "ساخت خانه چوبی", "zh": "木屋建造", "ja": "木造住宅建設", "hi": "लकड़ी का घर निर्माण", "he": "בניית בית עץ",
+  },
+  "Alçıpan Asma Tavan": {
+    "en": "Drywall Suspended Ceiling", "fr": "Plafond Suspendu en Placoplâtre", "it": "Soffitto Sospeso in Cartongesso", "es": "Techo Suspendido de Pladur",
+    "ar": "سقف معلق من الجبس", "fa": "سقف کاذب گچی", "zh": "石膏板吊顶", "ja": "石膏ボード吊り天井", "hi": "ड्राईवॉल निलंबित छत", "he": "תקרה תלויה גבס",
+  },
+  "Alçıpan Bölme Duvar": {
+    "en": "Drywall Partition Wall", "fr": "Mur de Séparation en Placoplâtre", "it": "Parete Divisoria in Cartongesso", "es": "Pared Divisoria de Pladur",
+    "ar": "جدار فاصل من الجبس", "fa": "دیوار جداکننده گچی", "zh": "石膏板隔墙", "ja": "石膏ボード間仕切り", "hi": "ड्राईवॉल विभाजन दीवार", "he": "קיר מחיצה גבס",
+  },
+  "Alçıpan Duvar Yapımı": {
+    "en": "Drywall Construction", "fr": "Construction en Placoplâtre", "it": "Costruzione in Cartongesso", "es": "Construcción de Pladur",
+    "ar": "بناء جدار من الجبس", "fa": "ساخت دیوار گچی", "zh": "石膏板墙建造", "ja": "石膏ボード壁建設", "hi": "ड्राईवॉल दीवार निर्माण", "he": "בניית קיר גבס",
+  },
+  "Alçıpan Oda Yapımı": {
+    "en": "Drywall Room Construction", "fr": "Construction de Pièce en Placoplâtre", "it": "Costruzione Stanza in Cartongesso", "es": "Construcción de Habitación de Pladur",
+    "ar": "بناء غرفة من الجبس", "fa": "ساخت اتاق گچی", "zh": "石膏板房间建造", "ja": "石膏ボード部屋建設", "hi": "ड्राईवॉल कमरा निर्माण", "he": "בניית חדר גבס",
+  },
+  "Alçıpan TV Ünitesi": {
+    "en": "Drywall TV Unit", "fr": "Unité TV en Placoplâtre", "it": "Unità TV in Cartongesso", "es": "Unidad de TV de Pladur",
+    "ar": "وحدة تلفزيون من الجبس", "fa": "یونیت تلویزیون گچی", "zh": "石膏板电视柜", "ja": "石膏ボードTVユニット", "hi": "ड्राईवॉल TV यूनिट", "he": "יחידת TV גבס",
+  },
+  "Alçı Ustası": {
+    "en": "Plasterer", "fr": "Plâtrier", "it": "Intonacatore", "es": "Yesero",
+    "ar": "جبّاس", "fa": "گچکار", "zh": "泥水匠", "ja": "左官", "hi": "प्लास्टरर", "he": "טייח",
+  },
+  "Alüminyum Asma Tavan": {
+    "en": "Aluminum Suspended Ceiling", "fr": "Plafond Suspendu en Aluminium", "it": "Soffitto Sospeso in Alluminio", "es": "Techo Suspendido de Aluminio",
+    "ar": "سقف معلق من الألومنيوم", "fa": "سقف کاذب آلومینیومی", "zh": "铝制吊顶", "ja": "アルミ吊り天井", "hi": "एल्यूमीनियम निलंबित छत", "he": "תקרה תלויה אלומיניום",
+  },
+  "Alüminyum Balkon Korkuluk": {
+    "en": "Aluminum Balcony Railing", "fr": "Garde-corps de Balcon en Aluminium", "it": "Ringhiera Balcone in Alluminio", "es": "Barandilla de Balcón de Aluminio",
+    "ar": "درابزين شرفة من الألومنيوم", "fa": "نرده بالکن آلومینیومی", "zh": "铝制阳台栏杆", "ja": "アルミバルコニー手すり", "hi": "एल्यूमीनियम बालकनी रेलिंग", "he": "מעקה מרפסת אלומיניום",
+  },
+  "Alüminyum Cam Balkon": {
+    "en": "Aluminum Glass Balcony", "fr": "Balcon Vitré en Aluminium", "it": "Balcone Vetrato in Alluminio", "es": "Balcón de Vidrio de Aluminio",
+    "ar": "شرفة زجاجية من الألومنيوم", "fa": "بالکن شیشه‌ای آلومینیومی", "zh": "铝制玻璃阳台", "ja": "アルミガラスバルコニー", "hi": "एल्यूमीनियम ग्लास बालकनी", "he": "מרפסת זכוכית אלומיניום",
+  },
+  "Alüminyum Merdiven Korkuluğu": {
+    "en": "Aluminum Stair Railing", "fr": "Garde-corps d'Escalier en Aluminium", "it": "Ringhiera Scale in Alluminio", "es": "Barandilla de Escalera de Aluminio",
+    "ar": "درابزين سلم من الألومنيوم", "fa": "نرده پله آلومینیومی", "zh": "铝制楼梯栏杆", "ja": "アルミ階段手すり", "hi": "एल्यूमीनियम सीढ़ी रेलिंग", "he": "מעקה מדרגות אלומיניום",
+  },
+  "Asma Tavan": {
+    "en": "Suspended Ceiling", "fr": "Plafond Suspendu", "it": "Soffitto Sospeso", "es": "Techo Suspendido",
+    "ar": "سقف معلق", "fa": "سقف کاذب", "zh": "吊顶", "ja": "吊り天井", "hi": "निलंबित छत", "he": "תקרה תלויה",
+  },
+  "Bahçe Bakımı": {
+    "en": "Garden Maintenance", "fr": "Entretien de Jardin", "it": "Manutenzione Giardino", "es": "Mantenimiento de Jardín",
+    "ar": "صيانة الحديقة", "fa": "نگهداری باغ", "zh": "花园维护", "ja": "庭のメンテナンス", "hi": "बगीचा रखरखाव", "he": "תחזוקת גן",
+  },
+  "Bahçe Çapalama": {
+    "en": "Garden Hoeing", "fr": "Binage de Jardin", "it": "Zappatura Giardino", "es": "Azada de Jardín",
+    "ar": "حرث الحديقة", "fa": "شخم زدن باغ", "zh": "花园锄地", "ja": "庭の耕し", "hi": "बगीचा खुदाई", "he": "עידור גן",
+  },
+  "Bahçe Çiti": {
+    "en": "Garden Fence", "fr": "Clôture de Jardin", "it": "Recinto Giardino", "es": "Valla de Jardín",
+    "ar": "سياج الحديقة", "fa": "حصار باغ", "zh": "花园围栏", "ja": "庭のフェンス", "hi": "बगीचा बाड़", "he": "גדר גן",
+  },
+  "Bahçe Çit Teli": {
+    "en": "Garden Fence Wire", "fr": "Fil de Clôture de Jardin", "it": "Filo Recinto Giardino", "es": "Alambre de Valla de Jardín",
+    "ar": "سلك سياج الحديقة", "fa": "سیم حصار باغ", "zh": "花园围栏铁丝", "ja": "庭のフェンスワイヤー", "hi": "बगीचा बाड़ तार", "he": "חוט גדר גן",
+  },
+  "Bahçe Düzenleme": {
+    "en": "Garden Arrangement", "fr": "Aménagement de Jardin", "it": "Sistemazione Giardino", "es": "Arreglo de Jardín",
+    "ar": "ترتيب الحديقة", "fa": "چیدمان باغ", "zh": "花园整理", "ja": "庭の整理", "hi": "बगीचा व्यवस्था", "he": "סידור גן",
+  },
+  "Bahçe Peyzaj": {
+    "en": "Garden Landscaping", "fr": "Aménagement Paysager de Jardin", "it": "Paesaggistica Giardino", "es": "Paisajismo de Jardín",
+    "ar": "تنسيق حدائق", "fa": "محوطه‌سازی باغ", "zh": "花园景观", "ja": "庭の造園", "hi": "बगीचा लैंडस्केपिंग", "he": "גינון נוף",
+  },
+  "Bahçe Temizliği": {
+    "en": "Garden Cleaning", "fr": "Nettoyage de Jardin", "it": "Pulizia Giardino", "es": "Limpieza de Jardín",
+    "ar": "تنظيف الحديقة", "fa": "نظافت باغ", "zh": "花园清洁", "ja": "庭の清掃", "hi": "बगीचा सफाई", "he": "ניקיון גן",
+  },
+  "Bahçıvan": {
+    "en": "Gardener", "fr": "Jardinier", "it": "Giardiniere", "es": "Jardinero",
+    "ar": "بستاني", "fa": "باغبان", "zh": "园丁", "ja": "庭師", "hi": "माली", "he": "גנן",
+  },
+  "Balkon Filesi": {
+    "en": "Balcony Net", "fr": "Filet de Balcon", "it": "Rete Balcone", "es": "Red de Balcón",
+    "ar": "شبكة الشرفة", "fa": "تور بالکن", "zh": "阳台网", "ja": "バルコニーネット", "hi": "बालकनी जाल", "he": "רשת מרפסת",
+  },
+  "Balkon Kapatma": {
+    "en": "Balcony Enclosure", "fr": "Fermeture de Balcon", "it": "Chiusura Balcone", "es": "Cerramiento de Balcón",
+    "ar": "إغلاق الشرفة", "fa": "بستن بالکن", "zh": "阳台封闭", "ja": "バルコニー閉鎖", "hi": "बालकनी बंद", "he": "סגירת מרפסת",
+  },
+  "Balkon Kedi Filesi": {
+    "en": "Balcony Cat Net", "fr": "Filet Anti-Chat pour Balcon", "it": "Rete Anti-Gatto Balcone", "es": "Red Anti-Gato para Balcón",
+    "ar": "شبكة القطط للشرفة", "fa": "تور گربه بالکن", "zh": "阳台防猫网", "ja": "バルコニー猫ネット", "hi": "बालकनी बिल्ली जाल", "he": "רשת חתול מרפסת",
+  },
+  "Banyo Fayans Döşeme": {
+    "en": "Bathroom Tile Installation", "fr": "Pose de Carrelage de Salle de Bain", "it": "Posatura Piastrelle Bagno", "es": "Instalación de Azulejos de Baño",
+    "ar": "تركيب بلاط الحمام", "fa": "کاشی‌کاری حمام", "zh": "浴室瓷砖铺设", "ja": "バスルームタイル設置", "hi": "बाथरूम टाइल स्थापना", "he": "התקנת אריחי אמבטיה",
+  },
+  "Banyo Tadilat": {
+    "en": "Bathroom Renovation", "fr": "Rénovation de Salle de Bain", "it": "Ristrutturazione Bagno", "es": "Renovación de Baño",
+    "ar": "تجديد الحمام", "fa": "نوسازی حمام", "zh": "浴室翻新", "ja": "バスルームリフォーム", "hi": "बाथरूम नवीकरण", "he": "שיפוץ אמבטיה",
+  },
+  "Banyo Tadilatı": {
+    "en": "Bathroom Renovation", "fr": "Rénovation de Salle de Bain", "it": "Ristrutturazione Bagno", "es": "Renovación de Baño",
+    "ar": "تجديد الحمام", "fa": "نوسازی حمام", "zh": "浴室翻新", "ja": "バスルームリフォーム", "hi": "बाथरूम नवीकरण", "he": "שיפוץ אמבטיה",
+  },
+  "Banyo Yenileme": {
+    "en": "Bathroom Renewal", "fr": "Renouvellement de Salle de Bain", "it": "Rinnovo Bagno", "es": "Renovación de Baño",
+    "ar": "تجديد الحمام", "fa": "بازسازی حمام", "zh": "浴室更新", "ja": "バスルーム更新", "hi": "बाथरूम नवीकरण", "he": "חידוש אמבטיה",
+  },
+  "Betonarme Ev Yapımı": {
+    "en": "Reinforced Concrete House Construction", "fr": "Construction de Maison en Béton Armé", "it": "Costruzione Casa in Cemento Armato", "es": "Construcción de Casa de Hormigón Armado",
+    "ar": "بناء منزل خرساني مسلح", "fa": "ساخت خانه بتنی مسلح", "zh": "钢筋混凝土房屋建造", "ja": "鉄筋コンクリート住宅建設", "hi": "प्रबलित कंक्रीट घर निर्माण", "he": "בניית בית בטון מזוין",
+  },
+  "Beton Bahçe Duvarı": {
+    "en": "Concrete Garden Wall", "fr": "Mur de Jardin en Béton", "it": "Muro Giardino in Cemento", "es": "Muro de Jardín de Hormigón",
+    "ar": "جدار حديقة خرساني", "fa": "دیوار باغ بتنی", "zh": "混凝土花园墙", "ja": "コンクリート庭の壁", "hi": "कंक्रीट बगीचा दीवार", "he": "קיר גן בטון",
+  },
+  "Beton Döküm": {
+    "en": "Concrete Pouring", "fr": "Coulage de Béton", "it": "Getto Cemento", "es": "Vertido de Hormigón",
+    "ar": "صب الخرسانة", "fa": "ریختن بتن", "zh": "混凝土浇筑", "ja": "コンクリート打設", "hi": "कंक्रीट डालना", "he": "יציקת בטון",
+  },
+  "Bina Güçlendirme": {
+    "en": "Building Reinforcement", "fr": "Renforcement de Bâtiment", "it": "Rinforzo Edificio", "es": "Refuerzo de Edificio",
+    "ar": "تعزيز المبنى", "fa": "تقویت ساختمان", "zh": "建筑加固", "ja": "建物補強", "hi": "भवन सुदृढ़ीकरण", "he": "חיזוק בניין",
+  },
+  "Boya Badana": {
+    "en": "Painting", "fr": "Peinture", "it": "Verniciatura", "es": "Pintura",
+    "ar": "دهان", "fa": "نقاشی", "zh": "粉刷", "ja": "塗装", "hi": "पेंटिंग", "he": "צביעה",
+  },
+  "Bungalov Ev Yapımı": {
+    "en": "Bungalow Construction", "fr": "Construction de Bungalow", "it": "Costruzione Bungalow", "es": "Construcción de Bungalow",
+    "ar": "بناء بنغل", "fa": "ساخت بنگالو", "zh": "平房建造", "ja": "バンガロー建設", "hi": "बंगला निर्माण", "he": "בניית בונגלו",
+  },
+  "Cam Balkon": {
+    "en": "Glass Balcony", "fr": "Balcon Vitré", "it": "Balcone Vetrato", "es": "Balcón de Vidrio",
+    "ar": "شرفة زجاجية", "fa": "بالکن شیشه‌ای", "zh": "玻璃阳台", "ja": "ガラスバルコニー", "hi": "ग्लास बालकनी", "he": "מרפסת זכוכית",
+  },
+  "Cam Teras Kapatma": {
+    "en": "Glass Terrace Enclosure", "fr": "Fermeture de Terrasse Vitrée", "it": "Chiusura Terrazza Vetrata", "es": "Cerramiento de Terraza de Vidrio",
+    "ar": "إغلاق الشرفة الزجاجية", "fa": "بستن تراس شیشه‌ای", "zh": "玻璃露台封闭", "ja": "ガラステラス閉鎖", "hi": "ग्लास टेरेस बंद", "he": "סגירת מרפסת זכוכית",
+  },
+  "Çatı İzolasyon": {
+    "en": "Roof Insulation", "fr": "Isolation de Toit", "it": "Isolamento Tetto", "es": "Aislamiento de Techo",
+    "ar": "عزل السقف", "fa": "عایق‌بندی سقف", "zh": "屋顶隔热", "ja": "屋根断熱", "hi": "छत इन्सुलेशन", "he": "בידוד גג",
+  },
+  "Çatı Oluk Temizleme": {
+    "en": "Roof Gutter Cleaning", "fr": "Nettoyage de Gouttières", "it": "Pulizia Grondaie", "es": "Limpieza de Canalones",
+    "ar": "تنظيف مزراب السقف", "fa": "نظافت ناودان سقف", "zh": "屋顶排水沟清洁", "ja": "屋根の雨どい清掃", "hi": "छत नाली सफाई", "he": "ניקיון מרזבים",
+  },
+  "Çatı Su Yalıtımı": {
+    "en": "Roof Waterproofing", "fr": "Étanchéité de Toit", "it": "Impermeabilizzazione Tetto", "es": "Impermeabilización de Techo",
+    "ar": "عزل مائي للسقف", "fa": "عایق رطوبتی سقف", "zh": "屋顶防水", "ja": "屋根防水", "hi": "छत वॉटरप्रूफिंग", "he": "איטום גג",
+  },
+  "Çatı Tadilatı": {
+    "en": "Roof Renovation", "fr": "Rénovation de Toit", "it": "Ristrutturazione Tetto", "es": "Renovación de Techo",
+    "ar": "تجديد السقف", "fa": "نوسازی سقف", "zh": "屋顶翻新", "ja": "屋根リフォーム", "hi": "छत नवीकरण", "he": "שיפוץ גג",
+  },
+  "Çatı Tamiri": {
+    "en": "Roof Repair", "fr": "Réparation de Toit", "it": "Riparazione Tetto", "es": "Reparación de Techo",
+    "ar": "إصلاح السقف", "fa": "تعمیر سقف", "zh": "屋顶维修", "ja": "屋根修理", "hi": "छत मरम्मत", "he": "תיקון גג",
+  },
+  "Çatı Ustası": {
+    "en": "Roofer", "fr": "Couvreur", "it": "Coperturista", "es": "Techador",
+    "ar": "سقاف", "fa": "سقف‌ساز", "zh": "屋顶工", "ja": "屋根職人", "hi": "छत मिस्त्री", "he": "גגן",
+  },
+  "Çelik Çatı": {
+    "en": "Steel Roof", "fr": "Toit en Acier", "it": "Tetto in Acciaio", "es": "Techo de Acero",
+    "ar": "سقف فولاذي", "fa": "سقف فولادی", "zh": "钢制屋顶", "ja": "スチール屋根", "hi": "स्टील छत", "he": "גג פלדה",
+  },
+  "Çelik Ev Yapımı": {
+    "en": "Steel House Construction", "fr": "Construction de Maison en Acier", "it": "Costruzione Casa in Acciaio", "es": "Construcción de Casa de Acero",
+    "ar": "بناء منزل فولاذي", "fa": "ساخت خانه فولادی", "zh": "钢结构房屋建造", "ja": "スチール住宅建設", "hi": "स्टील घर निर्माण", "he": "בניית בית פלדה",
+  },
+  "Çelik Kapı": {
+    "en": "Steel Door", "fr": "Porte en Acier", "it": "Porta in Acciaio", "es": "Puerta de Acero",
+    "ar": "باب فولاذي", "fa": "در فولادی", "zh": "钢门", "ja": "スチールドア", "hi": "स्टील दरवाजा", "he": "דלת פלדה",
+  },
+  "Daire Boyama": {
+    "en": "Apartment Painting", "fr": "Peinture d'Appartement", "it": "Verniciatura Appartamento", "es": "Pintura de Apartamento",
+    "ar": "دهان الشقة", "fa": "نقاشی آپارتمان", "zh": "公寓粉刷", "ja": "アパート塗装", "hi": "अपार्टमेंट पेंटिंग", "he": "צביעת דירה",
+  },
+  "Daire Su Tesisatı Döşeme": {
+    "en": "Apartment Plumbing Installation", "fr": "Installation de Plomberie d'Appartement", "it": "Installazione Impianto Idraulico Appartamento", "es": "Instalación de Fontanería de Apartamento",
+    "ar": "تركيب السباكة للشقة", "fa": "نصب لوله‌کشی آپارتمان", "zh": "公寓管道安装", "ja": "アパート配管設置", "hi": "अपार्टमेंट प्लंबिंग स्थापना", "he": "התקנת אינסטלציה דירה",
+  },
+  "Demir Doğrama": {
+    "en": "Ironwork", "fr": "Ferronnerie", "it": "Lavorazione Ferro", "es": "Carpintería Metálica",
+    "ar": "أعمال الحديد", "fa": "آهنگری", "zh": "铁艺", "ja": "鉄工", "hi": "लोहा काम", "he": "עבודות ברזל",
+  },
+  "Demir Merdiven Yapımı": {
+    "en": "Iron Stair Construction", "fr": "Construction d'Escalier en Fer", "it": "Costruzione Scala in Ferro", "es": "Construcción de Escalera de Hierro",
+    "ar": "بناء سلم حديدي", "fa": "ساخت پله آهنی", "zh": "铁制楼梯建造", "ja": "鉄階段建設", "hi": "लोहा सीढ़ी निर्माण", "he": "בניית מדרגות ברזל",
+  },
+  "Demir Pencere Korkuluk": {
+    "en": "Iron Window Railing", "fr": "Garde-corps de Fenêtre en Fer", "it": "Ringhiera Finestra in Ferro", "es": "Barandilla de Ventana de Hierro",
+    "ar": "درابزين نافذة حديدي", "fa": "نرده پنجره آهنی", "zh": "铁制窗户栏杆", "ja": "鉄窓手すり", "hi": "लोहा खिड़की रेलिंग", "he": "מעקה חלון ברזל",
+  },
+  "Desenli Bahçe Duvarı": {
+    "en": "Patterned Garden Wall", "fr": "Mur de Jardin à Motifs", "it": "Muro Giardino Decorato", "es": "Muro de Jardín con Diseño",
+    "ar": "جدار حديقة منقوش", "fa": "دیوار باغ طرح‌دار", "zh": "图案花园墙", "ja": "模様付き庭の壁", "hi": "पैटर्न बगीचा दीवार", "he": "קיר גן מעוצב",
+  },
+  "Duvar Dekorasyonu": {
+    "en": "Wall Decoration", "fr": "Décoration Murale", "it": "Decorazione Parete", "es": "Decoración de Pared",
+    "ar": "ديكور الجدار", "fa": "دکوراسیون دیوار", "zh": "墙面装饰", "ja": "壁装飾", "hi": "दीवार सजावट", "he": "עיצוב קיר",
+  },
+  "Duvar Kağıdı Döşeme": {
+    "en": "Wallpaper Installation", "fr": "Pose de Papier Peint", "it": "Posatura Carta da Parati", "es": "Instalación de Papel Tapiz",
+    "ar": "تركيب ورق الجدران", "fa": "نصب کاغذ دیواری", "zh": "墙纸铺设", "ja": "壁紙設置", "hi": "वॉलपेपर स्थापना", "he": "הדבקת טפט",
+  },
+  "Duvar Örme": {
+    "en": "Wall Construction", "fr": "Construction de Mur", "it": "Costruzione Muro", "es": "Construcción de Muro",
+    "ar": "بناء الجدار", "fa": "ساخت دیوار", "zh": "砌墙", "ja": "壁建設", "hi": "दीवार निर्माण", "he": "בניית קיר",
+  },
+  "Duşakabin": {
+    "en": "Shower Cabin", "fr": "Cabine de Douche", "it": "Cabina Doccia", "es": "Cabina de Ducha",
+    "ar": "كابينة الاستحمام", "fa": "کابین دوش", "zh": "淋浴房", "ja": "シャワーキャビン", "hi": "शावर केबिन", "he": "תא מקלחת",
+  },
+  "Duşakabin Camı": {
+    "en": "Shower Cabin Glass", "fr": "Verre de Cabine de Douche", "it": "Vetro Cabina Doccia", "es": "Vidrio de Cabina de Ducha",
+    "ar": "زجاج كابينة الاستحمام", "fa": "شیشه کابین دوش", "zh": "淋浴房玻璃", "ja": "シャワーキャビングラス", "hi": "शावर केबिन ग्लास", "he": "זכוכית תא מקלחת",
+  },
+  "Duşakabin Montajı": {
+    "en": "Shower Cabin Installation", "fr": "Installation de Cabine de Douche", "it": "Installazione Cabina Doccia", "es": "Instalación de Cabina de Ducha",
+    "ar": "تركيب كابينة الاستحمام", "fa": "نصب کابین دوش", "zh": "淋浴房安装", "ja": "シャワーキャビン設置", "hi": "शावर केबिन स्थापना", "he": "התקנת תא מקלחת",
+  },
+  "Epoksi Zemin Kaplama": {
+    "en": "Epoxy Floor Coating", "fr": "Revêtement de Sol Époxy", "it": "Rivestimento Pavimento Epossidico", "es": "Revestimiento de Suelo Epoxi",
+    "ar": "طلاء أرضية إيبوكسي", "fa": "پوشش کف اپوکسی", "zh": "环氧地坪", "ja": "エポキシ床コーティング", "hi": "एपॉक्सी फ्लोर कोटिंग", "he": "ציפוי רצפה אפוקסי",
+  },
+  "Ev Dekorasyon": {
+    "en": "Home Decoration", "fr": "Décoration d'Intérieur", "it": "Decorazione Casa", "es": "Decoración del Hogar",
+    "ar": "ديكور المنزل", "fa": "دکوراسیون منزل", "zh": "家居装饰", "ja": "ホームデコレーション", "hi": "घर सजावट", "he": "עיצוב בית",
+  },
+  "Ev Tadilat": {
+    "en": "Home Renovation", "fr": "Rénovation de Maison", "it": "Ristrutturazione Casa", "es": "Renovación de Casa",
+    "ar": "تجديد المنزل", "fa": "نوسازی منزل", "zh": "房屋翻新", "ja": "住宅リフォーム", "hi": "घर नवीकरण", "he": "שיפוץ בית",
+  },
+  "Ferforje Balkon Korkuluğu": {
+    "en": "Wrought Iron Balcony Railing", "fr": "Garde-corps de Balcon en Fer Forgé", "it": "Ringhiera Balcone in Ferro Battuto", "es": "Barandilla de Balcón de Hierro Forjado",
+    "ar": "درابزين شرفة من الحديد المطاوع", "fa": "نرده بالکن فرفورژه", "zh": "锻铁阳台栏杆", "ja": "鍛鉄バルコニー手すり", "hi": "फोर्ज आयरन बालकनी रेलिंग", "he": "מעקה מרפסת ברזל מעוצב",
+  },
+  "Ferforje Merdiven Korkuluğu": {
+    "en": "Wrought Iron Stair Railing", "fr": "Garde-corps d'Escalier en Fer Forgé", "it": "Ringhiera Scale in Ferro Battuto", "es": "Barandilla de Escalera de Hierro Forjado",
+    "ar": "درابزين سلم من الحديد المطاوع", "fa": "نرده پله فرفورژه", "zh": "锻铁楼梯栏杆", "ja": "鍛鉄階段手すり", "hi": "फोर्ज आयरन सीढ़ी रेलिंग", "he": "מעקה מדרגות ברזל מעוצב",
+  },
+  "Fayans Ustası": {
+    "en": "Tiler", "fr": "Carreleur", "it": "Piastrellista", "es": "Solador",
+    "ar": "بلاط", "fa": "کاشی‌کار", "zh": "瓷砖工", "ja": "タイル職人", "hi": "टाइलर", "he": "רצף",
+  },
+  "Ferforje Kapı": {
+    "en": "Wrought Iron Door", "fr": "Porte en Fer Forgé", "it": "Porta in Ferro Battuto", "es": "Puerta de Hierro Forjado",
+    "ar": "باب من الحديد المطاوع", "fa": "در فرفورژه", "zh": "锻铁门", "ja": "鍛鉄ドア", "hi": "फोर्ज आयरन दरवाजा", "he": "דלת ברזל מעוצב",
+  },
+  "Gergi Tavan": {
+    "en": "Stretch Ceiling", "fr": "Plafond Tendu", "it": "Soffitto Teso", "es": "Techo Tensado",
+    "ar": "سقف مشدود", "fa": "سقف کشسان", "zh": "拉伸天花板", "ja": "ストレッチ天井", "hi": "स्ट्रेच छत", "he": "תקרה מתוחה",
+  },
+  "Gölgelik Yapımı": {
+    "en": "Awning Construction", "fr": "Construction d'Auvent", "it": "Costruzione Tenda", "es": "Construcción de Toldo",
+    "ar": "بناء مظلة", "fa": "ساخت سایه‌بان", "zh": "遮阳篷建造", "ja": "オーニング建設", "hi": "छतरी निर्माण", "he": "בניית סככה",
+  },
+  "Hazır Beton": {
+    "en": "Ready-Mix Concrete", "fr": "Béton Prêt à l'Emploi", "it": "Calcestruzzo Pronto", "es": "Hormigón Premezclado",
+    "ar": "خرسانة جاهزة", "fa": "بتن آماده", "zh": "预拌混凝土", "ja": "レディーミクスコンクリート", "hi": "रेडी-मिक्स कंक्रीट", "he": "בטון מוכן",
+  },
+  "İç Mimar": {
+    "en": "Interior Architect", "fr": "Architecte d'Intérieur", "it": "Architetto d'Interni", "es": "Arquitecto de Interiores",
+    "ar": "مهندس ديكور داخلي", "fa": "معمار داخلی", "zh": "室内建筑师", "ja": "インテリア建築家", "hi": "इंटीरियर आर्किटेक्ट", "he": "אדריכל פנים",
+  },
+  "İç Mekan Tasarımı": {
+    "en": "Interior Design", "fr": "Design d'Intérieur", "it": "Design d'Interni", "es": "Diseño de Interiores",
+    "ar": "تصميم داخلي", "fa": "طراحی داخلی", "zh": "室内设计", "ja": "インテリアデザイン", "hi": "इंटीरियर डिज़ाइन", "he": "עיצוב פנים",
+  },
+  "Isı Yalıtım": {
+    "en": "Thermal Insulation", "fr": "Isolation Thermique", "it": "Isolamento Termico", "es": "Aislamiento Térmico",
+    "ar": "عزل حراري", "fa": "عایق حرارتی", "zh": "隔热", "ja": "断熱", "hi": "थर्मल इन्सुलेशन", "he": "בידוד תרמי",
+  },
+  "Katlanır Cam Balkon": {
+    "en": "Folding Glass Balcony", "fr": "Balcon Vitré Pliant", "it": "Balcone Vetrato Pieghevole", "es": "Balcón de Vidrio Plegable",
+    "ar": "شرفة زجاجية قابلة للطي", "fa": "بالکن شیشه‌ای تاشو", "zh": "折叠玻璃阳台", "ja": "折りたたみガラスバルコニー", "hi": "फोल्डिंग ग्लास बालकनी", "he": "מרפסת זכוכית מתקפלת",
+  },
+  "Kepenk": {
+    "en": "Roller Shutter", "fr": "Volet Roulant", "it": "Tenda Avvolgibile", "es": "Persiana Enrollable",
+    "ar": "ستارة لفة", "fa": "کرکره", "zh": "卷帘", "ja": "ロールシャッター", "hi": "रोलर शटर", "he": "תריס גלילה",
+  },
+  "Korkuluk": {
+    "en": "Railing", "fr": "Garde-corps", "it": "Ringhiera", "es": "Barandilla",
+    "ar": "درابزين", "fa": "نرده", "zh": "栏杆", "ja": "手すり", "hi": "रेलिंग", "he": "מעקה",
+  },
+  "Köşe Süpürgelik": {
+    "en": "Corner Baseboard", "fr": "Plinthe d'Angle", "it": "Battiscopa Angolo", "es": "Rodapié de Esquina",
+    "ar": "لوح زاوية", "fa": "قرنیز گوشه", "zh": "墙角踢脚线", "ja": "コーナー巾木", "hi": "कोने बेसबोर्ड", "he": "מפתן פינה",
+  },
+  "Kule Vinç Kiralama": {
+    "en": "Tower Crane Rental", "fr": "Location de Grue à Tour", "it": "Noleggio Gru a Torre", "es": "Alquiler de Grúa Torre",
+    "ar": "استئجار رافعة برجية", "fa": "اجاره جرثقیل برجی", "zh": "塔式起重机租赁", "ja": "タワークレーンレンタル", "hi": "टावर क्रेन किराया", "he": "השכרת מנוף מגדל",
+  },
+  "Küvet Montaj": {
+    "en": "Bathtub Installation", "fr": "Installation de Baignoire", "it": "Installazione Vasca", "es": "Instalación de Bañera",
+    "ar": "تركيب حوض الاستحمام", "fa": "نصب وان", "zh": "浴缸安装", "ja": "バスタブ設置", "hi": "बाथटब स्थापना", "he": "התקנת אמבטיה",
+  },
+  "Lambiri Kaplama": {
+    "en": "Wall Paneling", "fr": "Lambris", "it": "Rivestimento Parete", "es": "Revestimiento de Pared",
+    "ar": "كسوة الجدار", "fa": "پوشش دیوار", "zh": "墙板", "ja": "壁パネル", "hi": "दीवार पैनलिंग", "he": "ריפוד קיר",
+  },
+  "Laminat Parke": {
+    "en": "Laminate Flooring", "fr": "Parquet Stratifié", "it": "Parquet Laminato", "es": "Suelo Laminado",
+    "ar": "أرضية لامينيت", "fa": "کفپوش لمینت", "zh": "强化地板", "ja": "ラミネートフローリング", "hi": "लैमिनेट फ्लोरिंग", "he": "רצפת למינציה",
+  },
+  "Mantolama": {
+    "en": "External Insulation", "fr": "Isolation Extérieure", "it": "Isolamento Esterno", "es": "Aislamiento Exterior",
+    "ar": "عزل خارجي", "fa": "عایق‌بندی خارجی", "zh": "外墙保温", "ja": "外断熱", "hi": "बाहरी इन्सुलेशन", "he": "בידוד חיצוני",
+  },
+  "Metal Asma Tavan": {
+    "en": "Metal Suspended Ceiling", "fr": "Plafond Suspendu Métallique", "it": "Soffitto Sospeso in Metallo", "es": "Techo Suspendido de Metal",
+    "ar": "سقف معلق معدني", "fa": "سقف کاذب فلزی", "zh": "金属吊顶", "ja": "金属吊り天井", "hi": "धातु निलंबित छत", "he": "תקרה תלויה מתכת",
+  },
+  "Mezar Yapımı": {
+    "en": "Grave Construction", "fr": "Construction de Tombe", "it": "Costruzione Tomba", "es": "Construcción de Tumba",
+    "ar": "بناء قبر", "fa": "ساخت قبر", "zh": "坟墓建造", "ja": "墓建設", "hi": "कब्र निर्माण", "he": "בניית קבר",
+  },
+  "Mutfak Dolabı Boyama": {
+    "en": "Kitchen Cabinet Painting", "fr": "Peinture de Meubles de Cuisine", "it": "Verniciatura Mobili Cucina", "es": "Pintura de Muebles de Cocina",
+    "ar": "دهان خزائن المطبخ", "fa": "نقاشی کابینت آشپزخانه", "zh": "厨房橱柜粉刷", "ja": "キッチンキャビネット塗装", "hi": "रसोई कैबिनेट पेंटिंग", "he": "צביעת ארונות מטבח",
+  },
+  "Mutfak Dolabı Kapak Değişimi": {
+    "en": "Kitchen Cabinet Door Replacement", "fr": "Remplacement de Portes de Meubles de Cuisine", "it": "Sostituzione Ante Mobili Cucina", "es": "Reemplazo de Puertas de Muebles de Cocina",
+    "ar": "استبدال أبواب خزائن المطبخ", "fa": "تعویض در کابینت آشپزخانه", "zh": "厨房橱柜门更换", "ja": "キッチンキャビネットドア交換", "hi": "रसोई कैबिनेट दरवाजा प्रतिस्थापन", "he": "החלפת דלתות ארונות מטבח",
+  },
+  "Mutfak Dolabı Yapımı": {
+    "en": "Kitchen Cabinet Construction", "fr": "Construction de Meubles de Cuisine", "it": "Costruzione Mobili Cucina", "es": "Construcción de Muebles de Cocina",
+    "ar": "بناء خزائن المطبخ", "fa": "ساخت کابینت آشپزخانه", "zh": "厨房橱柜制作", "ja": "キッチンキャビネット製作", "hi": "रसोई कैबिनेट निर्माण", "he": "בניית ארונות מטבח",
+  },
+  "Mutfak Dekorasyon": {
+    "en": "Kitchen Decoration", "fr": "Décoration de Cuisine", "it": "Decorazione Cucina", "es": "Decoración de Cocina",
+    "ar": "ديكور المطبخ", "fa": "دکوراسیون آشپزخانه", "zh": "厨房装饰", "ja": "キッチン装飾", "hi": "रसोई सजावट", "he": "עיצוב מטבח",
+  },
+  "Mutfak Fayans Döşeme": {
+    "en": "Kitchen Tile Installation", "fr": "Pose de Carrelage de Cuisine", "it": "Posatura Piastrelle Cucina", "es": "Instalación de Azulejos de Cocina",
+    "ar": "تركيب بلاط المطبخ", "fa": "کاشی‌کاری آشپزخانه", "zh": "厨房瓷砖铺设", "ja": "キッチンタイル設置", "hi": "रसोई टाइल स्थापना", "he": "התקנת אריחי מטבח",
+  },
+  "Mutfak Yapımı": {
+    "en": "Kitchen Construction", "fr": "Construction de Cuisine", "it": "Costruzione Cucina", "es": "Construcción de Cocina",
+    "ar": "بناء المطبخ", "fa": "ساخت آشپزخانه", "zh": "厨房建造", "ja": "キッチン建設", "hi": "रसोई निर्माण", "he": "בניית מטבח",
+  },
+  "Parke Döşeme": {
+    "en": "Parquet Installation", "fr": "Pose de Parquet", "it": "Posatura Parquet", "es": "Instalación de Parquet",
+    "ar": "تركيب الباركيه", "fa": "نصب پارکت", "zh": "实木地板铺设", "ja": "パルケット設置", "hi": "पार्केट स्थापना", "he": "התקנת פרקט",
+  },
+  "Peyzaj Mimarı": {
+    "en": "Landscape Architect", "fr": "Architecte Paysagiste", "it": "Architetto Paesaggista", "es": "Arquitecto Paisajista",
+    "ar": "مهندس المناظر الطبيعية", "fa": "معمار منظر", "zh": "景观建筑师", "ja": "ランドスケープ建築家", "hi": "लैंडस्केप आर्किटेक्ट", "he": "אדריכל נוף",
+  },
+  "Pimapen": {
+    "en": "PVC Window", "fr": "Fenêtre PVC", "it": "Finestra PVC", "es": "Ventana de PVC",
+    "ar": "نافذة PVC", "fa": "پنجره PVC", "zh": "PVC窗户", "ja": "PVC窓", "hi": "PVC खिड़की", "he": "חלון PVC",
+  },
+  "Prefabrik Ev Yapımı": {
+    "en": "Prefabricated House Construction", "fr": "Construction de Maison Préfabriquée", "it": "Costruzione Casa Prefabbricata", "es": "Construcción de Casa Prefabricada",
+    "ar": "بناء منزل مسبق الصنع", "fa": "ساخت خانه پیش‌ساخته", "zh": "预制房屋建造", "ja": "プレハブ住宅建設", "hi": "प्रीफैब्रिकेटेड घर निर्माण", "he": "בניית בית טרומי",
+  },
+  "Prefabrik Ofis": {
+    "en": "Prefabricated Office", "fr": "Bureau Préfabriqué", "it": "Ufficio Prefabbricato", "es": "Oficina Prefabricada",
+    "ar": "مكتب مسبق الصنع", "fa": "دفتر پیش‌ساخته", "zh": "预制办公室", "ja": "プレハブオフィス", "hi": "प्रीफैब्रिकेटेड ऑफिस", "he": "משרד טרומי",
+  },
+  "Proje Çizim": {
+    "en": "Project Drawing", "fr": "Dessin de Projet", "it": "Disegno Progetto", "es": "Dibujo de Proyecto",
+    "ar": "رسم المشروع", "fa": "طراحی پروژه", "zh": "项目绘图", "ja": "プロジェクト図面", "hi": "प्रोजेक्ट ड्राइंग", "he": "שרטוט פרויקט",
+  },
+  "Seramik Ustası": {
+    "en": "Ceramic Tile Installer", "fr": "Carreleur Céramique", "it": "Piastrellista Ceramica", "es": "Instalador de Azulejos Cerámicos",
+    "ar": "فني بلاط سيراميك", "fa": "کاشی‌کار سرامیک", "zh": "陶瓷砖安装工", "ja": "セラミックタイル職人", "hi": "सिरेमिक टाइल इंस्टॉलर", "he": "מתקין אריחי קרמיקה",
+  },
+  "Şömine Yapımı": {
+    "en": "Fireplace Construction", "fr": "Construction de Cheminée", "it": "Costruzione Camino", "es": "Construcción de Chimenea",
+    "ar": "بناء مدفأة", "fa": "ساخت شومینه", "zh": "壁炉建造", "ja": "暖炉建設", "hi": "फायरप्लेस निर्माण", "he": "בניית אח",
+  },
+  "Sineklik": {
+    "en": "Window Screen", "fr": "Moustiquaire de Fenêtre", "it": "Zanzariera Finestra", "es": "Mosquitera de Ventana",
+    "ar": "شبكة النوافذ", "fa": "پشه‌بند", "zh": "纱窗", "ja": "窓のスクリーン", "hi": "खिड़की स्क्रीन", "he": "רשת חלון",
+  },
+  "Sıva Ustası": {
+    "en": "Plasterer", "fr": "Plâtrier", "it": "Intonacatore", "es": "Yesero",
+    "ar": "جبّاس", "fa": "گچکار", "zh": "泥水匠", "ja": "左官", "hi": "प्लास्टरर", "he": "טייח",
+  },
+  "Tadilat": {
+    "en": "Renovation", "fr": "Rénovation", "it": "Ristrutturazione", "es": "Renovación",
+    "ar": "تجديد", "fa": "نوسازی", "zh": "翻新", "ja": "リフォーム", "hi": "नवीकरण", "he": "שיפוץ",
+  },
+  "Tadilat Danışmanlığı": {
+    "en": "Renovation Consulting", "fr": "Conseil en Rénovation", "it": "Consulenza Ristrutturazione", "es": "Consultoría de Renovación",
+    "ar": "استشارة تجديد", "fa": "مشاوره نوسازی", "zh": "翻新咨询", "ja": "リフォームコンサルティング", "hi": "नवीकरण सलाह", "he": "ייעוץ שיפוץ",
+  },
+  "Tamir Hizmetleri": {
+    "en": "Repair Services", "fr": "Services de Réparation", "it": "Servizi di Riparazione", "es": "Servicios de Reparación",
+    "ar": "خدمات الإصلاح", "fa": "خدمات تعمیر", "zh": "维修服务", "ja": "修理サービス", "hi": "मरम्मत सेवाएं", "he": "שירותי תיקון",
+  },
+  "Teras Kapama": {
+    "en": "Terrace Enclosure", "fr": "Fermeture de Terrasse", "it": "Chiusura Terrazza", "es": "Cerramiento de Terraza",
+    "ar": "إغلاق الشرفة", "fa": "بستن تراس", "zh": "露台封闭", "ja": "テラス閉鎖", "hi": "टेरेस बंद", "he": "סגירת מרפסת",
+  },
+  "Teras Kapatma": {
+    "en": "Terrace Closure", "fr": "Fermeture de Terrasse", "it": "Chiusura Terrazza", "es": "Cierre de Terraza",
+    "ar": "إغلاق الشرفة", "fa": "بستن تراس", "zh": "露台封闭", "ja": "テラス閉鎖", "hi": "टेरेस बंद", "he": "סגירת מרפסת",
+  },
+  "Tüm Ev Tadilatı": {
+    "en": "Complete House Renovation", "fr": "Rénovation Complète de Maison", "it": "Ristrutturazione Completa Casa", "es": "Renovación Completa de Casa",
+    "ar": "تجديد المنزل بالكامل", "fa": "نوسازی کامل منزل", "zh": "全屋翻新", "ja": "全住宅リフォーム", "hi": "पूर्ण घर नवीकरण", "he": "שיפוץ בית מלא",
+  },
+  "Yalıtım": {
+    "en": "Insulation", "fr": "Isolation", "it": "Isolamento", "es": "Aislamiento",
+    "ar": "عزل", "fa": "عایق‌بندی", "zh": "隔热", "ja": "断熱", "hi": "इन्सुलेशन", "he": "בידוד",
+  },
+  "Yer Fayans Döşeme": {
+    "en": "Floor Tile Installation", "fr": "Pose de Carrelage au Sol", "it": "Posatura Piastrelle Pavimento", "es": "Instalación de Azulejos de Suelo",
+    "ar": "تركيب بلاط الأرضية", "fa": "کاشی‌کاری کف", "zh": "地砖铺设", "ja": "床タイル設置", "hi": "फ्लोर टाइल स्थापना", "he": "התקנת אריחי רצפה",
+  },
+  "Zemin Etüdü": {
+    "en": "Soil Survey", "fr": "Étude du Sol", "it": "Studio del Terreno", "es": "Estudio del Suelo",
+    "ar": "دراسة التربة", "fa": "مطالعه خاک", "zh": "土壤勘察", "ja": "地盤調査", "hi": "मिट्टी सर्वेक्षण", "he": "סקר קרקע",
+  },
+  "Zemin Kaplama": {
+    "en": "Floor Covering", "fr": "Revêtement de Sol", "it": "Rivestimento Pavimento", "es": "Revestimiento de Suelo",
+    "ar": "كسوة الأرضية", "fa": "پوشش کف", "zh": "地面覆盖", "ja": "床材", "hi": "फ्लोर कवरिंग", "he": "ציפוי רצפה",
+  },
+  "Zemin Onarım": {
+    "en": "Floor Repair", "fr": "Réparation de Sol", "it": "Riparazione Pavimento", "es": "Reparación de Suelo",
+    "ar": "إصلاح الأرضية", "fa": "تعمیر کف", "zh": "地面维修", "ja": "床修理", "hi": "फ्लोर मरम्मत", "he": "תיקון רצפה",
+  },
+  
+  // NAKLIYAT (Moving) services
+  "Asansörlü Nakliyat": {
+    "en": "Elevator Moving", "fr": "Déménagement avec Ascenseur", "it": "Trasloco con Ascensore", "es": "Mudanza con Ascensor",
+    "ar": "نقل بالمصعد", "fa": "انتقال با آسانسور", "zh": "电梯搬家", "ja": "エレベーター付き引越し", "hi": "लिफ्ट वाली स्थानांतरण", "he": "הובלה במעלית",
+  },
+  "Bulaşık Makinesi Taşıma": {
+    "en": "Dishwasher Moving", "fr": "Transport de Lave-Vaisselle", "it": "Trasporto Lavastoviglie", "es": "Transporte de Lavavajillas",
+    "ar": "نقل غسالة الأطباق", "fa": "انتقال ماشین ظرفشویی", "zh": "洗碗机搬运", "ja": "食器洗い機の移動", "hi": "डिशवॉशर स्थानांतरण", "he": "הובלת מדיח כלים",
+  },
+  "Buzdolabı Taşıma": {
+    "en": "Refrigerator Moving", "fr": "Transport de Réfrigérateur", "it": "Trasporto Frigorifero", "es": "Transporte de Refrigerador",
+    "ar": "نقل الثلاجة", "fa": "انتقال یخچال", "zh": "冰箱搬运", "ja": "冷蔵庫の移動", "hi": "रेफ्रिजरेटर स्थानांतरण", "he": "הובלת מקרר",
+  },
+  "Çamaşır Makinesi Taşıma": {
+    "en": "Washing Machine Moving", "fr": "Transport de Machine à Laver", "it": "Trasporto Lavatrice", "es": "Transporte de Lavadora",
+    "ar": "نقل غسالة الملابس", "fa": "انتقال ماشین لباسشویی", "zh": "洗衣机搬运", "ja": "洗濯機の移動", "hi": "वॉशिंग मशीन स्थानांतरण", "he": "הובלת מכונת כביסה",
+  },
+  "Çöp Taşıma": {
+    "en": "Garbage Removal", "fr": "Enlèvement d'Ordures", "it": "Rimozione Rifiuti", "es": "Eliminación de Basura",
+    "ar": "نقل القمامة", "fa": "انتقال زباله", "zh": "垃圾清运", "ja": "ゴミの移動", "hi": "कचरा स्थानांतरण", "he": "הובלת אשפה",
+  },
+  "Depo Kiralama": {
+    "en": "Storage Rental", "fr": "Location d'Entrepôt", "it": "Noleggio Magazzino", "es": "Alquiler de Almacén",
+    "ar": "استئجار مستودع", "fa": "اجاره انبار", "zh": "仓库租赁", "ja": "倉庫レンタル", "hi": "गोदाम किराया", "he": "השכרת מחסן",
+  },
+  "Eşya Depolama": {
+    "en": "Item Storage", "fr": "Stockage d'Objets", "it": "Deposito Oggetti", "es": "Almacenamiento de Artículos",
+    "ar": "تخزين الأغراض", "fa": "انبار اشیا", "zh": "物品存储", "ja": "物品保管", "hi": "सामान भंडारण", "he": "אחסון פריטים",
+  },
+  "Ev Eşyası Depolama": {
+    "en": "Household Storage", "fr": "Stockage de Mobilier", "it": "Deposito Mobili", "es": "Almacenamiento de Muebles",
+    "ar": "تخزين الأثاث المنزلي", "fa": "انبار اثاث منزل", "zh": "家具存储", "ja": "家具保管", "hi": "घरेलू सामान भंडारण", "he": "אחסון רהיטים",
+  },
+  "Ev İçi Eşya Taşıma": {
+    "en": "In-Home Item Moving", "fr": "Déplacement d'Objets dans la Maison", "it": "Spostamento Oggetti in Casa", "es": "Traslado de Artículos en el Hogar",
+    "ar": "نقل الأغراض داخل المنزل", "fa": "انتقال اشیا در منزل", "zh": "室内物品搬运", "ja": "家の中の物品移動", "hi": "घर के अंदर सामान स्थानांतरण", "he": "הובלת פריטים בתוך הבית",
+  },
+  "Evden Eve Nakliyat": {
+    "en": "House to House Moving", "fr": "Déménagement de Maison à Maison", "it": "Trasloco da Casa a Casa", "es": "Mudanza de Casa a Casa",
+    "ar": "نقل من منزل إلى منزل", "fa": "انتقال از خانه به خانه", "zh": "房屋到房屋搬家", "ja": "家から家への引越し", "hi": "घर से घर स्थानांतरण", "he": "הובלה מבית לבית",
+  },
+  "Ev Taşıma": {
+    "en": "House Moving", "fr": "Déménagement", "it": "Trasloco", "es": "Mudanza",
+    "ar": "نقل المنزل", "fa": "انتقال منزل", "zh": "搬家", "ja": "引越し", "hi": "घर स्थानांतरण", "he": "הובלת בית",
+  },
+  "Kamyonet Kiralama": {
+    "en": "Pickup Truck Rental", "fr": "Location de Camionnette", "it": "Noleggio Furgone", "es": "Alquiler de Camioneta",
+    "ar": "استئجار شاحنة صغيرة", "fa": "اجاره وانت", "zh": "皮卡租赁", "ja": "ピックアップトラックレンタル", "hi": "पिकअप ट्रक किराया", "he": "השכרת טנדר",
+  },
+  "Karavan Çekme": {
+    "en": "RV Towing", "fr": "Remorquage de Caravane", "it": "Traino Roulotte", "es": "Remolque de Caravana",
+    "ar": "سحب المقطورة", "fa": "کشیدن کاروان", "zh": "拖车牵引", "ja": "キャンピングカー牽引", "hi": "RV टोइंग", "he": "גרירת קרוואן",
+  },
+  "Kedi Taşıma": {
+    "en": "Cat Transport", "fr": "Transport de Chat", "it": "Trasporto Gatto", "es": "Transporte de Gato",
+    "ar": "نقل القطط", "fa": "انتقال گربه", "zh": "猫咪运输", "ja": "猫の輸送", "hi": "बिल्ली परिवहन", "he": "הובלת חתול",
+  },
+  "Kısa Mesafe Nakliye": {
+    "en": "Short Distance Moving", "fr": "Déménagement Court Distance", "it": "Trasloco Breve Distanza", "es": "Mudanza de Corta Distancia",
+    "ar": "نقل مسافة قصيرة", "fa": "انتقال مسافت کوتاه", "zh": "短途搬家", "ja": "短距離引越し", "hi": "छोटी दूरी स्थानांतरण", "he": "הובלה מרחק קצר",
+  },
+  "Koli Taşıma": {
+    "en": "Box Moving", "fr": "Transport de Cartons", "it": "Trasporto Scatole", "es": "Transporte de Cajas",
+    "ar": "نقل الصناديق", "fa": "انتقال جعبه", "zh": "箱子搬运", "ja": "箱の移動", "hi": "बॉक्स स्थानांतरण", "he": "הובלת קופסאות",
+  },
+  "Koltuk Taşıma": {
+    "en": "Sofa Moving", "fr": "Transport de Canapé", "it": "Trasporto Divano", "es": "Transporte de Sofá",
+    "ar": "نقل الأريكة", "fa": "انتقال مبل", "zh": "沙发搬运", "ja": "ソファの移動", "hi": "सोफा स्थानांतरण", "he": "הובלת ספה",
+  },
+  "Köpek Taşıma Gezdirme": {
+    "en": "Dog Transport and Walking", "fr": "Transport et Promenade de Chien", "it": "Trasporto e Passeggio Cane", "es": "Transporte y Paseo de Perro",
+    "ar": "نقل الكلاب والمشي", "fa": "انتقال و پیاده‌روی سگ", "zh": "狗狗运输和遛狗", "ja": "犬の輸送と散歩", "hi": "कुत्ता परिवहन और चलना", "he": "הובלת כלב וטיול",
+  },
+  "Kurye Çağır": {
+    "en": "Courier Service", "fr": "Service de Courrier", "it": "Servizio Corriere", "es": "Servicio de Mensajería",
+    "ar": "خدمة البريد السريع", "fa": "خدمات پیک", "zh": "快递服务", "ja": "宅配便サービス", "hi": "कूरियर सेवा", "he": "שירות שליח",
+  },
+  "Minibüs Kiralama": {
+    "en": "Minibus Rental", "fr": "Location de Minibus", "it": "Noleggio Minibus", "es": "Alquiler de Minibús",
+    "ar": "استئجار حافلة صغيرة", "fa": "اجاره مینی‌بوس", "zh": "小巴租赁", "ja": "ミニバスレンタル", "hi": "मिनीबस किराया", "he": "השכרת מיניבוס",
+  },
+  "Minivan Nakliye": {
+    "en": "Minivan Moving", "fr": "Déménagement en Minibus", "it": "Trasloco Minivan", "es": "Mudanza en Miniván",
+    "ar": "نقل بحافلة صغيرة", "fa": "انتقال با مینی‌ون", "zh": "小巴搬家", "ja": "ミニバン引越し", "hi": "मिनीवैन स्थानांतरण", "he": "הובלה במיניבוס",
+  },
+  "Motorlu Kurye": {
+    "en": "Motorcycle Courier", "fr": "Courrier à Moto", "it": "Corriere in Moto", "es": "Mensajero en Moto",
+    "ar": "بريد سريع بالدراجة النارية", "fa": "پیک موتوری", "zh": "摩托车快递", "ja": "バイク宅配便", "hi": "मोटरसाइकिल कूरियर", "he": "שליח באופנוע",
+  },
+  "Otobüs Kiralama": {
+    "en": "Bus Rental", "fr": "Location de Bus", "it": "Noleggio Autobus", "es": "Alquiler de Autobús",
+    "ar": "استئجار حافلة", "fa": "اجاره اتوبوس", "zh": "巴士租赁", "ja": "バスレンタル", "hi": "बस किराया", "he": "השכרת אוטובוס",
+  },
+  "Oto Çekici": {
+    "en": "Car Towing", "fr": "Dépanneuse", "it": "Carro Attrezzi", "es": "Grúa",
+    "ar": "سحب السيارة", "fa": "کشیدن خودرو", "zh": "拖车服务", "ja": "レッカー", "hi": "कार टोइंग", "he": "גרירה",
+  },
+  "Özel Ambulans": {
+    "en": "Private Ambulance", "fr": "Ambulance Privée", "it": "Ambulanza Privata", "es": "Ambulancia Privada",
+    "ar": "سيارة إسعاف خاصة", "fa": "آمبولانس خصوصی", "zh": "私人救护车", "ja": "民間救急車", "hi": "निजी एम्बुलेंस", "he": "אמבולנס פרטי",
+  },
+  "Özel Şoför": {
+    "en": "Private Driver", "fr": "Chauffeur Privé", "it": "Autista Privato", "es": "Conductor Privado",
+    "ar": "سائق خاص", "fa": "راننده خصوصی", "zh": "私人司机", "ja": "プライベートドライバー", "hi": "निजी चालक", "he": "נהג פרטי",
+  },
+  "Personel Servisi": {
+    "en": "Staff Service", "fr": "Service de Personnel", "it": "Servizio Personale", "es": "Servicio de Personal",
+    "ar": "خدمة الموظفين", "fa": "خدمات پرسنل", "zh": "员工服务", "ja": "スタッフサービス", "hi": "स्टाफ सेवा", "he": "שירות צוות",
+  },
+  "Şehir İçi Nakliye": {
+    "en": "City Moving", "fr": "Déménagement en Ville", "it": "Trasloco in Città", "es": "Mudanza en la Ciudad",
+    "ar": "نقل داخل المدينة", "fa": "انتقال درون شهری", "zh": "市内搬家", "ja": "市内引越し", "hi": "शहर के अंदर स्थानांतरण", "he": "הובלה בתוך העיר",
+  },
+  "Şehirler Arası Araç Taşıma": {
+    "en": "Intercity Vehicle Transport", "fr": "Transport de Véhicule Interurbain", "it": "Trasporto Veicolo Interurbano", "es": "Transporte de Vehículo Interurbano",
+    "ar": "نقل المركبات بين المدن", "fa": "انتقال خودرو بین شهری", "zh": "城际车辆运输", "ja": "都市間車両輸送", "hi": "अंतर-शहरी वाहन परिवहन", "he": "הובלת רכב בין ערים",
+  },
+  "Şehirler Arası Eşya Taşıma": {
+    "en": "Intercity Item Transport", "fr": "Transport d'Objets Interurbain", "it": "Trasporto Oggetti Interurbano", "es": "Transporte de Artículos Interurbano",
+    "ar": "نقل الأغراض بين المدن", "fa": "انتقال اشیا بین شهری", "zh": "城际物品运输", "ja": "都市間物品輸送", "hi": "अंतर-शहरी सामान परिवहन", "he": "הובלת פריטים בין ערים",
+  },
+  "Şehirler Arası Motosiklet Taşıma": {
+    "en": "Intercity Motorcycle Transport", "fr": "Transport de Motocyclette Interurbain", "it": "Trasporto Motocicletta Interurbano", "es": "Transporte de Motocicleta Interurbano",
+    "ar": "نقل الدراجة النارية بين المدن", "fa": "انتقال موتورسیکلت بین شهری", "zh": "城际摩托车运输", "ja": "都市間バイク輸送", "hi": "अंतर-शहरी मोटरसाइकिल परिवहन", "he": "הובלת אופנוע בין ערים",
+  },
+  "Şehirler Arası Nakliye": {
+    "en": "Intercity Moving", "fr": "Déménagement Interurbain", "it": "Trasloco Interurbano", "es": "Mudanza Interurbana",
+    "ar": "نقل بين المدن", "fa": "انتقال بین شهری", "zh": "城际搬家", "ja": "都市間引越し", "hi": "अंतर-शहरी स्थानांतरण", "he": "הובלה בין ערים",
+  },
+  "Şehirler arası Nakliyat": {
+    "en": "Intercity Moving", "fr": "Déménagement Interurbain", "it": "Trasloco Interurbano", "es": "Mudanza Interurbana",
+    "ar": "نقل بين المدن", "fa": "انتقال بین شهری", "zh": "城际搬家", "ja": "都市間引越し", "hi": "अंतर-शहरी स्थानांतरण", "he": "הובלה בין ערים",
+  },
+  "Şehirler Arası Nak": {
+    "en": "Intercity Moving", "fr": "Déménagement Interurbain", "it": "Trasloco Interurbano", "es": "Mudanza Interurbana",
+    "ar": "نقل بين المدن", "fa": "انتقال بین شهری", "zh": "城际搬家", "ja": "都市間引越し", "hi": "अंतर-शहरी स्थानांतरण", "he": "הובלה בין ערים",
+  },
+  "Şehirlerarası Transfer": {
+    "en": "Intercity Transfer", "fr": "Transfert Inter-Villes", "it": "Trasferimento Intercittà", "es": "Traslado Interurbano",
+    "ar": "نقل بين المدن", "fa": "انتقال بین شهری", "zh": "城际接送", "ja": "都市間送迎", "hi": "अंतर-शहर ट्रांसफर", "he": "העברה בין ערים",
+  },
+  "Günlük İş": {
+    "en": "Daily Job", "fr": "Travail Quotidien", "it": "Lavoro Giornaliero", "es": "Trabajo Diario",
+    "ar": "عمل يومي", "fa": "کار روزانه", "zh": "日工", "ja": "日雇い", "hi": "दैनिक नौकरी", "he": "עבודה יומית",
+  },
+  "Köpek Gezdirme": {
+    "en": "Dog Walking", "fr": "Promenade de Chiens", "it": "Passeggio Cani", "es": "Paseo de Perros",
+    "ar": "مشي الكلاب", "fa": "پیاده‌روی سگ", "zh": "遛狗", "ja": "犬の散歩", "hi": "कुत्ता चलाना", "he": "טיול כלבים",
+  },
+  "Part-time İş": {
+    "en": "Part-time Job", "fr": "Travail à Temps Partiel", "it": "Lavoro Part-time", "es": "Trabajo a Tiempo Parcial",
+    "ar": "عمل بدوام جزئي", "fa": "کار پاره‌وقت", "zh": "兼职工作", "ja": "パートタイム", "hi": "अंशकालिक नौकरी", "he": "עבודה חלקית",
+  },
+  "Part time İş": {
+    "en": "Part-time Job", "fr": "Travail à Temps Partiel", "it": "Lavoro Part-time", "es": "Trabajo a Tiempo Parcial",
+    "ar": "عمل بدوام جزئي", "fa": "کار پاره‌وقت", "zh": "兼职工作", "ja": "パートタイム", "hi": "अंशकालिक नौकरी", "he": "עבודה חלקית",
+  },
+  "Tam Zamanlı İş": {
+    "en": "Full-time Job", "fr": "Travail à Temps Plein", "it": "Lavoro Full-time", "es": "Trabajo a Tiempo Completo",
+    "ar": "عمل بدوام كامل", "fa": "کار تمام‌وقت", "zh": "全职工作", "ja": "フルタイム", "hi": "पूर्णकालिक नौकरी", "he": "עבודה מלאה",
+  },
+  "Mutfak Tadilatı": {
+    "en": "Kitchen Renovation", "fr": "Rénovation de Cuisine", "it": "Ristrutturazione Cucina", "es": "Renovación de Cocina",
+    "ar": "تجديد المطبخ", "fa": "نوسازی آشپزخانه", "zh": "厨房翻新", "ja": "キッチンリフォーム", "hi": "रसोई नवीनीकरण", "he": "שיפוץ מטבח",
+  },
+  "İngilizce Özel Ders": {
+    "en": "English Private Lesson", "fr": "Cours Particulier d'Anglais", "it": "Lezione Privata di Inglese", "es": "Clase Particular de Inglés",
+    "ar": "درس خصوصي إنجليزي", "fa": "کلاس خصوصی انگلیسی", "zh": "英语私教", "ja": "英語プライベートレッスン", "hi": "अंग्रेजी निजी पाठ", "he": "שיעור פרטי אנגלית",
+  },
+  "Matematik Özel Ders": {
+    "en": "Math Private Lesson", "fr": "Cours Particulier de Mathématiques", "it": "Lezione Privata di Matematica", "es": "Clase Particular de Matemáticas",
+    "ar": "درس خصوصي رياضيات", "fa": "کلاس خصوصی ریاضی", "zh": "数学私教", "ja": "数学プライベートレッスン", "hi": "गणित निजी पाठ", "he": "שיעור פרטי מתמטיקה",
+  },
+  "Şehirler Arası Taksi": {
+    "en": "Intercity Taxi", "fr": "Taxi Interurbain", "it": "Taxi Interurbano", "es": "Taxi Interurbano",
+    "ar": "تاكسي بين المدن", "fa": "تاکسی بین شهری", "zh": "城际出租车", "ja": "都市間タクシー", "hi": "अंतर-शहरी टैक्सी", "he": "מונית בין ערים",
+  },
+  "Şehirler Arası Yük Taşıma": {
+    "en": "Intercity Cargo Transport", "fr": "Transport de Marchandises Interurbain", "it": "Trasporto Merci Interurbano", "es": "Transporte de Carga Interurbano",
+    "ar": "نقل البضائع بين المدن", "fa": "انتقال بار بین شهری", "zh": "城际货物运输", "ja": "都市間貨物輸送", "hi": "अंतर-शहरी माल परिवहन", "he": "הובלת מטען בין ערים",
+  },
+  "Şöförlü Araç Kiralama": {
+    "en": "Chauffeur-Driven Car Rental", "fr": "Location de Voiture avec Chauffeur", "it": "Noleggio Auto con Autista", "es": "Alquiler de Coche con Chófer",
+    "ar": "استئجار سيارة مع سائق", "fa": "اجاره خودرو با راننده", "zh": "带司机租车", "ja": "運転手付きレンタカー", "hi": "चालक के साथ कार किराया", "he": "השכרת רכב עם נהג",
+  },
+  "Şoförsüz Kiralık Kamyonet": {
+    "en": "Self-Drive Pickup Rental", "fr": "Location de Camionnette sans Chauffeur", "it": "Noleggio Furgone senza Autista", "es": "Alquiler de Camioneta sin Conductor",
+    "ar": "استئجار شاحنة صغيرة بدون سائق", "fa": "اجاره وانت بدون راننده", "zh": "自驾皮卡租赁", "ja": "運転手なしピックアップレンタル", "hi": "बिना चालक पिकअप किराया", "he": "השכרת טנדר ללא נהג",
+  },
+  "Taksi": {
+    "en": "Taxi", "fr": "Taxi", "it": "Taxi", "es": "Taxi",
+    "ar": "تاكسي", "fa": "تاکسی", "zh": "出租车", "ja": "タクシー", "hi": "टैक्सी", "he": "מונית",
+  },
+  "Tekne Taşıma": {
+    "en": "Boat Transport", "fr": "Transport de Bateau", "it": "Trasporto Barca", "es": "Transporte de Barco",
+    "ar": "نقل القارب", "fa": "انتقال قایق", "zh": "船只运输", "ja": "ボート輸送", "hi": "नाव परिवहन", "he": "הובלת סירה",
+  },
+  "Para Transferi": {
+    "en": "Money Transfer", "fr": "Transfert d'Argent", "it": "Trasferimento Denaro", "es": "Transferencia de Dinero",
+    "ar": "تحويل الأموال", "fa": "انتقال پول", "zh": "转账", "ja": "送金", "hi": "मनी ट्रांसफर", "he": "העברת כסף",
+  },
+  "Uluslararası Ev Taşıma": {
+    "en": "International House Moving", "fr": "Déménagement International", "it": "Trasloco Internazionale", "es": "Mudanza Internacional",
+    "ar": "نقل المنزل الدولي", "fa": "انتقال بین‌المللی منزل", "zh": "国际搬家", "ja": "国際引越し", "hi": "अंतर्राष्ट्रीय घर स्थानांतरण", "he": "הובלת בית בינלאומית",
+  },
+  "Uluslararası Nakliyat": {
+    "en": "International Moving", "fr": "Déménagement International", "it": "Trasloco Internazionale", "es": "Mudanza Internacional",
+    "ar": "نقل دولي", "fa": "انتقال بین‌المللی", "zh": "国际运输", "ja": "国際輸送", "hi": "अंतर्राष्ट्रीय स्थानांतरण", "he": "הובלה בינלאומית",
+  },
+  "Vip Transfer": {
+    "en": "VIP Transfer", "fr": "Transfert VIP", "it": "Trasferimento VIP", "es": "Transfer VIP",
+    "ar": "نقل VIP", "fa": "انتقال VIP", "zh": "VIP接送", "ja": "VIP送迎", "hi": "VIP ट्रांसफर", "he": "העברה VIP",
+  },
+  "Yatak Taşıma": {
+    "en": "Bed Moving", "fr": "Transport de Lit", "it": "Trasporto Letto", "es": "Transporte de Cama",
+    "ar": "نقل السرير", "fa": "انتقال تخت", "zh": "床搬运", "ja": "ベッドの移動", "hi": "बिस्तर स्थानांतरण", "he": "הובלת מיטה",
+  },
+  "Yük Taşıma": {
+    "en": "Cargo Transport", "fr": "Transport de Marchandises", "it": "Trasporto Merci", "es": "Transporte de Carga",
+    "ar": "نقل البضائع", "fa": "انتقال بار", "zh": "货物运输", "ja": "貨物輸送", "hi": "माल परिवहन", "he": "הובלת מטען",
+  },
+  "Yurtdışı Kargo": {
+    "en": "International Shipping", "fr": "Expédition Internationale", "it": "Spedizione Internazionale", "es": "Envío Internacional",
+    "ar": "شحن دولي", "fa": "ارسال بین‌المللی", "zh": "国际货运", "ja": "国際配送", "hi": "अंतर्राष्ट्रीय शिपिंग", "he": "משלוח בינלאומי",
+  },
+  "Eyalet Dışına Ev Taşıma": {
+    "en": "Interstate House Moving", "fr": "Déménagement Interprovincial", "it": "Trasloco Interprovinciale", "es": "Mudanza Interestatal",
+    "ar": "نقل المنزل بين الولايات", "fa": "انتقال منزل بین استانی", "zh": "跨省搬家", "ja": "州間引越し", "hi": "अंतर-राज्य घर स्थानांतरण", "he": "הובלת בית בין מדינות",
+  },
+  
+  // TAMIR (Repair) services
+  "Ahşap Kapı Montajı": {
+    "en": "Wooden Door Installation", "fr": "Installation de Porte en Bois", "it": "Installazione Porta in Legno", "es": "Instalación de Puerta de Madera",
+    "ar": "تركيب باب خشبي", "fa": "نصب در چوبی", "zh": "木门安装", "ja": "木製ドア設置", "hi": "लकड़ी का दरवाजा स्थापना", "he": "התקנת דלת עץ",
+  },
+  "Ahşap Kapı Tamiri": {
+    "en": "Wooden Door Repair", "fr": "Réparation de Porte en Bois", "it": "Riparazione Porta in Legno", "es": "Reparación de Puerta de Madera",
+    "ar": "إصلاح باب خشبي", "fa": "تعمیر در چوبی", "zh": "木门维修", "ja": "木製ドア修理", "hi": "लकड़ी का दरवाजा मरम्मत", "he": "תיקון דלת עץ",
+  },
+  "Güvenlik Kamera": {
+    "en": "Security Camera", "fr": "Caméra de Sécurité", "it": "Telecamera di Sicurezza", "es": "Cámara de Seguridad",
+    "ar": "كاميرا أمنية", "fa": "دوربین امنیتی", "zh": "监控摄像头", "ja": "防犯カメラ", "hi": "सुरक्षा कैमरा", "he": "מצלמת אבטחה",
+  },
+  "Alarm Sistemleri": {
+    "en": "Alarm Systems", "fr": "Systèmes d'Alarme", "it": "Sistemi di Allarme", "es": "Sistemas de Alarma",
+    "ar": "أنظمة الإنذار", "fa": "سیستم‌های هشدار", "zh": "报警系统", "ja": "警報システム", "hi": "अलार्म सिस्टम", "he": "מערכות אזעקה",
+  },
+  "Su Sızması Tamiri": {
+    "en": "Water Leak Repair", "fr": "Réparation de Fuite d'Eau", "it": "Riparazione Perdita Acqua", "es": "Reparación de Fuga de Agua",
+    "ar": "إصلاح تسرب المياه", "fa": "تعمیر نشت آب", "zh": "漏水维修", "ja": "水漏れ修理", "hi": "पानी रिसाव मरम्मत", "he": "תיקון דליפת מים",
+  },
+  "Ankastre Ocak Mermer Kesimi": {
+    "en": "Built-in Stove Marble Cutting", "fr": "Découpe de Marbre pour Cuisinière Intégrée", "it": "Taglio Marmo Piano Cottura Integrato", "es": "Corte de Mármol para Cocina Empotrada",
+    "ar": "قطع رخام الموقد المدمج", "fa": "برش سنگ مرمر اجاق توکار", "zh": "嵌入式炉灶大理石切割", "ja": "ビルトインコンロ大理石カット", "hi": "बिल्ट-इन स्टोव संगमरमर कटिंग", "he": "חיתוך שיש לכיריים מובנות",
+  },
+  "Cep Telefonu Servis": {
+    "en": "Mobile Phone Service", "fr": "Service de Téléphone Portable", "it": "Servizio Telefono Cellulare", "es": "Servicio de Teléfono Móvil",
+    "ar": "خدمة الهاتف المحمول", "fa": "خدمات موبایل", "zh": "手机维修", "ja": "携帯電話サービス", "hi": "मोबाइल फोन सेवा", "he": "שירות טלפון נייד",
+  },
+  "Asansör Bakım": {
+    "en": "Elevator Maintenance", "fr": "Maintenance d'Ascenseur", "it": "Manutenzione Ascensore", "es": "Mantenimiento de Ascensor",
+    "ar": "صيانة المصعد", "fa": "نگهداری آسانسور", "zh": "电梯维护", "ja": "エレベーター保守", "hi": "लिफ्ट रखरखाव", "he": "תחזוקת מעלית",
+  },
+  "Avize Montaj": {
+    "en": "Chandelier Installation", "fr": "Installation de Lustre", "it": "Installazione Lampadario", "es": "Instalación de Lámpara de Techo",
+    "ar": "تركيب الثريا", "fa": "نصب لوستر", "zh": "吊灯安装", "ja": "シャンデリア設置", "hi": "झूमर स्थापना", "he": "התקנת נברשת",
+  },
+  "Baza Tamiri": {
+    "en": "Bed Base Repair", "fr": "Réparation de Sommier", "it": "Riparazione Base Letto", "es": "Reparación de Base de Cama",
+    "ar": "إصلاح قاعدة السرير", "fa": "تعمیر پایه تخت", "zh": "床架维修", "ja": "ベッドベース修理", "hi": "बिस्तर बेस मरम्मत", "he": "תיקון בסיס מיטה",
+  },
+  "Beyaz Eşya Servisi": {
+    "en": "Appliance Service", "fr": "Service d'Électroménager", "it": "Servizio Elettrodomestici", "es": "Servicio de Electrodomésticos",
+    "ar": "خدمة الأجهزة المنزلية", "fa": "خدمات لوازم خانگی", "zh": "家电维修", "ja": "家電サービス", "hi": "उपकरण सेवा", "he": "שירות מכשירי חשמל",
+  },
+  "Bilgisayar Tamiri": {
+    "en": "Computer Repair", "fr": "Réparation d'Ordinateur", "it": "Riparazione Computer", "es": "Reparación de Computadora",
+    "ar": "إصلاح الكمبيوتر", "fa": "تعمیر کامپیوتر", "zh": "电脑维修", "ja": "コンピューター修理", "hi": "कंप्यूटर मरम्मत", "he": "תיקון מחשב",
+  },
+  "Bina Elektrik Tesisatı": {
+    "en": "Building Electrical Installation", "fr": "Installation Électrique de Bâtiment", "it": "Installazione Elettrica Edificio", "es": "Instalación Eléctrica de Edificio",
+    "ar": "تركيب الكهرباء للمبنى", "fa": "نصب برق ساختمان", "zh": "建筑电气安装", "ja": "建物電気設備", "hi": "भवन विद्युत स्थापना", "he": "התקנת חשמל בניין",
+  },
+  "Bina Su Tesisatı": {
+    "en": "Building Plumbing", "fr": "Plomberie de Bâtiment", "it": "Impianto Idraulico Edificio", "es": "Fontanería de Edificio",
+    "ar": "سباكة المبنى", "fa": "لوله‌کشی ساختمان", "zh": "建筑管道", "ja": "建物配管", "hi": "भवन प्लंबिंग", "he": "אינסטלציה בניין",
+  },
+  "Bulaşık Makinesi Tamiri": {
+    "en": "Dishwasher Repair", "fr": "Réparation de Lave-Vaisselle", "it": "Riparazione Lavastoviglie", "es": "Reparación de Lavavajillas",
+    "ar": "إصلاح غسالة الأطباق", "fa": "تعمیر ماشین ظرفشویی", "zh": "洗碗机维修", "ja": "食器洗い機修理", "hi": "डिशवॉशर मरम्मत", "he": "תיקון מדיח כלים",
+  },
+  "Buzdolabı Gaz Dolumu": {
+    "en": "Refrigerator Gas Refill", "fr": "Recharge de Gaz de Réfrigérateur", "it": "Ricarica Gas Frigorifero", "es": "Recarga de Gas de Refrigerador",
+    "ar": "ملء غاز الثلاجة", "fa": "پر کردن گاز یخچال", "zh": "冰箱加氟", "ja": "冷蔵庫ガス補充", "hi": "रेफ्रिजरेटर गैस रीफिल", "he": "מילוי גז מקרר",
+  },
+  "Buzdolabı Motor Değişimi": {
+    "en": "Refrigerator Motor Replacement", "fr": "Remplacement de Moteur de Réfrigérateur", "it": "Sostituzione Motore Frigorifero", "es": "Reemplazo de Motor de Refrigerador",
+    "ar": "استبدال محرك الثلاجة", "fa": "تعویض موتور یخچال", "zh": "冰箱电机更换", "ja": "冷蔵庫モーター交換", "hi": "रेफ्रिजरेटर मोटर प्रतिस्थापन", "he": "החלפת מנוע מקרר",
+  },
+  "Buzdolabı Servisi": {
+    "en": "Refrigerator Service", "fr": "Service de Réfrigérateur", "it": "Servizio Frigorifero", "es": "Servicio de Refrigerador",
+    "ar": "خدمة الثلاجة", "fa": "خدمات یخچال", "zh": "冰箱维修", "ja": "冷蔵庫サービス", "hi": "रेफ्रिजरेटर सेवा", "he": "שירות מקרר",
+  },
+  "Cama Menfez Açma": {
+    "en": "Window Vent Opening", "fr": "Ouverture de Ventilation de Fenêtre", "it": "Apertura Ventilazione Finestra", "es": "Apertura de Ventilación de Ventana",
+    "ar": "فتح فتحة تهوية في النافذة", "fa": "باز کردن دریچه پنجره", "zh": "窗户通风口开孔", "ja": "窓の換気口開設", "hi": "खिड़की वेंट खोलना", "he": "פתיחת פתח אוורור חלון",
+  },
+  "Çamaşır Makinesi Kart Tamiri": {
+    "en": "Washing Machine Board Repair", "fr": "Réparation de Carte de Machine à Laver", "it": "Riparazione Scheda Lavatrice", "es": "Reparación de Placa de Lavadora",
+    "ar": "إصلاح لوحة غسالة الملابس", "fa": "تعمیر برد ماشین لباسشویی", "zh": "洗衣机电路板维修", "ja": "洗濯機基板修理", "hi": "वॉशिंग मशीन बोर्ड मरम्मत", "he": "תיקון לוח מכונת כביסה",
+  },
+  "Çamaşır Makinesi Su Kaçırıyor": {
+    "en": "Washing Machine Water Leak", "fr": "Fuite d'Eau de Machine à Laver", "it": "Perdita Acqua Lavatrice", "es": "Fuga de Agua de Lavadora",
+    "ar": "تسرب ماء غسالة الملابس", "fa": "نشت آب ماشین لباسشویی", "zh": "洗衣机漏水", "ja": "洗濯機の水漏れ", "hi": "वॉशिंग मशीन पानी रिसाव", "he": "דליפת מים מכונת כביסה",
+  },
+  "Çamaşır Makinesi Tamiri": {
+    "en": "Washing Machine Repair", "fr": "Réparation de Machine à Laver", "it": "Riparazione Lavatrice", "es": "Reparación de Lavadora",
+    "ar": "إصلاح غسالة الملابس", "fa": "تعمیر ماشین لباسشویی", "zh": "洗衣机维修", "ja": "洗濯機修理", "hi": "वॉशिंग मशीन मरम्मत", "he": "תיקון מכונת כביסה",
+  },
+  "Çanak Anten Kurulumu": {
+    "en": "Satellite Dish Installation", "fr": "Installation d'Antenne Parabolique", "it": "Installazione Antenna Satellitare", "es": "Instalación de Antena Satelital",
+    "ar": "تركيب صحن الأقمار الصناعية", "fa": "نصب دیش ماهواره", "zh": "卫星天线安装", "ja": "衛星アンテナ設置", "hi": "सैटेलाइट डिश स्थापना", "he": "התקנת צלחת לווין",
+  },
+  "Çelik Kapı Kilit Değiştirme": {
+    "en": "Steel Door Lock Replacement", "fr": "Remplacement de Serrure de Porte en Acier", "it": "Sostituzione Serratura Porta Acciaio", "es": "Reemplazo de Cerradura de Puerta de Acero",
+    "ar": "استبدال قفل الباب الفولاذي", "fa": "تعویض قفل در فولادی", "zh": "钢门锁更换", "ja": "スチールドアロック交換", "hi": "स्टील दरवाजा लॉक प्रतिस्थापन", "he": "החלפת מנעול דלת פלדה",
+  },
+  "Çilingir Kapı Açma": {
+    "en": "Locksmith Door Opening", "fr": "Ouverture de Porte par Serrurier", "it": "Apertura Porta da Fabbro", "es": "Apertura de Puerta por Cerrajero",
+    "ar": "فتح الباب من قبل قفل", "fa": "باز کردن در توسط قفل‌ساز", "zh": "锁匠开锁", "ja": "鍵屋のドア開錠", "hi": "लॉकस्मिथ दरवाजा खोलना", "he": "פתיחת דלת על ידי מנעולן",
+  },
+  "Daire Elektrik Tesisatı": {
+    "en": "Apartment Electrical Installation", "fr": "Installation Électrique d'Appartement", "it": "Installazione Elettrica Appartamento", "es": "Instalación Eléctrica de Apartamento",
+    "ar": "تركيب الكهرباء للشقة", "fa": "نصب برق آپارتمان", "zh": "公寓电气安装", "ja": "アパート電気設備", "hi": "अपार्टमेंट विद्युत स्थापना", "he": "התקנת חשמל דירה",
+  },
+  "Diafon Sistemleri": {
+    "en": "Intercom Systems", "fr": "Systèmes d'Interphone", "it": "Sistemi Citofono", "es": "Sistemas de Portero Automático",
+    "ar": "أنظمة الاتصال الداخلي", "fa": "سیستم‌های آیفون", "zh": "对讲系统", "ja": "インターホンシステム", "hi": "इंटरकॉम सिस्टम", "he": "מערכות אינטרקום",
+  },
+  "Dolap Kurulumu": {
+    "en": "Cabinet Installation", "fr": "Installation d'Armoire", "it": "Installazione Armadio", "es": "Instalación de Armario",
+    "ar": "تركيب الخزانة", "fa": "نصب کمد", "zh": "柜子安装", "ja": "キャビネット設置", "hi": "कैबिनेट स्थापना", "he": "התקנת ארון",
+  },
+  "Dolap Montajı": {
+    "en": "Cabinet Assembly", "fr": "Montage d'Armoire", "it": "Montaggio Armadio", "es": "Montaje de Armario",
+    "ar": "تركيب الخزانة", "fa": "مونتاژ کمد", "zh": "柜子组装", "ja": "キャビネット組立", "hi": "कैबिनेट असेंबली", "he": "הרכבת ארון",
+  },
+  "Dolap Sökme Takma": {
+    "en": "Cabinet Removal and Installation", "fr": "Démontage et Montage d'Armoire", "it": "Smontaggio e Montaggio Armadio", "es": "Desmontaje y Montaje de Armario",
+    "ar": "فك وتركيب الخزانة", "fa": "باز و بسته کردن کمد", "zh": "柜子拆装", "ja": "キャビネット取り外し・取り付け", "hi": "कैबिनेट हटाना और स्थापना", "he": "פירוק והרכבת ארון",
+  },
+  "Duşakabin Cam Değişimi": {
+    "en": "Shower Cabin Glass Replacement", "fr": "Remplacement de Verre de Cabine de Douche", "it": "Sostituzione Vetro Cabina Doccia", "es": "Reemplazo de Vidrio de Cabina de Ducha",
+    "ar": "استبدال زجاج كابينة الاستحمام", "fa": "تعویض شیشه کابین دوش", "zh": "淋浴房玻璃更换", "ja": "シャワーキャビングラス交換", "hi": "शावर केबिन ग्लास प्रतिस्थापन", "he": "החלפת זכוכית תא מקלחת",
+  },
+  "Duşakabin Tamiri": {
+    "en": "Shower Cabin Repair", "fr": "Réparation de Cabine de Douche", "it": "Riparazione Cabina Doccia", "es": "Reparación de Cabina de Ducha",
+    "ar": "إصلاح كابينة الاستحمام", "fa": "تعمیر کابین دوش", "zh": "淋浴房维修", "ja": "シャワーキャビン修理", "hi": "शावर केबिन मरम्मत", "he": "תיקון תא מקלחת",
+  },
+  "Duvara Raf Montajı": {
+    "en": "Wall Shelf Installation", "fr": "Installation d'Étagère Murale", "it": "Installazione Mensola Parete", "es": "Instalación de Estante de Pared",
+    "ar": "تركيب رف على الجدار", "fa": "نصب قفسه دیواری", "zh": "墙面搁板安装", "ja": "壁棚設置", "hi": "दीवार शेल्फ स्थापना", "he": "התקנת מדף קיר",
+  },
+  "Elektrik Hattı Çekme": {
+    "en": "Electrical Line Installation", "fr": "Installation de Ligne Électrique", "it": "Installazione Linea Elettrica", "es": "Instalación de Línea Eléctrica",
+    "ar": "سحب خط كهربائي", "fa": "کشیدن سیم برق", "zh": "电线安装", "ja": "電気配線", "hi": "विद्युत लाइन स्थापना", "he": "התקנת קו חשמל",
+  },
+  "Elektrikli Panjur Tamiri": {
+    "en": "Electric Shutter Repair", "fr": "Réparation de Volet Électrique", "it": "Riparazione Tenda Elettrica", "es": "Reparación de Persiana Eléctrica",
+    "ar": "إصلاح الستائر الكهربائية", "fa": "تعمیر کرکره برقی", "zh": "电动百叶窗维修", "ja": "電動シャッター修理", "hi": "इलेक्ट्रिक शटर मरम्मत", "he": "תיקון תריס חשמלי",
+  },
+  "Elektrikli Süpürge Tamiri": {
+    "en": "Vacuum Cleaner Repair", "fr": "Réparation d'Aspirateur", "it": "Riparazione Aspirapolvere", "es": "Reparación de Aspiradora",
+    "ar": "إصلاح المكنسة الكهربائية", "fa": "تعمیر جاروبرقی", "zh": "吸尘器维修", "ja": "掃除機修理", "hi": "वैक्यूम क्लीनर मरम्मत", "he": "תיקון שואב אבק",
+  },
+  "Elektrik Montaj": {
+    "en": "Electrical Installation", "fr": "Installation Électrique", "it": "Installazione Elettrica", "es": "Instalación Eléctrica",
+    "ar": "تركيب كهربائي", "fa": "نصب برق", "zh": "电气安装", "ja": "電気設備", "hi": "विद्युत स्थापना", "he": "התקנת חשמל",
+  },
+  "Elektrik Proje Çizimi": {
+    "en": "Electrical Project Drawing", "fr": "Dessin de Projet Électrique", "it": "Disegno Progetto Elettrico", "es": "Dibujo de Proyecto Eléctrico",
+    "ar": "رسم مشروع كهربائي", "fa": "طراحی پروژه برق", "zh": "电气项目绘图", "ja": "電気プロジェクト図面", "hi": "विद्युत प्रोजेक्ट ड्राइंग", "he": "שרטוט פרויקט חשמל",
+  },
+  "Elektrik Tamiri": {
+    "en": "Electrical Repair", "fr": "Réparation Électrique", "it": "Riparazione Elettrica", "es": "Reparación Eléctrica",
+    "ar": "إصلاح كهربائي", "fa": "تعمیر برق", "zh": "电气维修", "ja": "電気修理", "hi": "विद्युत मरम्मत", "he": "תיקון חשמל",
+  },
+  "Elektrik Tesisatı": {
+    "en": "Electrical Wiring", "fr": "Installation Électrique", "it": "Impianto Elettrico", "es": "Instalación Eléctrica",
+    "ar": "التمديدات الكهربائية", "fa": "تاسیسات برق", "zh": "电气布线", "ja": "電気配線", "hi": "विद्युत वायरिंग", "he": "תשתית חשמל",
+  },
+  "Fan Temizliği ve Termal Macun Değişimi": {
+    "en": "Fan Cleaning and Thermal Paste Replacement", "fr": "Nettoyage de Ventilateur et Remplacement de Pâte Thermique", "it": "Pulizia Ventola e Sostituzione Pasta Termica", "es": "Limpieza de Ventilador y Reemplazo de Pasta Térmica",
+    "ar": "تنظيف المروحة واستبدال المعجون الحراري", "fa": "تمیز کردن فن و تعویض خمیر حرارتی", "zh": "风扇清洁和导热膏更换", "ja": "ファン清掃とサーマルペースト交換", "hi": "फैन सफाई और थर्मल पेस्ट प्रतिस्थापन", "he": "ניקיון מאוורר והחלפת משחת תרמית",
+  },
+  "Fiber Kablo Çekimi": {
+    "en": "Fiber Cable Installation", "fr": "Installation de Câble Fibre", "it": "Installazione Cavo Fibra", "es": "Instalación de Cable de Fibra",
+    "ar": "سحب كابل الألياف", "fa": "کشیدن کابل فیبر", "zh": "光纤安装", "ja": "光ファイバーケーブル配線", "hi": "फाइबर केबल स्थापना", "he": "התקנת כבל סיב",
+  },
+  "Fırın Tamiri": {
+    "en": "Oven Repair", "fr": "Réparation de Four", "it": "Riparazione Forno", "es": "Reparación de Horno",
+    "ar": "إصلاح الفرن", "fa": "تعمیر فر", "zh": "烤箱维修", "ja": "オーブン修理", "hi": "ओवन मरम्मत", "he": "תיקון תנור",
+  },
+  "Gardrop Montajı": {
+    "en": "Wardrobe Installation", "fr": "Installation de Garde-Robe", "it": "Installazione Guardaroba", "es": "Instalación de Armario",
+    "ar": "تركيب خزانة الملابس", "fa": "نصب کمد لباس", "zh": "衣柜安装", "ja": "ワードローブ設置", "hi": "वार्डरोब स्थापना", "he": "התקנת ארון בגדים",
+  },
+  "Su Gider Açma": {
+    "en": "Drain Unclogging", "fr": "Débouchage de Canalisation", "it": "Sblocco Scarico", "es": "Desatascado de Desagüe",
+    "ar": "فتح المصرف", "fa": "باز کردن فاضلاب", "zh": "疏通下水道", "ja": "排水管のつまり取り", "hi": "ड्रेन अनब्लॉकिंग", "he": "פתיחת ניקוז",
+  },
+  "Görüntülü Diafon": {
+    "en": "Video Intercom", "fr": "Interphone Vidéo", "it": "Citofono Video", "es": "Portero Automático con Video",
+    "ar": "الاتصال الداخلي المرئي", "fa": "آیفون تصویری", "zh": "可视对讲", "ja": "ビデオインターホン", "hi": "वीडियो इंटरकॉम", "he": "אינטרקום וידאו",
+  },
+  "Güvenlik Kamera Sistemleri": {
+    "en": "Security Camera Systems", "fr": "Systèmes de Caméras de Sécurité", "it": "Sistemi Telecamere di Sicurezza", "es": "Sistemas de Cámaras de Seguridad",
+    "ar": "أنظمة كاميرات الأمن", "fa": "سیستم‌های دوربین امنیتی", "zh": "监控系统", "ja": "防犯カメラシステム", "hi": "सुरक्षा कैमरा सिस्टम", "he": "מערכות מצלמות אבטחה",
+  },
+  "Harddisk Veri Kurtarma": {
+    "en": "Hard Drive Data Recovery", "fr": "Récupération de Données de Disque Dur", "it": "Recupero Dati Hard Disk", "es": "Recuperación de Datos de Disco Duro",
+    "ar": "استعادة بيانات القرص الصلب", "fa": "بازیابی اطلاعات هارد", "zh": "硬盘数据恢复", "ja": "ハードディスクデータ復旧", "hi": "हार्ड ड्राइव डेटा रिकवरी", "he": "שחזור נתונים מכונן קשיח",
+  },
+  "Havalandırma Sistemleri": {
+    "en": "Ventilation Systems", "fr": "Systèmes de Ventilation", "it": "Sistemi di Ventilazione", "es": "Sistemas de Ventilación",
+    "ar": "أنظمة التهوية", "fa": "سیستم‌های تهویه", "zh": "通风系统", "ja": "換気システム", "hi": "वेंटिलेशन सिस्टम", "he": "מערכות אוורור",
+  },
+  "IKEA Montaj": {
+    "en": "IKEA Assembly", "fr": "Montage IKEA", "it": "Montaggio IKEA", "es": "Montaje de IKEA",
+    "ar": "تركيب IKEA", "fa": "مونتاژ IKEA", "zh": "宜家组装", "ja": "IKEA組立", "hi": "IKEA असेंबली", "he": "הרכבת IKEA",
+  },
+  "İnşaat Elektrik Tesisatı": {
+    "en": "Construction Electrical Installation", "fr": "Installation Électrique de Construction", "it": "Installazione Elettrica Costruzione", "es": "Instalación Eléctrica de Construcción",
+    "ar": "تركيب الكهرباء للبناء", "fa": "نصب برق ساختمان", "zh": "施工电气安装", "ja": "建設電気設備", "hi": "निर्माण विद्युत स्थापना", "he": "התקנת חשמל בנייה",
+  },
+  "İnternet Kablosu Çekme": {
+    "en": "Internet Cable Installation", "fr": "Installation de Câble Internet", "it": "Installazione Cavo Internet", "es": "Instalación de Cable de Internet",
+    "ar": "سحب كابل الإنترنت", "fa": "کشیدن کابل اینترنت", "zh": "网线安装", "ja": "インターネットケーブル配線", "hi": "इंटरनेट केबल स्थापना", "he": "התקנת כבל אינטרנט",
+  },
+  "Kanalizasyon Açma": {
+    "en": "Sewer Unclogging", "fr": "Débouchage d'Égout", "it": "Sblocco Fognatura", "es": "Desatascado de Alcantarillado",
+    "ar": "فتح المجاري", "fa": "باز کردن فاضلاب", "zh": "疏通下水道", "ja": "下水道のつまり取り", "hi": "सीवर अनब्लॉकिंग", "he": "פתיחת ביוב",
+  },
+  "Kapı Camı Değişimi": {
+    "en": "Door Glass Replacement", "fr": "Remplacement de Verre de Porte", "it": "Sostituzione Vetro Porta", "es": "Reemplazo de Vidrio de Puerta",
+    "ar": "استبدال زجاج الباب", "fa": "تعویض شیشه در", "zh": "门玻璃更换", "ja": "ドアガラス交換", "hi": "दरवाजा ग्लास प्रतिस्थापन", "he": "החלפת זכוכית דלת",
+  },
+  "Kapı Kilidi Değiştirme": {
+    "en": "Door Lock Replacement", "fr": "Remplacement de Serrure", "it": "Sostituzione Serratura", "es": "Reemplazo de Cerradura",
+    "ar": "استبدال قفل الباب", "fa": "تعویض قفل در", "zh": "门锁更换", "ja": "ドアロック交換", "hi": "दरवाजा लॉक प्रतिस्थापन", "he": "החלפת מנעול דלת",
+  },
+  "Laptop Tamiri": {
+    "en": "Laptop Repair", "fr": "Réparation d'Ordinateur Portable", "it": "Riparazione Laptop", "es": "Reparación de Portátil",
+    "ar": "إصلاح الكمبيوتر المحمول", "fa": "تعمیر لپ‌تاپ", "zh": "笔记本电脑维修", "ja": "ノートパソコン修理", "hi": "लैपटॉप मरम्मत", "he": "תיקון מחשב נייד",
+  },
+  "Merkezi İklimlendirme": {
+    "en": "Central Air Conditioning", "fr": "Climatisation Centrale", "it": "Climatizzazione Centrale", "es": "Aire Acondicionado Central",
+    "ar": "التكييف المركزي", "fa": "تهویه مطبوع مرکزی", "zh": "中央空调", "ja": "セントラルエアコン", "hi": "केंद्रीय एयर कंडीशनिंग", "he": "מיזוג אוויר מרכזי",
+  },
+  "Modem Kurulumu": {
+    "en": "Modem Installation", "fr": "Installation de Modem", "it": "Installazione Modem", "es": "Instalación de Módem",
+    "ar": "تركيب المودم", "fa": "نصب مودم", "zh": "调制解调器安装", "ja": "モデム設置", "hi": "मोडेम स्थापना", "he": "התקנת מודם",
+  },
+  "Notebook Tamiri": {
+    "en": "Notebook Repair", "fr": "Réparation de Notebook", "it": "Riparazione Notebook", "es": "Reparación de Notebook",
+    "ar": "إصلاح الكمبيوتر المحمول", "fa": "تعمیر نوت‌بوک", "zh": "笔记本电脑维修", "ja": "ノートブック修理", "hi": "नोटबुक मरम्मत", "he": "תיקון מחשב נייד",
+  },
+  "Otomasyon Sistemleri": {
+    "en": "Automation Systems", "fr": "Systèmes d'Automatisation", "it": "Sistemi di Automazione", "es": "Sistemas de Automatización",
+    "ar": "أنظمة الأتمتة", "fa": "سیستم‌های اتوماسیون", "zh": "自动化系统", "ja": "自動化システム", "hi": "ऑटोमेशन सिस्टम", "he": "מערכות אוטומציה",
+  },
+  "PVC Kapı Tamiri": {
+    "en": "PVC Door Repair", "fr": "Réparation de Porte PVC", "it": "Riparazione Porta PVC", "es": "Reparación de Puerta de PVC",
+    "ar": "إصلاح باب PVC", "fa": "تعمیر در PVC", "zh": "PVC门维修", "ja": "PVCドア修理", "hi": "PVC दरवाजा मरम्मत", "he": "תיקון דלת PVC",
+  },
+  "Router Kurulumu": {
+    "en": "Router Installation", "fr": "Installation de Routeur", "it": "Installazione Router", "es": "Instalación de Enrutador",
+    "ar": "تركيب الموجه", "fa": "نصب روتر", "zh": "路由器安装", "ja": "ルーター設置", "hi": "राउटर स्थापना", "he": "התקנת נתב",
+  },
+  "Stor Perde Motor Tamiri": {
+    "en": "Roller Blind Motor Repair", "fr": "Réparation de Moteur de Store", "it": "Riparazione Motore Tenda", "es": "Reparación de Motor de Persiana",
+    "ar": "إصلاح محرك الستائر", "fa": "تعمیر موتور کرکره", "zh": "卷帘电机维修", "ja": "ロールブラインドモーター修理", "hi": "रोलर ब्लाइंड मोटर मरम्मत", "he": "תיקון מנוע תריס",
+  },
+  "Su Tesisatı Tamiri": {
+    "en": "Plumbing Repair", "fr": "Réparation de Plomberie", "it": "Riparazione Impianto Idraulico", "es": "Reparación de Fontanería",
+    "ar": "إصلاح السباكة", "fa": "تعمیر لوله‌کشی", "zh": "管道维修", "ja": "配管修理", "hi": "प्लंबिंग मरम्मत", "he": "תיקון אינסטלציה",
+  },
+  "Televizyon Kurulum": {
+    "en": "TV Installation", "fr": "Installation de TV", "it": "Installazione TV", "es": "Instalación de TV",
+    "ar": "تركيب التلفزيون", "fa": "نصب تلویزیون", "zh": "电视安装", "ja": "テレビ設置", "hi": "TV स्थापना", "he": "התקנת טלוויזיה",
+  },
+  "Televizyon Tamiri": {
+    "en": "TV Repair", "fr": "Réparation de TV", "it": "Riparazione TV", "es": "Reparación de TV",
+    "ar": "إصلاح التلفزيون", "fa": "تعمیر تلویزیون", "zh": "电视维修", "ja": "テレビ修理", "hi": "TV मरम्मत", "he": "תיקון טלוויזיה",
+  },
+  "Termosifon Montajı": {
+    "en": "Water Heater Installation", "fr": "Installation de Chauffe-Eau", "it": "Installazione Scaldabagno", "es": "Instalación de Calentador de Agua",
+    "ar": "تركيب سخان المياه", "fa": "نصب آبگرمکن", "zh": "热水器安装", "ja": "給湯器設置", "hi": "वॉटर हीटर स्थापना", "he": "התקנת דוד",
+  },
+  "Termosifon Tamiri": {
+    "en": "Water Heater Repair", "fr": "Réparation de Chauffe-Eau", "it": "Riparazione Scaldabagno", "es": "Reparación de Calentador de Agua",
+    "ar": "إصلاح سخان المياه", "fa": "تعمیر آبگرمکن", "zh": "热水器维修", "ja": "給湯器修理", "hi": "वॉटर हीटर मरम्मत", "he": "תיקון דוד",
+  },
+  "Video Kamera Montajı": {
+    "en": "Video Camera Installation", "fr": "Installation de Caméra Vidéo", "it": "Installazione Telecamera", "es": "Instalación de Cámara de Video",
+    "ar": "تركيب كاميرا فيديو", "fa": "نصب دوربین", "zh": "摄像头安装", "ja": "ビデオカメラ設置", "hi": "वीडियो कैमरा स्थापना", "he": "התקנת מצלמת וידאו",
+  },
+  "WiFi Çekim Güçlendirici": {
+    "en": "WiFi Signal Booster", "fr": "Amplificateur de Signal WiFi", "it": "Amplificatore Segnale WiFi", "es": "Amplificador de Señal WiFi",
+    "ar": "معزز إشارة WiFi", "fa": "تقویت‌کننده سیگنال وای‌فای", "zh": "WiFi信号增强器", "ja": "WiFi信号ブースター", "hi": "WiFi सिग्नल बूस्टर", "he": "מגבר אות WiFi",
+  },
+  "Zil Tesisatı": {
+    "en": "Doorbell Installation", "fr": "Installation de Sonnette", "it": "Installazione Campanello", "es": "Instalación de Timbre",
+    "ar": "تركيب جرس الباب", "fa": "نصب زنگ در", "zh": "门铃安装", "ja": "ドアベル設置", "hi": "डोरबेल स्थापना", "he": "התקנת פעמון דלת",
+  },
+  "Lastik Değişimi": {
+    "en": "Tire Replacement", "fr": "Remplacement de Pneu", "it": "Sostituzione Pneumatico", "es": "Reemplazo de Neumático",
+    "ar": "استبدال الإطارات", "fa": "تعویض لاستیک", "zh": "轮胎更换", "ja": "タイヤ交換", "hi": "टायर प्रतिस्थापन", "he": "החלפת צמיג",
+  },
+  "Lastikçi": {
+    "en": "Tire Service", "fr": "Service de Pneus", "it": "Servizio Pneumatici", "es": "Servicio de Neumáticos",
+    "ar": "خدمة الإطارات", "fa": "خدمات لاستیک", "zh": "轮胎服务", "ja": "タイヤサービス", "hi": "टायर सेवा", "he": "שירות צמיגים",
+  },
+  "Motor Yağ Değişimi": {
+    "en": "Engine Oil Change", "fr": "Changement d'Huile Moteur", "it": "Cambio Olio Motore", "es": "Cambio de Aceite del Motor",
+    "ar": "تغيير زيت المحرك", "fa": "تعویض روغن موتور", "zh": "换机油", "ja": "エンジンオイル交換", "hi": "इंजन तेल बदलना", "he": "החלפת שמן מנוע",
+  },
+  "Oto Bakım / Detaylı Temizlik": {
+    "en": "Car Maintenance / Detailed Cleaning", "fr": "Entretien Auto / Nettoyage Détaillé", "it": "Manutenzione Auto / Pulizia Dettagliata", "es": "Mantenimiento de Auto / Limpieza Detallada",
+    "ar": "صيانة السيارة / تنظيف مفصل", "fa": "نگهداری خودرو / نظافت کامل", "zh": "汽车保养/深度清洁", "ja": "車のメンテナンス/詳細清掃", "hi": "कार रखरखाव/विस्तृत सफाई", "he": "תחזוקת רכב/ניקיון מפורט",
+  },
+  "Oto Boya": {
+    "en": "Car Painting", "fr": "Peinture Auto", "it": "Verniciatura Auto", "es": "Pintura de Auto",
+    "ar": "دهان السيارة", "fa": "نقاشی خودرو", "zh": "汽车喷漆", "ja": "車の塗装", "hi": "कार पेंटिंग", "he": "צביעת רכב",
+  },
+  "Oto Cam Filmi": {
+    "en": "Car Window Tint", "fr": "Teinture de Vitre Auto", "it": "Pellicola Finestra Auto", "es": "Tinte de Ventana de Auto",
+    "ar": "تلوين زجاج السيارة", "fa": "فیلم شیشه خودرو", "zh": "汽车贴膜", "ja": "車の窓フィルム", "hi": "कार विंडो टिंट", "he": "הדבקת סרט חלון רכב",
+  },
+  "Oto Ekspertiz": {
+    "en": "Car Inspection", "fr": "Inspection Auto", "it": "Ispezione Auto", "es": "Inspección de Auto",
+    "ar": "فحص السيارة", "fa": "کارشناسی خودرو", "zh": "汽车检测", "ja": "車の検査", "hi": "कार निरीक्षण", "he": "בדיקת רכב",
+  },
+  "Oto Elektrik": {
+    "en": "Car Electrical", "fr": "Électricité Auto", "it": "Elettricità Auto", "es": "Eléctrica de Auto",
+    "ar": "كهرباء السيارة", "fa": "برق خودرو", "zh": "汽车电路", "ja": "車の電気", "hi": "कार विद्युत", "he": "חשמל רכב",
+  },
+  "Oto Kaporta Boya": {
+    "en": "Car Body Painting", "fr": "Peinture de Carrosserie", "it": "Verniciatura Carrozzeria", "es": "Pintura de Carrocería",
+    "ar": "دهان هيكل السيارة", "fa": "نقاشی بدنه خودرو", "zh": "车身喷漆", "ja": "車体塗装", "hi": "कार बॉडी पेंटिंग", "he": "צביעת מרכב",
+  },
+  "Oto Klima": {
+    "en": "Car Air Conditioning", "fr": "Climatisation Auto", "it": "Climatizzazione Auto", "es": "Aire Acondicionado de Auto",
+    "ar": "تكييف السيارة", "fa": "کولر خودرو", "zh": "汽车空调", "ja": "車のエアコン", "hi": "कार एयर कंडीशनिंग", "he": "מיזוג אוויר רכב",
+  },
+  "Oto Lastik": {
+    "en": "Car Tires", "fr": "Pneus Auto", "it": "Pneumatici Auto", "es": "Neumáticos de Auto",
+    "ar": "إطارات السيارة", "fa": "لاستیک خودرو", "zh": "汽车轮胎", "ja": "車のタイヤ", "hi": "कार टायर", "he": "צמיגי רכב",
+  },
+  "Oto Seramik Kaplama": {
+    "en": "Car Ceramic Coating", "fr": "Revêtement Céramique Auto", "it": "Rivestimento Ceramico Auto", "es": "Revestimiento Cerámico de Auto",
+    "ar": "طلاء سيراميك للسيارة", "fa": "پوشش سرامیک خودرو", "zh": "汽车陶瓷涂层", "ja": "車のセラミックコーティング", "hi": "कार सिरेमिक कोटिंग", "he": "ציפוי קרמי רכב",
+  },
+  "Oto Tamir": {
+    "en": "Car Repair", "fr": "Réparation Auto", "it": "Riparazione Auto", "es": "Reparación de Auto",
+    "ar": "إصلاح السيارة", "fa": "تعمیر خودرو", "zh": "汽车维修", "ja": "車の修理", "hi": "कार मरम्मत", "he": "תיקון רכב",
+  },
+  "Pasta Cila": {
+    "en": "Wax and Polish", "fr": "Cire et Polissage", "it": "Cera e Lucidatura", "es": "Cera y Pulido",
+    "ar": "الشمع والتلميع", "fa": "واکس و پولیش", "zh": "打蜡抛光", "ja": "ワックスとポリッシュ", "hi": "वैक्स और पॉलिश", "he": "שעווה וליטוש",
+  },
+  "Pet Taksi / Pet Bakımı": {
+    "en": "Pet Taxi / Pet Care", "fr": "Taxi pour Animaux / Soins pour Animaux", "it": "Taxi per Animali / Cura degli Animali", "es": "Taxi para Mascotas / Cuidado de Mascotas",
+    "ar": "تاكسي الحيوانات الأليفة / رعاية الحيوانات الأليفة", "fa": "تاکسی حیوان خانگی / مراقبت از حیوان خانگی", "zh": "宠物出租车/宠物护理", "ja": "ペットタクシー/ペットケア", "hi": "पेट टैक्सी/पेट केयर", "he": "מונית חיות מחמד/טיפול בחיות מחמד",
+  },
+  "PPF Kaplama": {
+    "en": "PPF Coating", "fr": "Revêtement PPF", "it": "Rivestimento PPF", "es": "Revestimiento PPF",
+    "ar": "طلاء PPF", "fa": "پوشش PPF", "zh": "PPF贴膜", "ja": "PPFコーティング", "hi": "PPF कोटिंग", "he": "ציפוי PPF",
+  },
+  "Seramik Kaplama": {
+    "en": "Ceramic Coating", "fr": "Revêtement Céramique", "it": "Rivestimento Ceramico", "es": "Revestimiento Cerámico",
+    "ar": "طلاء سيراميك", "fa": "پوشش سرامیک", "zh": "陶瓷涂层", "ja": "セラミックコーティング", "hi": "सिरेमिक कोटिंग", "he": "ציפוי קרמי",
+  },
+  "Tuning": {
+    "en": "Car Tuning", "fr": "Réglage Auto", "it": "Messa a Punto Auto", "es": "Afinación de Auto",
+    "ar": "ضبط السيارة", "fa": "تنظیم خودرو", "zh": "汽车调校", "ja": "車のチューニング", "hi": "कार ट्यूनिंग", "he": "כיוון רכב",
+  },
+  "Araç Folyo Kaplama": {
+    "en": "Vehicle Vinyl Wrap", "fr": "Habillage Vinyle de Véhicule", "it": "Rivestimento Vinile Veicolo", "es": "Envoltorio de Vinilo para Vehículo",
+    "ar": "تغليف السيارة بالفينيل", "fa": "پوشش وینیل خودرو", "zh": "车辆贴膜", "ja": "車のビニールラップ", "hi": "वाहन विनाइल रैप", "he": "עטיפת ויניל רכב",
+  },
+  "Araç Kaplama": {
+    "en": "Vehicle Coating", "fr": "Revêtement de Véhicule", "it": "Rivestimento Veicolo", "es": "Revestimiento de Vehículo",
+    "ar": "طلاء المركبة", "fa": "پوشش خودرو", "zh": "车辆涂层", "ja": "車のコーティング", "hi": "वाहन कोटिंग", "he": "ציפוי רכב",
+  },
+  "Araç Koltuk Temizleme": {
+    "en": "Vehicle Seat Cleaning", "fr": "Nettoyage de Sièges de Véhicule", "it": "Pulizia Sedili Veicolo", "es": "Limpieza de Asientos de Vehículo",
+    "ar": "تنظيف مقاعد المركبة", "fa": "نظافت صندلی خودرو", "zh": "车辆座椅清洁", "ja": "車のシート清掃", "hi": "वाहन सीट सफाई", "he": "ניקיון מושבי רכב",
+  },
+  "Araç Seramik Kaplama": {
+    "en": "Vehicle Ceramic Coating", "fr": "Revêtement Céramique de Véhicule", "it": "Rivestimento Ceramico Veicolo", "es": "Revestimiento Cerámico de Vehículo",
+    "ar": "طلاء سيراميك للمركبة", "fa": "پوشش سرامیک خودرو", "zh": "车辆陶瓷涂层", "ja": "車のセラミックコーティング", "hi": "वाहन सिरेमिक कोटिंग", "he": "ציפוי קרמי רכב",
+  },
+  "Balata Değişimi": {
+    "en": "Brake Pad Replacement", "fr": "Remplacement de Plaquettes de Frein", "it": "Sostituzione Pastiglie Freni", "es": "Reemplazo de Pastillas de Freno",
+    "ar": "استبدال وسادات الفرامل", "fa": "تعویض لنت ترمز", "zh": "刹车片更换", "ja": "ブレーキパッド交換", "hi": "ब्रेक पैड प्रतिस्थापन", "he": "החלפת רפידות בלמים",
+  },
+  "Baskı Balata Değişimi": {
+    "en": "Brake Pad Replacement", "fr": "Remplacement de Plaquettes de Frein", "it": "Sostituzione Pastiglie Freni", "es": "Reemplazo de Pastillas de Freno",
+    "ar": "استبدال وسادات الفرامل", "fa": "تعویض لنت ترمز", "zh": "刹车片更换", "ja": "ブレーキパッド交換", "hi": "ब्रेक पैड प्रतिस्थापन", "he": "החלפת רפידות בלמים",
+  },
+  "Boyasız Göçük Düzeltme": {
+    "en": "Paintless Dent Repair", "fr": "Réparation de Bosse sans Peinture", "it": "Riparazione Ammaccatura senza Vernice", "es": "Reparación de Abolladura sin Pintura",
+    "ar": "إصلاح الانبعاج بدون دهان", "fa": "صاف کردن فرورفتگی بدون رنگ", "zh": "无痕修复", "ja": "ペイントレスデント修理", "hi": "पेंटलेस डेंट मरम्मत", "he": "תיקון שקע ללא צבע",
+  },
+  "Cam Filmi": {
+    "en": "Window Film", "fr": "Film de Fenêtre", "it": "Pellicola Finestra", "es": "Película de Ventana",
+    "ar": "فيلم النوافذ", "fa": "فیلم شیشه", "zh": "车窗膜", "ja": "窓フィルム", "hi": "विंडो फिल्म", "he": "סרט חלון",
+  },
+  "Araç Bakım": {
+    "en": "Vehicle Maintenance", "fr": "Entretien de Véhicule", "it": "Manutenzione Veicolo", "es": "Mantenimiento de Vehículo",
+    "ar": "صيانة المركبة", "fa": "نگهداری خودرو", "zh": "车辆保养", "ja": "車のメンテナンス", "hi": "वाहन रखरखाव", "he": "תחזוקת רכב",
+  },
+  
+  // OZEL_DERS (Private Lessons) services
+  "Almanca Özel Ders": {
+    "en": "German Private Lesson", "fr": "Cours Particulier d'Allemand", "it": "Lezione Privata di Tedesco", "es": "Clase Particular de Alemán",
+    "ar": "درس خصوصي ألماني", "fa": "کلاس خصوصی آلمانی", "zh": "德语私教", "ja": "ドイツ語プライベートレッスン", "hi": "जर्मन निजी पाठ", "he": "שיעור פרטי גרמנית",
+  },
+  "Arapça Özel Ders": {
+    "en": "Arabic Private Lesson", "fr": "Cours Particulier d'Arabe", "it": "Lezione Privata di Arabo", "es": "Clase Particular de Árabe",
+    "ar": "درس خصوصي عربي", "fa": "کلاس خصوصی عربی", "zh": "阿拉伯语私教", "ja": "アラビア語プライベートレッスン", "hi": "अरबी निजी पाठ", "he": "שיעור פרטי ערבית",
+  },
+  "AutoCAD Özel Ders": {
+    "en": "AutoCAD Private Lesson", "fr": "Cours Particulier AutoCAD", "it": "Lezione Privata AutoCAD", "es": "Clase Particular de AutoCAD",
+    "ar": "درس خصوصي أوتوكاد", "fa": "کلاس خصوصی اتوکد", "zh": "AutoCAD私教", "ja": "AutoCADプライベートレッスン", "hi": "AutoCAD निजी पाठ", "he": "שיעור פרטי AutoCAD",
+  },
+  "Bağlama Dersi": {
+    "en": "Bağlama Lesson", "fr": "Cours de Bağlama", "it": "Lezione di Bağlama", "es": "Clase de Bağlama",
+    "ar": "درس الباغلاما", "fa": "کلاس باغلاما", "zh": "巴格拉马琴课", "ja": "バーラマレッスン", "hi": "बागलामा पाठ", "he": "שיעור בגלמה",
+  },
+  "Basketbol Özel Ders": {
+    "en": "Basketball Private Lesson", "fr": "Cours Particulier de Basketball", "it": "Lezione Privata di Pallacanestro", "es": "Clase Particular de Baloncesto",
+    "ar": "درس خصوصي كرة السلة", "fa": "کلاس خصوصی بسکتبال", "zh": "篮球私教", "ja": "バスケットボールプライベートレッスン", "hi": "बास्केटबॉल निजी पाठ", "he": "שיעור פרטי כדורסל",
+  },
+  "Bateri Dersi": {
+    "en": "Drum Lesson", "fr": "Cours de Batterie", "it": "Lezione di Batteria", "es": "Clase de Batería",
+    "ar": "درس الطبول", "fa": "کلاس درام", "zh": "架子鼓课", "ja": "ドラムレッスン", "hi": "ड्रम पाठ", "he": "שיעור תופים",
+  },
+  "Bilgisayar Eğitimi": {
+    "en": "Computer Training", "fr": "Formation Informatique", "it": "Formazione Informatica", "es": "Capacitación en Computación",
+    "ar": "تدريب الكمبيوتر", "fa": "آموزش کامپیوتر", "zh": "计算机培训", "ja": "コンピューター教育", "hi": "कंप्यूटर प्रशिक्षण", "he": "הדרכת מחשב",
+  },
+  "Boks Dersi": {
+    "en": "Boxing Lesson", "fr": "Cours de Boxe", "it": "Lezione di Boxe", "es": "Clase de Boxeo",
+    "ar": "درس الملاكمة", "fa": "کلاس بوکس", "zh": "拳击课", "ja": "ボクシングレッスン", "hi": "बॉक्सिंग पाठ", "he": "שיעור אגרוף",
+  },
+  "Bölgesel Zayıflama": {
+    "en": "Spot Reduction", "fr": "Réduction Localisée", "it": "Riduzione Localizzata", "es": "Reducción Localizada",
+    "ar": "التخسيس الموضعي", "fa": "کاهش وزن موضعی", "zh": "局部减脂", "ja": "部分痩身", "hi": "स्थानीय वजन घटाना", "he": "הפחתה אזורית",
+  },
+  "Çocuk Piyano Dersi": {
+    "en": "Children's Piano Lesson", "fr": "Cours de Piano pour Enfants", "it": "Lezione di Pianoforte per Bambini", "es": "Clase de Piano para Niños",
+    "ar": "درس البيانو للأطفال", "fa": "کلاس پیانو کودکان", "zh": "儿童钢琴课", "ja": "子供のピアノレッスン", "hi": "बच्चों का पियानो पाठ", "he": "שיעור פסנתר לילדים",
+  },
+  "Çocuk Yüzme Dersi": {
+    "en": "Children's Swimming Lesson", "fr": "Cours de Natation pour Enfants", "it": "Lezione di Nuoto per Bambini", "es": "Clase de Natación para Niños",
+    "ar": "درس السباحة للأطفال", "fa": "کلاس شنا کودکان", "zh": "儿童游泳课", "ja": "子供の水泳レッスン", "hi": "बच्चों का तैराकी पाठ", "he": "שיעור שחייה לילדים",
+  },
+  "Dans Dersi": {
+    "en": "Dance Lesson", "fr": "Cours de Danse", "it": "Lezione di Danza", "es": "Clase de Baile",
+    "ar": "درس الرقص", "fa": "کلاس رقص", "zh": "舞蹈课", "ja": "ダンスレッスン", "hi": "नृत्य पाठ", "he": "שיעור ריקוד",
+  },
+  "Diksiyon Dersi": {
+    "en": "Diction Lesson", "fr": "Cours de Diction", "it": "Lezione di Dizione", "es": "Clase de Dicción",
+    "ar": "درس الإلقاء", "fa": "کلاس بیان", "zh": "发音课", "ja": "発音レッスン", "hi": "उच्चारण पाठ", "he": "שיעור דיקציה",
+  },
+  "Direksiyon Dersi": {
+    "en": "Driving Lesson", "fr": "Cours de Conduite", "it": "Lezione di Guida", "es": "Clase de Conducción",
+    "ar": "درس القيادة", "fa": "کلاس رانندگی", "zh": "驾驶课", "ja": "運転レッスン", "hi": "ड्राइविंग पाठ", "he": "שיעור נהיגה",
+  },
+  "Eğitim Koçu": {
+    "en": "Education Coach", "fr": "Coach Éducatif", "it": "Coach Educativo", "es": "Coach Educativo",
+    "ar": "مدرب تعليمي", "fa": "مربی آموزشی", "zh": "教育教练", "ja": "教育コーチ", "hi": "शिक्षा कोच", "he": "מאמן חינוכי",
+  },
+  "Ehliyet Kursu": {
+    "en": "Driver's License Course", "fr": "Cours de Permis de Conduire", "it": "Corso di Patente", "es": "Curso de Licencia de Conducir",
+    "ar": "دورة رخصة القيادة", "fa": "دوره گواهینامه", "zh": "驾照课程", "ja": "運転免許コース", "hi": "ड्राइविंग लाइसेंस कोर्स", "he": "קורס רישיון נהיגה",
+  },
+  "Elektro Gitar Dersi": {
+    "en": "Electric Guitar Lesson", "fr": "Cours de Guitare Électrique", "it": "Lezione di Chitarra Elettrica", "es": "Clase de Guitarra Eléctrica",
+    "ar": "درس الجيتار الكهربائي", "fa": "کلاس گیتار الکتریک", "zh": "电吉他课", "ja": "エレキギターレッスン", "hi": "इलेक्ट्रिक गिटार पाठ", "he": "שיעור גיטרה חשמלית",
+  },
+  "E Ticaret Eğitimi": {
+    "en": "E-Commerce Training", "fr": "Formation E-Commerce", "it": "Formazione E-Commerce", "es": "Capacitación en Comercio Electrónico",
+    "ar": "تدريب التجارة الإلكترونية", "fa": "آموزش تجارت الکترونیک", "zh": "电子商务培训", "ja": "Eコマース教育", "hi": "ई-कॉमर्स प्रशिक्षण", "he": "הדרכת מסחר אלקטרוני",
+  },
+  "Evde Özel Eğitim": {
+    "en": "Home Private Education", "fr": "Éducation Privée à Domicile", "it": "Educazione Privata a Domicilio", "es": "Educación Privada en Casa",
+    "ar": "التعليم الخاص في المنزل", "fa": "آموزش خصوصی در منزل", "zh": "家庭私教", "ja": "家庭プライベート教育", "hi": "घर पर निजी शिक्षा", "he": "חינוך פרטי בבית",
+  },
+  "Evde Pilates": {
+    "en": "Home Pilates", "fr": "Pilates à Domicile", "it": "Pilates a Domicilio", "es": "Pilates en Casa",
+    "ar": "البيلاتس في المنزل", "fa": "پیلاتس در منزل", "zh": "家庭普拉提", "ja": "家庭ピラティス", "hi": "घर पर पिलेट्स", "he": "פילאטיס בבית",
+  },
+  "Excel Dersi": {
+    "en": "Excel Lesson", "fr": "Cours Excel", "it": "Lezione Excel", "es": "Clase de Excel",
+    "ar": "درس إكسل", "fa": "کلاس اکسل", "zh": "Excel课程", "ja": "Excelレッスン", "hi": "एक्सेल पाठ", "he": "שיעור Excel",
+  },
+  "Fitness Özel Ders": {
+    "en": "Fitness Private Lesson", "fr": "Cours Particulier de Fitness", "it": "Lezione Privata di Fitness", "es": "Clase Particular de Fitness",
+    "ar": "درس خصوصي اللياقة البدنية", "fa": "کلاس خصوصی فیتنس", "zh": "健身私教", "ja": "フィットネスプライベートレッスン", "hi": "फिटनेस निजी पाठ", "he": "שיעור פרטי כושר",
+  },
+  "Fransızca Özel Ders": {
+    "en": "French Private Lesson", "fr": "Cours Particulier de Français", "it": "Lezione Privata di Francese", "es": "Clase Particular de Francés",
+    "ar": "درس خصوصي فرنسي", "fa": "کلاس خصوصی فرانسوی", "zh": "法语私教", "ja": "フランス語プライベートレッスン", "hi": "फ्रेंच निजी पाठ", "he": "שיעור פרטי צרפתית",
+  },
+  "Futbol Özel Ders": {
+    "en": "Soccer Private Lesson", "fr": "Cours Particulier de Football", "it": "Lezione Privata di Calcio", "es": "Clase Particular de Fútbol",
+    "ar": "درس خصوصي كرة القدم", "fa": "کلاس خصوصی فوتبال", "zh": "足球私教", "ja": "サッカープライベートレッスン", "hi": "फुटबॉल निजी पाठ", "he": "שיעור פרטי כדורגל",
+  },
+  "Gitar Dersi": {
+    "en": "Guitar Lesson", "fr": "Cours de Guitare", "it": "Lezione di Chitarra", "es": "Clase de Guitarra",
+    "ar": "درس الجيتار", "fa": "کلاس گیتار", "zh": "吉他课", "ja": "ギターレッスン", "hi": "गिटार पाठ", "he": "שיעור גיטרה",
+  },
+  "Grup Pilates Dersi": {
+    "en": "Group Pilates Lesson", "fr": "Cours de Pilates en Groupe", "it": "Lezione di Pilates di Gruppo", "es": "Clase de Pilates en Grupo",
+    "ar": "درس البيلاتس الجماعي", "fa": "کلاس پیلاتس گروهی", "zh": "团体普拉提课", "ja": "グループピラティスレッスン", "hi": "समूह पिलेट्स पाठ", "he": "שיעור פילאטיס קבוצתי",
+  },
+  "Hızlı Okuma Dersi": {
+    "en": "Speed Reading Lesson", "fr": "Cours de Lecture Rapide", "it": "Lezione di Lettura Veloce", "es": "Clase de Lectura Rápida",
+    "ar": "درس القراءة السريعة", "fa": "کلاس تندخوانی", "zh": "速读课", "ja": "速読レッスン", "hi": "तेज़ पढ़ना पाठ", "he": "שיעור קריאה מהירה",
+  },
+  "Keman Dersi": {
+    "en": "Violin Lesson", "fr": "Cours de Violon", "it": "Lezione di Violino", "es": "Clase de Violín",
+    "ar": "درس الكمان", "fa": "کلاس ویولن", "zh": "小提琴课", "ja": "バイオリンレッスン", "hi": "वायलिन पाठ", "he": "שיעור כינור",
+  },
+  "Kick Boks Dersi": {
+    "en": "Kickboxing Lesson", "fr": "Cours de Kickboxing", "it": "Lezione di Kickboxing", "es": "Clase de Kickboxing",
+    "ar": "درس الكيك بوكسينغ", "fa": "کلاس کیک‌بوکسینگ", "zh": "踢拳课", "ja": "キックボクシングレッスン", "hi": "किकबॉक्सिंग पाठ", "he": "שיעור קיקבוקס",
+  },
+  "Kimya Özel Ders": {
+    "en": "Chemistry Private Lesson", "fr": "Cours Particulier de Chimie", "it": "Lezione Privata di Chimica", "es": "Clase Particular de Química",
+    "ar": "درس خصوصي كيمياء", "fa": "کلاس خصوصی شیمی", "zh": "化学私教", "ja": "化学プライベートレッスン", "hi": "रसायन विज्ञान निजी पाठ", "he": "שיעור פרטי כימיה",
+  },
+  "Klarnet Dersi": {
+    "en": "Clarinet Lesson", "fr": "Cours de Clarinette", "it": "Lezione di Clarinetto", "es": "Clase de Clarinete",
+    "ar": "درس الكلارينيت", "fa": "کلاس کلارینت", "zh": "单簧管课", "ja": "クラリネットレッスン", "hi": "क्लैरिनेट पाठ", "he": "שיעור קלרינט",
+  },
+  "Kuran Özel Ders": {
+    "en": "Quran Private Lesson", "fr": "Cours Particulier de Coran", "it": "Lezione Privata di Corano", "es": "Clase Particular de Corán",
+    "ar": "درس خصوصي قرآن", "fa": "کلاس خصوصی قرآن", "zh": "古兰经私教", "ja": "コーランプライベートレッスン", "hi": "कुरान निजी पाठ", "he": "שיעור פרטי קוראן",
+  },
+  "Matematik / İngilizce vb. Özel Ders": {
+    "en": "Math / English etc. Private Lesson", "fr": "Cours Particulier de Math / Anglais etc.", "it": "Lezione Privata di Matematica / Inglese ecc.", "es": "Clase Particular de Matemáticas / Inglés etc.",
+    "ar": "درس خصوصي رياضيات / إنجليزي إلخ", "fa": "کلاس خصوصی ریاضی / انگلیسی و غیره", "zh": "数学/英语等私教", "ja": "数学/英語などプライベートレッスン", "hi": "गणित/अंग्रेजी आदि निजी पाठ", "he": "שיעור פרטי מתמטיקה / אנגלית וכו'",
+  },
+  "Motor Ehliyet Kursu": {
+    "en": "Motorcycle License Course", "fr": "Cours de Permis Moto", "it": "Corso di Patente Moto", "es": "Curso de Licencia de Motocicleta",
+    "ar": "دورة رخصة الدراجة النارية", "fa": "دوره گواهینامه موتورسیکلت", "zh": "摩托车驾照课程", "ja": "バイク免許コース", "hi": "मोटरसाइकिल लाइसेंस कोर्स", "he": "קורס רישיון אופנוע",
+  },
+  "Motosiklet Eğitimi": {
+    "en": "Motorcycle Training", "fr": "Formation Moto", "it": "Formazione Motocicletta", "es": "Capacitación en Motocicleta",
+    "ar": "تدريب الدراجات النارية", "fa": "آموزش موتورسیکلت", "zh": "摩托车培训", "ja": "バイク教育", "hi": "मोटरसाइकिल प्रशिक्षण", "he": "הדרכת אופנוע",
+  },
+  "Ödev Ablası": {
+    "en": "Homework Helper", "fr": "Aide aux Devoirs", "it": "Aiuto Compiti", "es": "Ayuda con Tareas",
+    "ar": "مساعدة الواجبات", "fa": "کمک تکلیف", "zh": "作业辅导", "ja": "宿題ヘルパー", "hi": "होमवर्क हेल्पर", "he": "עזרה בשיעורי בית",
+  },
+  "Öğrenci Koçu": {
+    "en": "Student Coach", "fr": "Coach Étudiant", "it": "Coach Studentesco", "es": "Coach Estudiantil",
+    "ar": "مدرب الطلاب", "fa": "مربی دانش‌آموز", "zh": "学生教练", "ja": "学生コーチ", "hi": "छात्र कोच", "he": "מאמן תלמידים",
+  },
+  "Okuma Yazma Özel Ders": {
+    "en": "Literacy Private Lesson", "fr": "Cours Particulier de Lecture-Écriture", "it": "Lezione Privata di Alfabetizzazione", "es": "Clase Particular de Alfabetización",
+    "ar": "درس خصوصي القراءة والكتابة", "fa": "کلاس خصوصی خواندن و نوشتن", "zh": "读写私教", "ja": "読み書きプライベートレッスン", "hi": "साक्षरता निजी पाठ", "he": "שיעור פרטי קריאה וכתיבה",
+  },
+  "Online Almanca Özel Ders": {
+    "en": "Online German Private Lesson", "fr": "Cours Particulier d'Allemand en Ligne", "it": "Lezione Privata di Tedesco Online", "es": "Clase Particular de Alemán en Línea",
+    "ar": "درس خصوصي ألماني عبر الإنترنت", "fa": "کلاس خصوصی آلمانی آنلاین", "zh": "在线德语私教", "ja": "オンラインドイツ語プライベートレッスン", "hi": "ऑनलाइन जर्मन निजी पाठ", "he": "שיעור פרטי גרמנית אונליין",
+  },
+  "Online Arapça Özel Ders": {
+    "en": "Online Arabic Private Lesson", "fr": "Cours Particulier d'Arabe en Ligne", "it": "Lezione Privata di Arabo Online", "es": "Clase Particular de Árabe en Línea",
+    "ar": "درس خصوصي عربي عبر الإنترنت", "fa": "کلاس خصوصی عربی آنلاین", "zh": "在线阿拉伯语私教", "ja": "オンラインアラビア語プライベートレッスン", "hi": "ऑनलाइन अरबी निजी पाठ", "he": "שיעור פרטי ערבית אונליין",
+  },
+  "Online Diksiyon Dersi": {
+    "en": "Online Diction Lesson", "fr": "Cours de Diction en Ligne", "it": "Lezione di Dizione Online", "es": "Clase de Dicción en Línea",
+    "ar": "درس الإلقاء عبر الإنترنت", "fa": "کلاس بیان آنلاین", "zh": "在线发音课", "ja": "オンライン発音レッスン", "hi": "ऑनलाइन उच्चारण पाठ", "he": "שיעור דיקציה אונליין",
+  },
+  "Online Eğitim Koçu": {
+    "en": "Online Education Coach", "fr": "Coach Éducatif en Ligne", "it": "Coach Educativo Online", "es": "Coach Educativo en Línea",
+    "ar": "مدرب تعليمي عبر الإنترنت", "fa": "مربی آموزشی آنلاین", "zh": "在线教育教练", "ja": "オンライン教育コーチ", "hi": "ऑनलाइन शिक्षा कोच", "he": "מאמן חינוכי אונליין",
+  },
+  "Online Excel Dersi": {
+    "en": "Online Excel Lesson", "fr": "Cours Excel en Ligne", "it": "Lezione Excel Online", "es": "Clase de Excel en Línea",
+    "ar": "درس إكسل عبر الإنترنت", "fa": "کلاس اکسل آنلاین", "zh": "在线Excel课程", "ja": "オンラインExcelレッスン", "hi": "ऑनलाइन एक्सेल पाठ", "he": "שיעור Excel אונליין",
+  },
+  "Online Fizik Özel Ders": {
+    "en": "Online Physics Private Lesson", "fr": "Cours Particulier de Physique en Ligne", "it": "Lezione Privata di Fisica Online", "es": "Clase Particular de Física en Línea",
+    "ar": "درس خصوصي فيزياء عبر الإنترنت", "fa": "کلاس خصوصی فیزیک آنلاین", "zh": "在线物理私教", "ja": "オンライン物理プライベートレッスン", "hi": "ऑनलाइन भौतिकी निजी पाठ", "he": "שיעור פרטי פיזיקה אונליין",
+  },
+  "Online Fransızca Özel Ders": {
+    "en": "Online French Private Lesson", "fr": "Cours Particulier de Français en Ligne", "it": "Lezione Privata di Francese Online", "es": "Clase Particular de Francés en Línea",
+    "ar": "درس خصوصي فرنسي عبر الإنترنت", "fa": "کلاس خصوصی فرانسوی آنلاین", "zh": "在线法语私教", "ja": "オンラインフランス語プライベートレッスン", "hi": "ऑनलाइन फ्रेंच निजी पाठ", "he": "שיעור פרטי צרפתית אונליין",
+  },
+  "Online Gitar Dersi": {
+    "en": "Online Guitar Lesson", "fr": "Cours de Guitare en Ligne", "it": "Lezione di Chitarra Online", "es": "Clase de Guitarra en Línea",
+    "ar": "درس الجيتار عبر الإنترنت", "fa": "کلاس گیتار آنلاین", "zh": "在线吉他课", "ja": "オンラインギターレッスン", "hi": "ऑनलाइन गिटार पाठ", "he": "שיעור גיטרה אונליין",
+  },
+  "Online Hızlı Okuma Dersi": {
+    "en": "Online Speed Reading Lesson", "fr": "Cours de Lecture Rapide en Ligne", "it": "Lezione di Lettura Veloce Online", "es": "Clase de Lectura Rápida en Línea",
+    "ar": "درس القراءة السريعة عبر الإنترنت", "fa": "کلاس تندخوانی آنلاین", "zh": "在线速读课", "ja": "オンライン速読レッスン", "hi": "ऑनलाइन तेज़ पढ़ना पाठ", "he": "שיעור קריאה מהירה אונליין",
+  },
+  "Online İlkokul Matematik Özel Ders": {
+    "en": "Online Elementary Math Private Lesson", "fr": "Cours Particulier de Mathématiques Primaire en Ligne", "it": "Lezione Privata di Matematica Elementare Online", "es": "Clase Particular de Matemáticas Primaria en Línea",
+    "ar": "درس خصوصي رياضيات ابتدائي عبر الإنترنت", "fa": "کلاس خصوصی ریاضی ابتدایی آنلاین", "zh": "在线小学数学私教", "ja": "オンライン小学校数学プライベートレッスン", "hi": "ऑनलाइन प्राथमिक गणित निजी पाठ", "he": "שיעור פרטי מתמטיקה יסודית אונליין",
+  },
+  "Online İlkokul Özel Ders": {
+    "en": "Online Elementary Private Lesson", "fr": "Cours Particulier Primaire en Ligne", "it": "Lezione Privata Elementare Online", "es": "Clase Particular Primaria en Línea",
+    "ar": "درس خصوصي ابتدائي عبر الإنترنت", "fa": "کلاس خصوصی ابتدایی آنلاین", "zh": "在线小学私教", "ja": "オンライン小学校プライベートレッスン", "hi": "ऑनलाइन प्राथमिक निजी पाठ", "he": "שיעור פרטי יסודי אונליין",
+  },
+  "Online İngilizce Konuşma": {
+    "en": "Online English Conversation", "fr": "Conversation Anglaise en Ligne", "it": "Conversazione Inglese Online", "es": "Conversación en Inglés en Línea",
+    "ar": "محادثة إنجليزية عبر الإنترنت", "fa": "مکالمه انگلیسی آنلاین", "zh": "在线英语会话", "ja": "オンライン英会話", "hi": "ऑनलाइन अंग्रेजी बातचीत", "he": "שיחה באנגלית אונליין",
+  },
+  "Online İngilizce Özel Ders": {
+    "en": "Online English Private Lesson", "fr": "Cours Particulier d'Anglais en Ligne", "it": "Lezione Privata di Inglese Online", "es": "Clase Particular de Inglés en Línea",
+    "ar": "درس خصوصي إنجليزي عبر الإنترنت", "fa": "کلاس خصوصی انگلیسی آنلاین", "zh": "在线英语私教", "ja": "オンライン英語プライベートレッスン", "hi": "ऑनलाइन अंग्रेजी निजी पाठ", "he": "שיעור פרטי אנגלית אונליין",
+  },
+  "Online İspanyolca Özel Ders": {
+    "en": "Online Spanish Private Lesson", "fr": "Cours Particulier d'Espagnol en Ligne", "it": "Lezione Privata di Spagnolo Online", "es": "Clase Particular de Español en Línea",
+    "ar": "درس خصوصي إسباني عبر الإنترنت", "fa": "کلاس خصوصی اسپانیایی آنلاین", "zh": "在线西班牙语私教", "ja": "オンラインスペイン語プライベートレッスン", "hi": "ऑनलाइन स्पेनिश निजी पाठ", "he": "שיעור פרטי ספרדית אונליין",
+  },
+  "Online İtalyanca Özel Ders": {
+    "en": "Online Italian Private Lesson", "fr": "Cours Particulier d'Italien en Ligne", "it": "Lezione Privata di Italiano Online", "es": "Clase Particular de Italiano en Línea",
+    "ar": "درس خصوصي إيطالي عبر الإنترنت", "fa": "کلاس خصوصی ایتالیایی آنلاین", "zh": "在线意大利语私教", "ja": "オンラインイタリア語プライベートレッスン", "hi": "ऑनलाइन इतालवी निजी पाठ", "he": "שיעור פרטי איטלקית אונליין",
+  },
+  "Online Keman Dersi": {
+    "en": "Online Violin Lesson", "fr": "Cours de Violon en Ligne", "it": "Lezione di Violino Online", "es": "Clase de Violín en Línea",
+    "ar": "درس الكمان عبر الإنترنت", "fa": "کلاس ویولن آنلاین", "zh": "在线小提琴课", "ja": "オンラインバイオリンレッスン", "hi": "ऑनलाइन वायलिन पाठ", "he": "שיעור כינור אונליין",
+  },
+  "Online Kimya Özel Ders": {
+    "en": "Online Chemistry Private Lesson", "fr": "Cours Particulier de Chimie en Ligne", "it": "Lezione Privata di Chimica Online", "es": "Clase Particular de Química en Línea",
+    "ar": "درس خصوصي كيمياء عبر الإنترنت", "fa": "کلاس خصوصی شیمی آنلاین", "zh": "在线化学私教", "ja": "オンライン化学プライベートレッスン", "hi": "ऑनलाइन रसायन विज्ञान निजी पाठ", "he": "שיעור פרטי כימיה אונליין",
+  },
+  "Online Öğrenci Koçu": {
+    "en": "Online Student Coach", "fr": "Coach Étudiant en Ligne", "it": "Coach Studentesco Online", "es": "Coach Estudiantil en Línea",
+    "ar": "مدرب الطلاب عبر الإنترنت", "fa": "مربی دانش‌آموز آنلاین", "zh": "在线学生教练", "ja": "オンライン学生コーチ", "hi": "ऑनलाइन छात्र कोच", "he": "מאמן תלמידים אונליין",
+  },
+  "Online Pilates Dersi": {
+    "en": "Online Pilates Lesson", "fr": "Cours de Pilates en Ligne", "it": "Lezione di Pilates Online", "es": "Clase de Pilates en Línea",
+    "ar": "درس البيلاتس عبر الإنترنت", "fa": "کلاس پیلاتس آنلاین", "zh": "在线普拉提课", "ja": "オンラインピラティスレッスン", "hi": "ऑनलाइन पिलेट्स पाठ", "he": "שיעור פילאטיס אונליין",
+  },
+  "Online Piyano Dersi": {
+    "en": "Online Piano Lesson", "fr": "Cours de Piano en Ligne", "it": "Lezione di Pianoforte Online", "es": "Clase de Piano en Línea",
+    "ar": "درس البيانو عبر الإنترنت", "fa": "کلاس پیانو آنلاین", "zh": "在线钢琴课", "ja": "オンラインピアノレッスン", "hi": "ऑनलाइन पियानो पाठ", "he": "שיעור פסנתר אונליין",
+  },
+  "Online Resim Dersi": {
+    "en": "Online Art Lesson", "fr": "Cours d'Art en Ligne", "it": "Lezione di Arte Online", "es": "Clase de Arte en Línea",
+    "ar": "درس الرسم عبر الإنترنت", "fa": "کلاس نقاشی آنلاین", "zh": "在线美术课", "ja": "オンラインアートレッスン", "hi": "ऑनलाइन कला पाठ", "he": "שיעור אמנות אונליין",
+  },
+  "Online Rusça Özel Ders": {
+    "en": "Online Russian Private Lesson", "fr": "Cours Particulier de Russe en Ligne", "it": "Lezione Privata di Russo Online", "es": "Clase Particular de Ruso en Línea",
+    "ar": "درس خصوصي روسي عبر الإنترنت", "fa": "کلاس خصوصی روسی آنلاین", "zh": "在线俄语私教", "ja": "オンラインロシア語プライベートレッスン", "hi": "ऑनलाइन रूसी निजी पाठ", "he": "שיעור פרטי רוסית אונליין",
+  },
+  "Online Şan Dersi": {
+    "en": "Online Vocal Lesson", "fr": "Cours de Chant en Ligne", "it": "Lezione di Canto Online", "es": "Clase de Canto en Línea",
+    "ar": "درس الغناء عبر الإنترنت", "fa": "کلاس آواز آنلاین", "zh": "在线声乐课", "ja": "オンラインボーカルレッスン", "hi": "ऑनलाइन गायन पाठ", "he": "שיעור שירה אונליין",
+  },
+  "Online Satranç Dersi": {
+    "en": "Online Chess Lesson", "fr": "Cours d'Échecs en Ligne", "it": "Lezione di Scacchi Online", "es": "Clase de Ajedrez en Línea",
+    "ar": "درس الشطرنج عبر الإنترنت", "fa": "کلاس شطرنج آنلاین", "zh": "在线国际象棋课", "ja": "オンラインチェスレッスン", "hi": "ऑनलाइन शतरंज पाठ", "he": "שיעור שחמט אונליין",
+  },
+  "Online Yabancılar İçin Türkçe Dersi": {
+    "en": "Online Turkish Lesson for Foreigners", "fr": "Cours de Turc en Ligne pour Étrangers", "it": "Lezione di Turco Online per Stranieri", "es": "Clase de Turco en Línea para Extranjeros",
+    "ar": "درس تركي عبر الإنترنت للأجانب", "fa": "کلاس ترکی آنلاین برای خارجی‌ها", "zh": "在线外国人土耳其语课", "ja": "外国人向けオンライントルコ語レッスン", "hi": "विदेशियों के लिए ऑनलाइन तुर्की पाठ", "he": "שיעור טורקית אונליין לזרים",
+  },
+  "Online Yoga Dersi": {
+    "en": "Online Yoga Lesson", "fr": "Cours de Yoga en Ligne", "it": "Lezione di Yoga Online", "es": "Clase de Yoga en Línea",
+    "ar": "درس اليوغا عبر الإنترنت", "fa": "کلاس یوگا آنلاین", "zh": "在线瑜伽课", "ja": "オンラインヨガレッスン", "hi": "ऑनलाइन योग पाठ", "he": "שיעור יוגה אונליין",
+  },
+  "Otizm Özel Ders": {
+    "en": "Autism Private Lesson", "fr": "Cours Particulier pour Autisme", "it": "Lezione Privata per Autismo", "es": "Clase Particular para Autismo",
+    "ar": "درس خصوصي للتوحد", "fa": "کلاس خصوصی اوتیسم", "zh": "自闭症私教", "ja": "自閉症プライベートレッスン", "hi": "ऑटिज़्म निजी पाठ", "he": "שיעור פרטי לאוטיזם",
+  },
+  "Oyun Ablası": {
+    "en": "Play Sister", "fr": "Sœur de Jeu", "it": "Sorella di Gioco", "es": "Hermana de Juego",
+    "ar": "أخت اللعب", "fa": "خواهر بازی", "zh": "游戏姐姐", "ja": "プレイシスター", "hi": "प्ले सिस्टर", "he": "אחות משחק",
+  },
+  "Özel Ders": {
+    "en": "Private Lesson", "fr": "Cours Particulier", "it": "Lezione Privata", "es": "Clase Particular",
+    "ar": "درس خصوصي", "fa": "کلاس خصوصی", "zh": "私教", "ja": "プライベートレッスン", "hi": "निजी पाठ", "he": "שיעור פרטי",
+  },
+  "Piyano Dersi": {
+    "en": "Piano Lesson", "fr": "Cours de Piano", "it": "Lezione di Pianoforte", "es": "Clase de Piano",
+    "ar": "درس البيانو", "fa": "کلاس پیانو", "zh": "钢琴课", "ja": "ピアノレッスン", "hi": "पियानो पाठ", "he": "שיעור פסנתר",
+  },
+  "Satranç Dersi": {
+    "en": "Chess Lesson", "fr": "Cours d'Échecs", "it": "Lezione di Scacchi", "es": "Clase de Ajedrez",
+    "ar": "درس الشطرنج", "fa": "کلاس شطرنج", "zh": "国际象棋课", "ja": "チェスレッスン", "hi": "शतरंज पाठ", "he": "שיעור שחמט",
+  },
+  "Spor / Sanat Dersleri (Piyano, Yüzme vb.)": {
+    "en": "Sports / Art Lessons (Piano, Swimming etc.)", "fr": "Cours de Sport / Art (Piano, Natation etc.)", "it": "Lezioni di Sport / Arte (Pianoforte, Nuoto ecc.)", "es": "Clases de Deporte / Arte (Piano, Natación etc.)",
+    "ar": "دروس الرياضة / الفن (البيانو، السباحة إلخ)", "fa": "کلاس ورزش / هنر (پیانو، شنا و غیره)", "zh": "体育/艺术课（钢琴、游泳等）", "ja": "スポーツ/アートレッスン（ピアノ、水泳など）", "hi": "खेल/कला पाठ (पियानो, तैराकी आदि)", "he": "שיעורי ספורט / אמנות (פסנתר, שחייה וכו')",
+  },
+  "Yüzme Dersi": {
+    "en": "Swimming Lesson", "fr": "Cours de Natation", "it": "Lezione di Nuoto", "es": "Clase de Natación",
+    "ar": "درس السباحة", "fa": "کلاس شنا", "zh": "游泳课", "ja": "水泳レッスン", "hi": "तैराकी पाठ", "he": "שיעור שחייה",
+  },
+  "Yoga Dersi": {
+    "en": "Yoga Lesson", "fr": "Cours de Yoga", "it": "Lezione di Yoga", "es": "Clase de Yoga",
+    "ar": "درس اليوغا", "fa": "کلاس یوگا", "zh": "瑜伽课", "ja": "ヨガレッスン", "hi": "योग पाठ", "he": "שיעור יוגה",
+  },
+  
+  // ORGANIZASYON (Organization/Events) services
+  "Abiye Dikimi": {
+    "en": "Evening Dress Tailoring", "fr": "Confection de Robe de Soirée", "it": "Confezione Abito da Sera", "es": "Confección de Vestido de Noche",
+    "ar": "خياطة فستان السهرة", "fa": "دوخت لباس شب", "zh": "晚礼服定制", "ja": "イブニングドレス仕立て", "hi": "इवनिंग ड्रेस टेलरिंग", "he": "תפירת שמלה ערב",
+  },
+  "Açılış Organizasyonu": {
+    "en": "Opening Event Organization", "fr": "Organisation d'Événement d'Ouverture", "it": "Organizzazione Evento di Apertura", "es": "Organización de Evento de Apertura",
+    "ar": "تنظيم حفل الافتتاح", "fa": "سازماندهی مراسم افتتاحیه", "zh": "开业活动组织", "ja": "オープニングイベント企画", "hi": "उद्घाटन कार्यक्रम आयोजन", "he": "ארגון אירוע פתיחה",
+  },
+  "Butik Pasta": {
+    "en": "Boutique Cake", "fr": "Gâteau Boutique", "it": "Torta Boutique", "es": "Pastel Boutique",
+    "ar": "كعكة بوتيك", "fa": "کیک بوتیک", "zh": "精品蛋糕", "ja": "ブティックケーキ", "hi": "बुटीक केक", "he": "עוגת בוטיק",
+  },
+  "Çiçekçi": {
+    "en": "Florist", "fr": "Fleuriste", "it": "Fiorista", "es": "Florista",
+    "ar": "بائع الزهور", "fa": "گلفروش", "zh": "花店", "ja": "花屋", "hi": "फूलवाला", "he": "פרחיסט",
+  },
+  "Danscı Kiralama": {
+    "en": "Dancer Rental", "fr": "Location de Danseur", "it": "Noleggio Ballerino", "es": "Alquiler de Bailarín",
+    "ar": "استئجار راقص", "fa": "اجاره رقصنده", "zh": "舞者租赁", "ja": "ダンサーレンタル", "hi": "नर्तक किराया", "he": "השכרת רקדן",
+  },
+  "Davet Catering": {
+    "en": "Party Catering", "fr": "Traiteur pour Fête", "it": "Catering per Festa", "es": "Catering para Fiesta",
+    "ar": "تجهيزات الحفلات", "fa": "کترینگ مهمانی", "zh": "派对餐饮", "ja": "パーティーケータリング", "hi": "पार्टी केटरिंग", "he": "קייטרינג למסיבה",
+  },
+  "Dini Nikah Kıyma": {
+    "en": "Religious Marriage Ceremony", "fr": "Cérémonie de Mariage Religieux", "it": "Cerimonia di Matrimonio Religioso", "es": "Ceremonia de Matrimonio Religioso",
+    "ar": "عقد نكاح ديني", "fa": "عقد ازدواج مذهبی", "zh": "宗教婚礼仪式", "ja": "宗教的結婚式", "hi": "धार्मिक विवाह समारोह", "he": "טקס נישואין דתי",
+  },
+  "DJ": {
+    "en": "DJ", "fr": "DJ", "it": "DJ", "es": "DJ",
+    "ar": "دي جي", "fa": "دی‌جی", "zh": "DJ", "ja": "DJ", "hi": "DJ", "he": "DJ",
+  },
+  "Doğum Günü Animatör": {
+    "en": "Birthday Animator", "fr": "Animateur d'Anniversaire", "it": "Animatore di Compleanno", "es": "Animador de Cumpleaños",
+    "ar": "منظم حفلات أعياد الميلاد", "fa": "انیماتور تولد", "zh": "生日活动主持人", "ja": "誕生日アニメーター", "hi": "जन्मदिन एनिमेटर", "he": "אנימטור יום הולדת",
+  },
+  "Doğum Günü Catering": {
+    "en": "Birthday Catering", "fr": "Traiteur d'Anniversaire", "it": "Catering di Compleanno", "es": "Catering de Cumpleaños",
+    "ar": "تجهيزات عيد الميلاد", "fa": "کترینگ تولد", "zh": "生日餐饮", "ja": "誕生日ケータリング", "hi": "जन्मदिन केटरिंग", "he": "קייטרינג יום הולדת",
+  },
+  "Doğum Günü Mekanları": {
+    "en": "Birthday Venues", "fr": "Lieux d'Anniversaire", "it": "Luoghi per Compleanno", "es": "Lugares para Cumpleaños",
+    "ar": "أماكن عيد الميلاد", "fa": "مکان تولد", "zh": "生日场地", "ja": "誕生日会場", "hi": "जन्मदिन स्थान", "he": "מקומות יום הולדת",
+  },
+  "Doğum Günü Pastası": {
+    "en": "Birthday Cake", "fr": "Gâteau d'Anniversaire", "it": "Torta di Compleanno", "es": "Pastel de Cumpleaños",
+    "ar": "كعكة عيد الميلاد", "fa": "کیک تولد", "zh": "生日蛋糕", "ja": "誕生日ケーキ", "hi": "जन्मदिन केक", "he": "עוגת יום הולדת",
+  },
+  "Düğün Catering": {
+    "en": "Wedding Catering", "fr": "Traiteur de Mariage", "it": "Catering di Matrimonio", "es": "Catering de Boda",
+    "ar": "تجهيزات الزفاف", "fa": "کترینگ عروسی", "zh": "婚礼餐饮", "ja": "結婚式ケータリング", "hi": "शादी केटरिंग", "he": "קייטרינג חתונה",
+  },
+  "Düğün Organizasyon": {
+    "en": "Wedding Organization", "fr": "Organisation de Mariage", "it": "Organizzazione Matrimonio", "es": "Organización de Boda",
+    "ar": "تنظيم الزفاف", "fa": "سازماندهی عروسی", "zh": "婚礼组织", "ja": "結婚式企画", "hi": "शादी आयोजन", "he": "ארגון חתונה",
+  },
+  "Düğün Orkestrası": {
+    "en": "Wedding Orchestra", "fr": "Orchestre de Mariage", "it": "Orchestra di Matrimonio", "es": "Orquesta de Boda",
+    "ar": "أوركسترا الزفاف", "fa": "ارکستر عروسی", "zh": "婚礼乐队", "ja": "結婚式オーケストラ", "hi": "शादी ऑर्केस्ट्रा", "he": "תזמורת חתונה",
+  },
+  "Düğün Salonu": {
+    "en": "Wedding Hall", "fr": "Salle de Mariage", "it": "Sala di Matrimonio", "es": "Salón de Boda",
+    "ar": "قاعة الزفاف", "fa": "تالار عروسی", "zh": "婚礼大厅", "ja": "結婚式場", "hi": "शादी हॉल", "he": "אולם חתונה",
+  },
+  "Evde Nişan Organizasyonu": {
+    "en": "Home Engagement Party Organization", "fr": "Organisation de Fiançailles à Domicile", "it": "Organizzazione Festa di Fidanzamento a Casa", "es": "Organización de Fiesta de Compromiso en Casa",
+    "ar": "تنظيم حفل الخطوبة في المنزل", "fa": "سازماندهی مراسم نامزدی در منزل", "zh": "家庭订婚派对组织", "ja": "家庭婚約パーティー企画", "hi": "घर पर सगाई पार्टी आयोजन", "he": "ארגון מסיבת אירוסין בבית",
+  },
+  "Evlilik Teklifi Organizasyon": {
+    "en": "Marriage Proposal Organization", "fr": "Organisation de Demande en Mariage", "it": "Organizzazione Proposta di Matrimonio", "es": "Organización de Propuesta de Matrimonio",
+    "ar": "تنظيم طلب الزواج", "fa": "سازماندهی درخواست ازدواج", "zh": "求婚组织", "ja": "プロポーズ企画", "hi": "शादी का प्रस्ताव आयोजन", "he": "ארגון הצעת נישואין",
+  },
+  "Fasıl Ekibi": {
+    "en": "Turkish Music Band", "fr": "Groupe de Musique Turque", "it": "Banda di Musica Turca", "es": "Banda de Música Turca",
+    "ar": "فرقة الموسيقى التركية", "fa": "گروه موسیقی ترکی", "zh": "土耳其音乐乐队", "ja": "トルコ音楽バンド", "hi": "तुर्की संगीत बैंड", "he": "להקת מוזיקה טורקית",
+  },
+  "Gelin Arabası Kiralama": {
+    "en": "Bridal Car Rental", "fr": "Location de Voiture de Mariée", "it": "Noleggio Auto da Sposa", "es": "Alquiler de Coche de Novia",
+    "ar": "استئجار سيارة العروس", "fa": "اجاره ماشین عروس", "zh": "婚车租赁", "ja": "花嫁車レンタル", "hi": "दुल्हन कार किराया", "he": "השכרת רכב כלה",
+  },
+  "Gelin Arabası Süsleme": {
+    "en": "Bridal Car Decoration", "fr": "Décoration de Voiture de Mariée", "it": "Decorazione Auto da Sposa", "es": "Decoración de Coche de Novia",
+    "ar": "تزيين سيارة العروس", "fa": "تزئین ماشین عروس", "zh": "婚车装饰", "ja": "花嫁車装飾", "hi": "दुल्हन कार सजावट", "he": "עיטור רכב כלה",
+  },
+  "Gelinlik Dikimi": {
+    "en": "Wedding Dress Tailoring", "fr": "Confection de Robe de Mariée", "it": "Confezione Abito da Sposa", "es": "Confección de Vestido de Novia",
+    "ar": "خياطة فستان العروس", "fa": "دوخت لباس عروس", "zh": "婚纱定制", "ja": "ウェディングドレス仕立て", "hi": "दुल्हन ड्रेस टेलरिंग", "he": "תפירת שמלת כלה",
+  },
+  "Hastane Odası Süsleme": {
+    "en": "Hospital Room Decoration", "fr": "Décoration de Chambre d'Hôpital", "it": "Decorazione Camera Ospedale", "es": "Decoración de Habitación de Hospital",
+    "ar": "تزيين غرفة المستشفى", "fa": "تزئین اتاق بیمارستان", "zh": "病房装饰", "ja": "病室装飾", "hi": "अस्पताल कमरा सजावट", "he": "עיטור חדר בית חולים",
+  },
+  "İmam Nikahı Kıyma": {
+    "en": "Imam Marriage Ceremony", "fr": "Cérémonie de Mariage par Imam", "it": "Cerimonia di Matrimonio Imam", "es": "Ceremonia de Matrimonio por Imam",
+    "ar": "عقد نكاح إمامي", "fa": "عقد ازدواج امام", "zh": "伊玛目婚礼仪式", "ja": "イマーム結婚式", "hi": "इमाम विवाह समारोह", "he": "טקס נישואין אימאם",
+  },
+  "Kemancı Kiralama": {
+    "en": "Violinist Rental", "fr": "Location de Violoniste", "it": "Noleggio Violinista", "es": "Alquiler de Violinista",
+    "ar": "استئجار عازف كمان", "fa": "اجاره ویولنیست", "zh": "小提琴手租赁", "ja": "バイオリニストレンタル", "hi": "वायलिनिस्ट किराया", "he": "השכרת כנר",
+  },
+  "Kokteyl Catering": {
+    "en": "Cocktail Catering", "fr": "Traiteur Cocktail", "it": "Catering Cocktail", "es": "Catering de Cóctel",
+    "ar": "تجهيزات الكوكتيل", "fa": "کترینگ کوکتل", "zh": "鸡尾酒会餐饮", "ja": "カクテルケータリング", "hi": "कॉकटेल केटरिंग", "he": "קייטרינג קוקטייל",
+  },
+  "Nişan Mekanları": {
+    "en": "Engagement Venues", "fr": "Lieux de Fiançailles", "it": "Luoghi per Fidanzamento", "es": "Lugares para Compromiso",
+    "ar": "أماكن الخطوبة", "fa": "مکان نامزدی", "zh": "订婚场地", "ja": "婚約会場", "hi": "सगाई स्थान", "he": "מקומות אירוסין",
+  },
+  "Nişan Organizasyon": {
+    "en": "Engagement Organization", "fr": "Organisation de Fiançailles", "it": "Organizzazione Fidanzamento", "es": "Organización de Compromiso",
+    "ar": "تنظيم الخطوبة", "fa": "سازماندهی نامزدی", "zh": "订婚组织", "ja": "婚約企画", "hi": "सगाई आयोजन", "he": "ארגון אירוסין",
+  },
+  "Nişan Pastası": {
+    "en": "Engagement Cake", "fr": "Gâteau de Fiançailles", "it": "Torta di Fidanzamento", "es": "Pastel de Compromiso",
+    "ar": "كعكة الخطوبة", "fa": "کیک نامزدی", "zh": "订婚蛋糕", "ja": "婚約ケーキ", "hi": "सगाई केक", "he": "עוגת אירוסין",
+  },
+  "Palyaço": {
+    "en": "Clown", "fr": "Clown", "it": "Pagliaccio", "es": "Payaso",
+    "ar": "مهرج", "fa": "دلقک", "zh": "小丑", "ja": "ピエロ", "hi": "जोकर", "he": "ליצן",
+  },
+  "Plastik Masa Sandalye Kiralama": {
+    "en": "Plastic Table Chair Rental", "fr": "Location de Tables et Chaises en Plastique", "it": "Noleggio Tavoli e Sedie di Plastica", "es": "Alquiler de Mesas y Sillas de Plástico",
+    "ar": "استئجار طاولات وكراسي بلاستيكية", "fa": "اجاره میز و صندلی پلاستیکی", "zh": "塑料桌椅租赁", "ja": "プラスチックテーブルチェアレンタル", "hi": "प्लास्टिक टेबल कुर्सी किराया", "he": "השכרת שולחנות וכיסאות פלסטיק",
+  },
+  "Ses Sistemi Kiralama": {
+    "en": "Sound System Rental", "fr": "Location de Système Audio", "it": "Noleggio Sistema Audio", "es": "Alquiler de Sistema de Sonido",
+    "ar": "استئجار نظام صوتي", "fa": "اجاره سیستم صوتی", "zh": "音响系统租赁", "ja": "音響システムレンタル", "hi": "साउंड सिस्टम किराया", "he": "השכרת מערכת שמע",
+  },
+  "Tabldot Yemek": {
+    "en": "Set Menu Meal", "fr": "Repas Menu Fixe", "it": "Pasto Menu Fisso", "es": "Comida de Menú Fijo",
+    "ar": "وجبة قائمة ثابتة", "fa": "غذای منوی ثابت", "zh": "套餐", "ja": "セットメニュー", "hi": "सेट मेनू भोजन", "he": "ארוחת תפריט קבוע",
+  },
+  "Yaş Pasta": {
+    "en": "Fresh Cake", "fr": "Gâteau Frais", "it": "Torta Fresca", "es": "Pastel Fresco",
+    "ar": "كعكة طازجة", "fa": "کیک تازه", "zh": "新鲜蛋糕", "ja": "フレッシュケーキ", "hi": "ताजा केक", "he": "עוגה טרייה",
+  },
+  "Yat Kiralama": {
+    "en": "Yacht Rental", "fr": "Location de Yacht", "it": "Noleggio Yacht", "es": "Alquiler de Yate",
+    "ar": "استئجار يخت", "fa": "اجاره قایق تفریحی", "zh": "游艇租赁", "ja": "ヨットレンタル", "hi": "नौका किराया", "he": "השכרת יאכטה",
+  },
+  
+  // TRANSFER services
+  "Havaalanı Transferi": {
+    "en": "Airport Transfer", "fr": "Transfert Aéroport", "it": "Trasferimento Aeroporto", "es": "Traslado al Aeropuerto",
+    "ar": "نقل المطار", "fa": "انتقال فرودگاه", "zh": "机场接送", "ja": "空港送迎", "hi": "एयरपोर्ट ट्रांसफर", "he": "העברה לשדה תעופה",
+  },
+  "Havalimanı Transfer": {
+    "en": "Airport Transfer", "fr": "Transfert Aéroport", "it": "Trasferimento Aeroporto", "es": "Traslado al Aeropuerto",
+    "ar": "نقل المطار", "fa": "انتقال فرودگاه", "zh": "机场接送", "ja": "空港送迎", "hi": "एयरपोर्ट ट्रांसफर", "he": "העברה לשדה תעופה",
+  },
+  "Havalimanı Transferi": {
+    "en": "Airport Transfer", "fr": "Transfert Aéroport", "it": "Trasferimento Aeroporto", "es": "Traslado al Aeropuerto",
+    "ar": "نقل المطار", "fa": "انتقال فرودگاه", "zh": "机场接送", "ja": "空港送迎", "hi": "एयरपोर्ट ट्रांसफर", "he": "העברה לשדה תעופה",
+  },
+  "VIP Transfer": {
+    "en": "VIP Transfer", "fr": "Transfert VIP", "it": "Trasferimento VIP", "es": "Traslado VIP",
+    "ar": "نقل VIP", "fa": "انتقال VIP", "zh": "VIP接送", "ja": "VIP送迎", "hi": "VIP ट्रांसफर", "he": "העברה VIP",
+  },
+  "Şehir İçi Transfer": {
+    "en": "City Transfer", "fr": "Transfert Intra-Ville", "it": "Trasferimento Città", "es": "Traslado Urbano",
+    "ar": "نقل داخل المدينة", "fa": "انتقال درون شهری", "zh": "市内接送", "ja": "市内送迎", "hi": "शहर ट्रांसफर", "he": "העברה עירונית",
+  },
+  "Şehirler Arası Transfer": {
+    "en": "Intercity Transfer", "fr": "Transfert Inter-Villes", "it": "Trasferimento Intercittà", "es": "Traslado Interurbano",
+    "ar": "نقل بين المدن", "fa": "انتقال بین شهری", "zh": "城际接送", "ja": "都市間送迎", "hi": "अंतर-शहर ट्रांसफर", "he": "העברה בין ערים",
+  },
+  "Araç Transferi": {
+    "en": "Vehicle Transfer", "fr": "Transfert de Véhicule", "it": "Trasferimento Veicolo", "es": "Traslado de Vehículo",
+    "ar": "نقل المركبة", "fa": "انتقال خودرو", "zh": "车辆转运", "ja": "車両送迎", "hi": "वाहन ट्रांसफर", "he": "העברת רכב",
+  },
+  "Havalimanı Servisi": {
+    "en": "Airport Service", "fr": "Service Aéroport", "it": "Servizio Aeroporto", "es": "Servicio de Aeropuerto",
+    "ar": "خدمة المطار", "fa": "خدمات فرودگاه", "zh": "机场服务", "ja": "空港サービス", "hi": "एयरपोर्ट सेवा", "he": "שירות שדה תעופה",
+  },
+  "Otogar Transferi": {
+    "en": "Bus Station Transfer", "fr": "Transfert Gare Routière", "it": "Trasferimento Stazione Autobus", "es": "Traslado a Estación de Autobuses",
+    "ar": "نقل محطة الحافلات", "fa": "انتقال ترمینال", "zh": "汽车站接送", "ja": "バスステーション送迎", "hi": "बस स्टेशन ट्रांसफर", "he": "העברה לתחנת אוטובוס",
+  },
+  "Otel Transferi": {
+    "en": "Hotel Transfer", "fr": "Transfert Hôtel", "it": "Trasferimento Hotel", "es": "Traslado al Hotel",
+    "ar": "نقل الفندق", "fa": "انتقال هتل", "zh": "酒店接送", "ja": "ホテル送迎", "hi": "होटल ट्रांसफर", "he": "העברה למלון",
+  },
+  "Aylık Şoför": {
+    "en": "Monthly Driver", "fr": "Chauffeur Mensuel", "it": "Autista Mensile", "es": "Conductor Mensual",
+    "ar": "سائق شهري", "fa": "راننده ماهانه", "zh": "月租司机", "ja": "月額ドライバー", "hi": "मासिक ड्राइवर", "he": "נהג חודשי",
+  },
+  "Kurumsal Transfer": {
+    "en": "Corporate Transfer", "fr": "Transfert d'Entreprise", "it": "Trasferimento Aziendale", "es": "Traslado Corporativo",
+    "ar": "نقل الشركات", "fa": "انتقال شرکتی", "zh": "企业接送", "ja": "企業送迎", "hi": "कॉर्पोरेट ट्रांसफर", "he": "העברה ארגונית",
+  },
+  "Etkinlik Transferi": {
+    "en": "Event Transfer", "fr": "Transfert d'Événement", "it": "Trasferimento Evento", "es": "Traslado de Evento",
+    "ar": "نقل الفعاليات", "fa": "انتقال رویداد", "zh": "活动接送", "ja": "イベント送迎", "hi": "इवेंट ट्रांसफर", "he": "העברת אירוע",
+  },
+  "Özel Gün Transferi": {
+    "en": "Special Day Transfer", "fr": "Transfert Jour Spécial", "it": "Trasferimento Giorno Speciale", "es": "Traslado de Día Especial",
+    "ar": "نقل اليوم الخاص", "fa": "انتقال روز خاص", "zh": "特殊日子接送", "ja": "特別な日の送迎", "hi": "विशेष दिन ट्रांसफर", "he": "העברת יום מיוחד",
+  },
+};
+

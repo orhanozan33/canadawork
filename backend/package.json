@@ -1,0 +1,60 @@
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "description": "",
+  "main": "dist/server.js",
+  "scripts": {
+    "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "lint": "echo 'No linter configured'",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:generate": "prisma generate",
+    "seed:super-admin": "ts-node src/scripts/createSuperAdmin.ts",
+    "seed:provider": "ts-node src/scripts/createProvider.ts",
+    "seed:service-categories": "ts-node src/scripts/seedServiceCategories.ts",
+    "seed:feature-cards": "ts-node src/scripts/seedFeatureCards.ts",
+    "seed:service-offerings": "ts-node src/scripts/seedServiceOfferingsStatic.ts",
+    "seed:service-prices": "ts-node src/scripts/seedServicePrices.ts",
+    "seed:users3": "ts-node src/scripts/createThreeUsers.ts",
+    "seed:user:orhan": "ts-node src/scripts/rawInsertUser.ts",
+    "add-all-services": "ts-node src/scripts/addAllServicesToUsers.ts",
+    "reset-user-data": "ts-node src/scripts/resetUserData.ts",
+    "apply-translations": "ts-node src/scripts/applyTranslations.ts",
+    "seed:organizasyon-job-services": "ts-node src/scripts/seedOrganizasyonJobServices.ts",
+    "seed:all-service-offerings": "ts-node src/scripts/seedAllServiceOfferings.ts",
+    "translate:all-services": "ts-node src/scripts/translateAllServices.ts",
+    "apply:service-translations": "ts-node src/scripts/applyServiceTranslations.ts",
+    "sync:translations-to-frontend": "ts-node src/scripts/syncTranslationsToFrontend.ts",
+    "fix:all-translations": "ts-node src/scripts/fixAllServiceTranslations.ts",
+    "complete:all-translations": "ts-node src/scripts/completeAllServiceTranslations.ts",
+    "test": "echo \"No tests yet\" && exit 0"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@prisma/client": "^6.19.0",
+    "argon2": "^0.44.0",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "openai": "^6.9.1",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.5",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^24.10.0",
+    "prisma": "^6.19.0",
+    "ts-node": "^10.9.2",
+    "ts-node-dev": "^2.0.0",
+    "typescript": "^5.9.3"
+  },
+  "prisma": {
+    "seed": "ts-node prisma/seed.ts"
+  }
+}

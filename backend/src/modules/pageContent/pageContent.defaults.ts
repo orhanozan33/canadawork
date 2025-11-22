@@ -1,0 +1,160 @@
+export const PAGE_CONTENT_DEFAULTS: Record<string, unknown> = {
+  "landing.hero": {
+    title: "CanadaWork",
+    subtitle: "İhtiyacın olan hizmeti bul, en uygun fiyatı seç, işini yaptır!",
+    searchPlaceholder: "Hangi hizmeti arıyorsun? (örn: tadilat, temizlik, nakliye...)",
+    offerButtonLabel: "Fiyat Teklifi Al",
+    proButtonLabel: "Profesyonel Ol",
+  },
+  "landing.nav.links": [
+    { label: "Temizlik", href: "/temizlik" },
+    { label: "Tadilat", href: "/tadilat" },
+    { label: "Nakliyat", href: "/nakliyat" },
+    { label: "Tamir", href: "/tamir" },
+    { label: "Özel Ders", href: "/ozel-ders" },
+    { label: "Organizasyon", href: "/organizasyon" },
+    { label: "Diğer", href: "/diger" },
+  ],
+  "landing.categories": [
+    { label: "Ev Temizliği", description: "Profesyonel temizlik hizmeti", icon: "🧹", group: "TEMIZLIK" },
+    { label: "Tadilat & Tamirat", description: "Usta, elektrikçi, tesisatçı", icon: "🔨", group: "TADILAT" },
+    { label: "Nakliye", description: "Ev ve ofis taşıma", icon: "🚚", group: "NAKLIYAT" },
+    { label: "Özel Ders", description: "Her seviyede eğitim", icon: "📚", group: "OZEL_DERS" },
+    { label: "Etkinlik & Organizasyon", description: "Düğün, parti organizasyonu", icon: "🎉", group: "ORGANIZASYON" },
+    { label: "Araç Bakım", description: "Oto yıkama, bakım, onarım", icon: "🚗", group: "TAMIR" },
+    { label: "Güzellik & Bakım", description: "Kuaför, manikür, cilt bakımı", icon: "💅", group: "DIGER" },
+    { label: "Evcil Hayvan", description: "Veteriner, pet bakımı", icon: "🐕", group: "DIGER" },
+  ],
+  "landing.steps": [
+    {
+      title: "İşini Anlat",
+      description: "İhtiyacın olan hizmeti seç ve detayları belirt. Birkaç dakika içinde talebini oluştur.",
+    },
+    {
+      title: "Teklifleri Al",
+      description: "Profesyonellerden fiyat teklifleri al. Profilleri ve yorumları incele.",
+    },
+    {
+      title: "Hizmeti Seç",
+      description: "En uygun teklifi seç, profesyonelle anlaş ve işini yaptır.",
+    },
+  ],
+  "landing.stats": [
+    { value: "1M+", label: "Mutlu Müşteri" },
+    { value: "500+", label: "Hizmet Kategorisi" },
+    { value: "50K+", label: "Profesyonel" },
+    { value: "5M+", label: "Tamamlanan İş" },
+  ],
+  "landing.cta": {
+    title: "Profesyonel misin?\nKategorinizi Hemen Oluşturun",
+    description: "CanadaWork'a katıl, yeni müşterilere ulaş ve işini büyüt!",
+    buttonLabel: "Hemen Başvur",
+  },
+  "footer.sections": [
+    {
+      title: "Hizmetler",
+      links: [
+        { label: "Temizlik", href: "/temizlik" },
+        { label: "Tadilat", href: "/tadilat" },
+        { label: "Nakliyat", href: "/nakliyat" },
+        { label: "Tamir", href: "/tamir" },
+        { label: "Özel Ders", href: "/ozel-ders" },
+        { label: "Organizasyon", href: "/organizasyon" },
+      ],
+    },
+    {
+      title: "CanadaWork",
+      links: [
+        { label: "Hakkımızda", href: "#" },
+        { label: "Kariyer", href: "#" },
+        { label: "Blog", href: "#" },
+      ],
+    },
+    {
+      title: "Destek",
+      links: [
+        { label: "Yardım Merkezi", href: "#" },
+        { label: "Gizlilik Politikası", href: "#" },
+        { label: "Şartlar ve Koşullar", href: "#" },
+      ],
+    },
+  ],
+  "category.TEMIZLIK.hero": {
+    tagline: "Hijyen Deneyimi",
+    title: "Temizlik Hizmetleri",
+    description: "Ev, ofis ve profesyonel temizlik hizmetlerini keşfedin. CanadaWork uzmanlarıyla tüm süreç zahmetsiz.",
+    ctaLabel: "Temizlik talebi oluştur",
+  },
+  "category.TADILAT.hero": {
+    tagline: "Daha iyi yaşam alanları",
+    title: "Tadilat & Dekorasyon",
+    description: "Boyadan mutfak yenilemeye, uzman tadilat profesyonellerini tek noktadan yönetin.",
+    ctaLabel: "Tadilat teklifleri al",
+  },
+  "category.NAKLIYAT.hero": {
+    tagline: "Planlı taşıma",
+    title: "Nakliyat Hizmetleri",
+    description: "Evden eve taşımadan parça eşya taşımaya tüm taşıma ihtiyaçlarınız için güvenilir uzmanlar.",
+    ctaLabel: "Nakliyat talebi oluştur",
+  },
+  "category.TAMIR.hero": {
+    tagline: "Kesintisiz yaşam",
+    title: "Tamir & Teknik Servis",
+    description: "Elektrik, tesisat, kombi, klima ve tüm teknik servis ihtiyaçlarınız için doğru profesyoneller.",
+    ctaLabel: "Tamir talebi oluştur",
+  },
+  "category.OZEL_DERS.hero": {
+    tagline: "Gelişime odaklan",
+    title: "Eğitim & Danışmanlık",
+    description: "Yabancı dil, direksiyon, akademik destek ve kişisel gelişim için uzman eğitmenler.",
+    ctaLabel: "Hemen ders talep et",
+  },
+  "category.ORGANIZASYON.hero": {
+    tagline: "Unutulmaz anlar",
+    title: "Organizasyon & Etkinlik",
+    description: "Düğünden kurumsal etkinliklere, profesyonel planlama ve yönetim desteği.",
+    ctaLabel: "Organizasyon planla",
+  },
+  "category.DIGER.hero": {
+    tagline: "Hayat kolaylaştıran çözümler",
+    title: "Diğer Hizmetler",
+    description: "Güzellik, evcil hayvan bakımı ve daha fazlası için sana uygun uzmanları bul.",
+    ctaLabel: "Destek talep et",
+  },
+  "global.footer.copyright": "© {{year}} CanadaWork. Tüm hakları saklıdır.",
+  "priceOffer.hero": {
+    title: "İhtiyacın olan hizmet için hızla teklif al",
+    description: "Talebini oluştur, profesyonellerden dakikalar içinde fiyat teklifleri gelsin.",
+    buttonLabel: "Talep Oluştur",
+  },
+  "priceOffer.steps": [
+    { id: "category", title: "İş Grubu", description: "Hangi alanda hizmet arıyorsun?" },
+    { id: "service", title: "Hizmet", description: "Talep ettiğin hizmeti seç" },
+    { id: "details", title: "Detaylar", description: "İşin için önemli bilgileri paylaş" },
+    { id: "schedule", title: "Tarih & İletişim", description: "Ne zaman, nerede, kiminle?" },
+    { id: "summary", title: "Özet", description: "Başvuru öncesi son kontrol" },
+  ],
+  "priceOffer.ctaOptions": [
+    { value: "quote", label: "Teklif Al" },
+    { value: "booking", label: "Rezervasyon Yap" },
+    { value: "discovery", label: "Keşif Talep Et" },
+  ],
+  "priceOffer.formLabels": {
+    customerName: "Adınız Soyadınız",
+    customerPhone: "Telefon",
+    customerEmail: "E-posta",
+    location: "İl/İlçe",
+    details: "İş Detayları",
+    budgetMin: "Minimum bütçe (CAD)",
+    budgetMax: "Maksimum bütçe (CAD)",
+    preferredDate: "Tercih edilen tarih",
+    preferredTime: "Uygun saat aralığı",
+    notes: "Ek notlar",
+  },
+  "priceOffer.summary": {
+    title: "Talebiniz hazır!",
+    description: "Aşağıdaki özet bilgileri kontrol edin ve talebi gönderin.",
+    submitLabel: "Talebi Gönder",
+  },
+};
+

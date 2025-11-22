@@ -1,0 +1,176 @@
+.admin-kanban {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.admin-kanban__actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+.admin-kanban__board {
+  display: flex;
+  gap: 20px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+}
+
+.admin-kanban__column {
+  min-width: 260px;
+  max-width: 320px;
+  background: rgba(15, 23, 42, 0.03);
+  border-radius: 18px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.25);
+}
+
+.admin-kanban__column-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-kanban__column-top h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.admin-kanban__column-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-kanban__column-header h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.admin-kanban__column-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-kanban__column-actions button {
+  border: none;
+  background: rgba(148, 163, 184, 0.3);
+  padding: 6px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.admin-kanban__column-actions button:hover {
+  background: rgba(148, 163, 184, 0.5);
+}
+
+.admin-kanban__cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-kanban__card {
+  background: #fff;
+  border-radius: 14px;
+  padding: 12px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+  display: grid;
+  gap: 8px;
+}
+
+.admin-kanban__card header strong {
+  display: block;
+  font-size: 0.95rem;
+  margin-bottom: 4px;
+}
+
+.admin-kanban__card p {
+  margin: 0;
+  color: #4b5563;
+  font-size: 0.9rem;
+}
+
+.admin-kanban__card footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-kanban__card-move,
+.admin-kanban__card-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.admin-kanban__card-move button,
+.admin-kanban__card-actions button {
+  border: none;
+  background: rgba(148, 163, 184, 0.25);
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+  font-size: 0.85rem;
+}
+
+.admin-kanban__card-move button:hover,
+.admin-kanban__card-actions button:hover {
+  background: rgba(148, 163, 184, 0.4);
+}
+
+.admin-kanban__add-card {
+  border: 1px dashed rgba(148, 163, 184, 0.8);
+  background: transparent;
+  padding: 10px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.admin-kanban__add-card:hover {
+  background: rgba(148, 163, 184, 0.2);
+  border-color: rgba(99, 102, 241, 0.6);
+}
+
+.admin-kanban__hint,
+.admin-kanban__error {
+  text-align: center;
+  color: #4b5563;
+}
+
+.admin-kanban__error p {
+  margin-bottom: 12px;
+  color: #b91c1c;
+}
+
+.admin-kanban__empty {
+  padding: 32px;
+  border-radius: 18px;
+  background: rgba(148, 163, 184, 0.15);
+  display: grid;
+  gap: 12px;
+  align-content: center;
+  text-align: center;
+  min-width: 320px;
+}
+
+.admin-kanban__service-panel .auth-modal__service-actions {
+  margin-top: 8px;
+}
+
+@media (max-width: 1024px) {
+  .admin-kanban__column {
+    max-width: none;
+  }
+}
+
