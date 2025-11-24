@@ -9,6 +9,21 @@ import { SERVICE_TRANSLATIONS } from "../pages/serviceTranslations";
 import { CANADIAN_PROVINCES } from "../constants/geo";
 import "./AuthDialog.css";
 
+// Available languages - same as LanguageSelector
+const AVAILABLE_LANGUAGES = [
+  { code: "en", label: "English" },
+  { code: "fr", label: "Français" },
+  { code: "tr", label: "Türkçe" },
+  { code: "it", label: "Italiano" },
+  { code: "es", label: "Español" },
+  { code: "ar", label: "العربية" },
+  { code: "fa", label: "فارسی" },
+  { code: "zh", label: "中文" },
+  { code: "ja", label: "日本語" },
+  { code: "hi", label: "हिन्दी" },
+  { code: "he", label: "עברית" },
+];
+
 const normalizeText = (value: string) =>
   value
     .toLowerCase()
@@ -212,7 +227,7 @@ export function AuthDialog() {
 
   // Get current language
   const { language: languageFromContext } = useLanguage();
-  const language = languageFromContext || "tr";
+  const language = languageFromContext || "en";
 
   // Helper function to translate service names
   const translateServiceName = useCallback((name: string, lang: string): string => {

@@ -7,6 +7,7 @@ export const jobServiceAdminRouter = Router();
 
 jobServiceRouter.get("/", JobServiceController.publicList);
 jobServiceRouter.get("/popular", JobServiceController.popular);
+jobServiceRouter.get("/members", JobServiceController.getMembers);
 
 jobServiceAdminRouter.use(authGuard(["ADMIN", "SUPER_ADMIN"]));
 jobServiceAdminRouter.get("/", JobServiceController.adminList);

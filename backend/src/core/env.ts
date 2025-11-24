@@ -19,6 +19,12 @@ const envSchema = z.object({
   DEEPL_API_KEY: z.string().optional(),
   AZURE_TRANSLATOR_KEY: z.string().optional(),
   AZURE_TRANSLATOR_REGION: z.string().optional(),
+  // SMTP Email Configuration
+  SMTP_HOST: z.string().optional(),
+  SMTP_PORT: z.string().optional(),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  SMTP_FROM: z.string().email().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);

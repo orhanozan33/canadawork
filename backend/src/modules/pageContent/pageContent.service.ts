@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "../../core/prisma";
 import { PAGE_CONTENT_DEFAULTS } from "./pageContent.defaults";
 
@@ -28,7 +29,7 @@ export async function getPageContent(key: string): Promise<PageContentRecord> {
     const created = await prisma.pageContent.create({
       data: {
         key,
-        data: PAGE_CONTENT_DEFAULTS[key],
+        data: PAGE_CONTENT_DEFAULTS[key] as Prisma.InputJsonValue,
       },
       select: {
         key: true,
@@ -83,10 +84,10 @@ export async function listPageContent(keys?: string[]): Promise<PageContentRecor
 export async function setPageContent(key: string, data: unknown): Promise<PageContentRecord> {
   const updated = await prisma.pageContent.upsert({
     where: { key },
-    update: { data },
+    update: { data: data as Prisma.InputJsonValue },
     create: {
       key,
-      data,
+      data: data as Prisma.InputJsonValue,
     },
     select: {
       key: true,

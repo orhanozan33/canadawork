@@ -370,14 +370,25 @@ export const translationsController = {
   getTranslations: async (req: Request, res: Response) => {
     try {
       const { language } = req.query;
+      console.log("🌐 getTranslations called with language:", language);
       if (!language || typeof language !== "string") {
         return res.status(400).json({ success: false, message: "language gerekli" });
       }
+      console.log("🔍 Fetching translations from DB for language:", language);
       const translations = await translationsService.getTranslationsFromDB(language);
+      console.log("✅ Translations fetched successfully, count:", translations.length);
       res.json({ success: true, language, translations, count: translations.length });
     } catch (error: any) {
-      console.error("getTranslations hatası:", error);
-      res.status(500).json({ success: false, message: error.message || "Hata" });
+      console.error("❌ getTranslations hatası:", {
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        language: req.query.language,
+      });
+      res.status(500).json({ 
+        success: false, 
+        message: "Çeviriler yüklenemedi. Lütfen tekrar deneyin.",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
     }
   },
 

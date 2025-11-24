@@ -52,6 +52,7 @@ nav > .nav-categories {
   flex: 1 1 auto;
   flex-wrap: wrap;
   min-width: 0;
+  transform: translateX(21%);
 }
 
 .nav-categories li {
@@ -182,6 +183,26 @@ nav > .nav-categories {
   75% {
     transform: rotate(2deg) scaleY(1.05);
   }
+}
+
+@keyframes flag-wave-right {
+  0%, 100% {
+    transform: scaleX(-1) rotate(0deg) scaleY(1);
+  }
+  25% {
+    transform: scaleX(-1) rotate(2deg) scaleY(1.05);
+  }
+  50% {
+    transform: scaleX(-1) rotate(0deg) scaleY(1);
+  }
+  75% {
+    transform: scaleX(-1) rotate(-2deg) scaleY(1.05);
+  }
+}
+
+.logo-flag-right {
+  animation: flag-wave-right 3s ease-in-out infinite !important;
+  transform-origin: center top;
 }
 
 .nav-links {
@@ -357,15 +378,23 @@ nav > .nav-categories {
 }
 
 .hero {
-  background: url('/images/hero-canada-workers.jpg.png');
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  color: white;
-  padding: 140px 20px 100px;
-  text-align: center;
-  position: relative;
-  min-height: 450px;
+  padding: 120px 20px 80px !important;
+  background: url('/images/hero-canada-workers.jpg.png') !important;
+  background-size: cover !important;
+  background-position: center 66% !important;
+  background-repeat: no-repeat !important;
+  height: 450px !important;
+  min-height: 450px !important;
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+/* Ana sayfadaki hero'yu %10 büyüt ve background'u %16 aşağı kaydır */
+.hero--landing {
+  height: 495px !important;
+  min-height: 495px !important;
+  background-position: center 76% !important;
+  transform: translateY(16%) !important;
 }
 
 .hero::before {
@@ -386,12 +415,15 @@ nav > .nav-categories {
 }
 
 .hero--category {
-  padding: 120px 20px 80px;
-  background: url('/images/hero-canada-workers.jpg.png');
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  min-height: 450px;
+  padding: 120px 20px 80px !important;
+  background: url('/images/hero-canada-workers.jpg.png') !important;
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  height: 450px !important;
+  min-height: 450px !important;
+  position: relative !important;
+  overflow: hidden !important;
 }
 
 .hero--category::before {
@@ -412,28 +444,44 @@ nav > .nav-categories {
 }
 
 .hero-subtitle {
-  font-size: 22px;
-  line-height: 1.5;
-  margin-top: 60px;
-  margin-bottom: 40px;
-  color: #0f172a;
-  font-weight: 600;
-  max-width: 720px;
-  margin-left: auto;
-  margin-right: auto;
+  font-size: 20.49px !important;
+  line-height: 1.5 !important;
+  margin-top: 60px !important;
+  margin-bottom: 40px !important;
+  color: #1f2937 !important;
+  font-weight: 600 !important;
+  max-width: 720px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
   animation: fadeInUp 0.8s ease;
+  text-align: center !important;
+  text-shadow: 0 2px 8px rgba(107, 114, 128, 0.8), 0 1px 3px rgba(107, 114, 128, 0.6) !important;
+}
+
+/* Ana sayfadaki hero içeriğini %30 aşağı kaydır */
+.hero--landing .hero-subtitle {
+  transform: translateY(30%) !important;
+}
+
+.hero--landing .search-container {
+  transform: translateY(210%) !important;
+}
+
+/* Diğer sayfalardaki (ana sayfa hariç) arama motorunu %210 aşağı indir */
+.hero--category:not(.hero--landing) .search-container {
+  transform: translateY(210%) !important;
 }
 
 .search-container {
-  max-width: 720px;
-  margin: 0 auto;
-  background: white;
-  border-radius: 60px;
-  padding: 10px;
-  box-shadow: 0 20px 45px rgba(90, 114, 200, 0.28);
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 12px;
+  max-width: 720px !important;
+  margin: 0 auto !important;
+  background: white !important;
+  border-radius: 60px !important;
+  padding: 10px !important;
+  box-shadow: 0 20px 45px rgba(90, 114, 200, 0.28) !important;
+  display: grid !important;
+  grid-template-columns: 1fr auto !important;
+  gap: 12px !important;
   animation: fadeInUp 0.8s ease 0.2s both;
 }
 

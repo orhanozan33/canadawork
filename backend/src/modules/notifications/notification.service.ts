@@ -1,27 +1,38 @@
-import { Notification } from "@prisma/client";
+import { Notification, Prisma } from "@prisma/client";
 import { prisma } from "../../core/prisma";
 
 export type NotificationChannel = "EMAIL" | "SMS" | "IN_APP";
 
 export function queueNotification(userId: string, channel: NotificationChannel, template: string, payload: Record<string, unknown>) {
+  // ⚠️ E-POSTA GÖNDERME GEÇİCİ OLARAK DEVRE DIŞI
+  // EMAIL channel'ı şimdilik IN_APP olarak kaydediliyor (e-posta gönderilmiyor)
+  const actualChannel = channel === "EMAIL" ? "IN_APP" : channel;
+  
   return prisma.notification.create({
     data: {
       userId,
-      channel,
+      channel: actualChannel,
       template,
-      payload,
+      payload: payload as Prisma.InputJsonValue,
     },
   });
 }
 
-export function listNotifications(userId: string): Promise<Notification[]> {
+export async function listNotifications(userId: string): Promise<Notification[]> {
   try {
-    return prisma.notification.findMany({
+    console.log("🔍 Querying notifications for userId:", userId);
+    const notifications = await prisma.notification.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
     });
+    console.log("✅ Found notifications:", notifications.length);
+    return notifications;
   } catch (error) {
-    console.error("listNotifications failed:", error);
+    console.error("❌ listNotifications failed:", {
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      userId,
+    });
     throw error;
   }
 }

@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { type KeyboardEvent, useCallback, useEffect, useMemo, useState, memo } from "react";
 import "./LandingPage.css";
 import "./LandingPageClassic.css";
 import type { CategoryGroup } from "./categoryGroups";
@@ -106,6 +106,28 @@ type CategoryPageConfig = {
 };
 
 const toKeywordSet = (list: string[]) => list.map((item) => item.toLowerCase());
+
+// Arama butonu component'i - React'in karıştırmasını önlemek için
+const CategorySearchButton = memo(({ onClick }: { onClick: () => void }) => {
+  // Buton içeriğini sabit tutmak için useMemo kullan
+  const buttonText = useMemo(() => "Search", []);
+  
+  return (
+    <button 
+      key="category-search-button"
+      id="category-search-button"
+      type="button" 
+      className="search-btn" 
+      data-component="search-button"
+      data-page="category"
+      onClick={onClick}
+      aria-label="Search"
+    >
+      <span key="category-search-button-text">{buttonText}</span>
+    </button>
+  );
+});
+CategorySearchButton.displayName = "CategorySearchButton";
 
 const TEMIZLIK_KEYWORDS = toKeywordSet([
   "temizlik",
@@ -300,11 +322,12 @@ type CategoryPageProps = {
 };
 
 export function CategoryPage({ config }: CategoryPageProps) {
-  const { isAuthenticated, openAuthModal, logout, user } = useAuth();
+  const { isAuthenticated, openAuthModal, logout, user, tokens } = useAuth();
   const { isEditMode } = useEditMode();
   const { language } = useLanguage();
   const t = useCommonTranslations();
   const serviceIcons = getServiceIcons(t);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
 // Helper function to translate service names
   const translateServiceName = useCallback((serviceName: string): string => {
@@ -369,6 +392,21 @@ export function CategoryPage({ config }: CategoryPageProps) {
   const [showSearchResults, setShowSearchResults] = useState(false);
   const [jobServices, setJobServices] = useState<Array<{ id: number; name: string; slug: string; group?: { slug: string } }>>([]);
   const [footerPopup, setFooterPopup] = useState<{ title: string; content: string } | null>(null);
+  const [serviceMembersPopup, setServiceMembersPopup] = useState<{ serviceName: string; categoryGroup: string } | null>(null);
+  const [serviceMembers, setServiceMembers] = useState<Array<{ id: string; firstName: string; lastName: string; avatarUrl: string | null; email: string }>>([]);
+  const [serviceMembersLoading, setServiceMembersLoading] = useState(false);
+  const [selectedMemberProfile, setSelectedMemberProfile] = useState<{ userId: string; userName: string } | null>(null);
+  const [memberProfileData, setMemberProfileData] = useState<{
+    firstName: string;
+    lastName: string;
+    avatarUrl: string | null;
+    province: string | null;
+    city: string | null;
+    totalRating: number;
+    totalReviews: number;
+  } | null>(null);
+  const [memberProfileLoading, setMemberProfileLoading] = useState(false);
+  const [enlargedMemberAvatar, setEnlargedMemberAvatar] = useState<string | null>(null);
 
   // Sayfa değiştiğinde state'leri temizle
   useEffect(() => {
@@ -758,8 +796,15 @@ export function CategoryPage({ config }: CategoryPageProps) {
   const registeredCountFormatter = useMemo(() => new Intl.NumberFormat("tr-TR"), []);
 
   const baseCategories = useMemo<DisplayCategory[]>(() => {
+    const filterEmptyCategories = (cats: DisplayCategory[]) => {
+      // Kullanılmayan verileri filtrele: professionalsCount, reviewCount ve averageRating hepsi 0 olan kartları gösterme
+      return cats.filter((category) => {
+        return category.professionalsCount > 0 || category.reviewCount > 0 || category.averageRating > 0;
+      });
+    };
+
     if (primaryCategories.length) {
-      return primaryCategories.map((category) => ({
+      const mapped = primaryCategories.map((category) => ({
         id: category.id,
         title: category.title,
         description: category.description ?? t("categoryPage.serviceDescriptionFallback"),
@@ -768,6 +813,9 @@ export function CategoryPage({ config }: CategoryPageProps) {
         averageRating: category.averageRating ?? 0,
         reviewCount: category.reviewCount ?? 0,
       }));
+      const filtered = filterEmptyCategories(mapped);
+      // Eğer filtreleme sonrası hiçbir şey kalmadıysa, fallback kategorileri göster
+      return filtered.length > 0 ? filtered : fallbackCategories;
     }
     if (!categories.length) {
       return fallbackCategories;
@@ -783,21 +831,30 @@ export function CategoryPage({ config }: CategoryPageProps) {
           professionalsCount: category.professionalsCount ?? 0,
           averageRating: category.averageRating ?? 0,
           reviewCount: category.reviewCount ?? 0,
-        }));
+        }))
+        .filter((category) => {
+          // Kullanılmayan verileri filtrele
+          return category.professionalsCount > 0 || category.reviewCount > 0 || category.averageRating > 0;
+        });
       if (fallback.length) {
         return fallback;
       }
     }
     if (categories.length) {
-      return categories.map((category) => ({
-        id: category.id,
-        title: category.title,
-        description: category.description ?? t("categoryPage.serviceDescriptionFallback"),
-        imageUrl: category.imageUrl ?? "https://via.placeholder.com/600x400.png?text=Hizmet",
-        professionalsCount: category.professionalsCount ?? 0,
-        averageRating: category.averageRating ?? 0,
-        reviewCount: category.reviewCount ?? 0,
-      }));
+      return categories
+        .map((category) => ({
+          id: category.id,
+          title: category.title,
+          description: category.description ?? t("categoryPage.serviceDescriptionFallback"),
+          imageUrl: category.imageUrl ?? "https://via.placeholder.com/600x400.png?text=Hizmet",
+          professionalsCount: category.professionalsCount ?? 0,
+          averageRating: category.averageRating ?? 0,
+          reviewCount: category.reviewCount ?? 0,
+        }))
+        .filter((category) => {
+          // Kullanılmayan verileri filtrele
+          return category.professionalsCount > 0 || category.reviewCount > 0 || category.averageRating > 0;
+        });
     }
     return fallbackCategories;
   }, [categories, fallbackCategories, fallbackFilter, primaryCategories]);
@@ -812,7 +869,10 @@ export function CategoryPage({ config }: CategoryPageProps) {
       professionalsCount: 12,
       averageRating: 4.7,
       reviewCount: 45,
-    }));
+    })).filter((category) => {
+      // Fallback verileri de filtrele: sadece gerçekten kullanılan verileri göster
+      return category.professionalsCount > 0 || category.reviewCount > 0 || category.averageRating > 0;
+    });
   }, [config.group]);
 
   const handleServiceClick = useCallback(
@@ -899,6 +959,53 @@ export function CategoryPage({ config }: CategoryPageProps) {
     };
   }, []);
 
+  // Member profile yükle
+  useEffect(() => {
+    if (!selectedMemberProfile || !tokens?.accessToken) {
+      return;
+    }
+    let cancelled = false;
+    const loadProfile = async () => {
+      setMemberProfileLoading(true);
+      try {
+        const response = await fetch(`/api/v1/users/${selectedMemberProfile.userId}/profile`, {
+          headers: {
+            Authorization: `Bearer ${tokens.accessToken}`,
+          },
+        });
+        if (!cancelled) {
+          if (response.ok) {
+            const data = await response.json();
+            setMemberProfileData({
+              firstName: data.firstName || "",
+              lastName: data.lastName || "",
+              avatarUrl: data.avatarUrl || null,
+              province: data.province || null,
+              city: data.city || null,
+              totalRating: data.totalRating || 0,
+              totalReviews: data.totalReviews || 0,
+            });
+          } else {
+            setMemberProfileData(null);
+          }
+        }
+      } catch (error) {
+        console.error("Error loading member profile:", error);
+        if (!cancelled) {
+          setMemberProfileData(null);
+        }
+      } finally {
+        if (!cancelled) {
+          setMemberProfileLoading(false);
+        }
+      }
+    };
+    void loadProfile();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedMemberProfile, tokens?.accessToken]);
+
   // Grup bazlı hizmetleri yükle (hizmet listesi için - Fiyat Teklifi formundaki hizmetler)
   useEffect(() => {
     let cancelled = false;
@@ -944,6 +1051,68 @@ export function CategoryPage({ config }: CategoryPageProps) {
     };
   }, [config.group]);
 
+  // Çok dilli arama fonksiyonu
+  const searchInAllLanguages = useCallback((searchTerm: string, services: Array<{ id: number; name: string; slug: string; groupSlug: string }>) => {
+    if (!searchTerm.trim()) {
+      return [];
+    }
+    
+    const normalizedSearch = searchTerm.toLowerCase().trim();
+    const matchedServices = new Set<number>(); // Duplicate'leri önlemek için
+    
+    // Her servis için kontrol et
+    services.forEach((service) => {
+      const serviceName = service.name;
+      
+      // 1. Türkçe isimle eşleşme kontrolü
+      if (serviceName.toLowerCase().includes(normalizedSearch)) {
+        matchedServices.add(service.id);
+        return;
+      }
+      
+      // 2. SERVICE_TRANSLATIONS'da tüm dillerde arama
+      if (SERVICE_TRANSLATIONS[serviceName]) {
+        const translations = SERVICE_TRANSLATIONS[serviceName];
+        
+        // İngilizce, Fransızca, Türkçe çevirilerini kontrol et
+        const enTranslation = translations.en?.toLowerCase() || "";
+        const frTranslation = translations.fr?.toLowerCase() || "";
+        const trTranslation = translations.tr?.toLowerCase() || serviceName.toLowerCase();
+        
+        if (
+          enTranslation.includes(normalizedSearch) ||
+          frTranslation.includes(normalizedSearch) ||
+          trTranslation.includes(normalizedSearch)
+        ) {
+          matchedServices.add(service.id);
+        }
+      }
+    });
+    
+    // 3. Ters arama: Arama teriminin çevirilerini kontrol et (sadece bir kez)
+    // Örneğin "cleaning" yazıldığında, "cleaning" içeren tüm servisleri bul
+    Object.entries(SERVICE_TRANSLATIONS).forEach(([key, translations]) => {
+      const enTrans = translations.en?.toLowerCase() || "";
+      const frTrans = translations.fr?.toLowerCase() || "";
+      const trTrans = translations.tr?.toLowerCase() || key.toLowerCase();
+      
+      if (
+        enTrans.includes(normalizedSearch) ||
+        frTrans.includes(normalizedSearch) ||
+        trTrans.includes(normalizedSearch)
+      ) {
+        // Bu çeviriye sahip servisi bul
+        const matchingService = services.find(s => s.name === key);
+        if (matchingService) {
+          matchedServices.add(matchingService.id);
+        }
+      }
+    });
+    
+    // Eşleşen servisleri döndür
+    return services.filter(service => matchedServices.has(service.id));
+  }, []);
+
   // Arama sonuçlarını filtrele
   useEffect(() => {
     if (!searchValue.trim()) {
@@ -951,13 +1120,11 @@ export function CategoryPage({ config }: CategoryPageProps) {
       setShowSearchResults(false);
       return;
     }
-    const search = searchValue.toLowerCase().trim();
-    const filtered = allServices.filter((service) => 
-      service.name.toLowerCase().includes(search)
-    ).slice(0, 10); // İlk 10 sonucu göster
+    
+    const filtered = searchInAllLanguages(searchValue, allServices).slice(0, 10); // İlk 10 sonucu göster
     setSearchResults(filtered);
     setShowSearchResults(filtered.length > 0);
-  }, [searchValue, allServices]);
+  }, [searchValue, allServices, searchInAllLanguages]);
 
   const handleSearch = useCallback(() => {
     const trimmed = searchValue.trim();
@@ -982,15 +1149,15 @@ export function CategoryPage({ config }: CategoryPageProps) {
     <div className="category-page">
       <header className="category-page__header" style={{ position: "relative" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 20px", backgroundColor: "#fff", borderBottom: "1px solid #e2e8f0" }}>
-          <LanguageSelector reverse={true} />
-          <LanguageSelector />
-        </div>
-        <nav>
-          <a href="/" className="logo" aria-label="CanadaWork">
+          <div className="language-selector--mobile-compact">
+            <LanguageSelector reverse={true} />
+          </div>
+          <a href="/" className="logo" aria-label="CanadaWork" style={{ position: "absolute", left: "50%", transform: "translateX(-44%)", display: "flex", alignItems: "center", gap: "12px" }}>
             <img 
               src="/images/canada-flag.png" 
               alt="Kanada Bayrağı" 
               className="logo-flag"
+              style={{ marginRight: "0" }}
               onError={(e) => {
                 const target = e.currentTarget;
                 target.style.display = 'none';
@@ -1000,8 +1167,25 @@ export function CategoryPage({ config }: CategoryPageProps) {
                 target.parentNode?.insertBefore(emoji, target);
               }}
             />
-            CanadaWork
+            <span style={{ margin: "0 8px" }}>CanadaWork</span>
+            <img 
+              src="/images/canada-flag.png" 
+              alt="Kanada Bayrağı" 
+              className="logo-flag logo-flag-right"
+              style={{ marginLeft: "0" }}
+              onError={(e) => {
+                const target = e.currentTarget;
+                target.style.display = 'none';
+                const emoji = document.createElement('span');
+                emoji.textContent = '🇨🇦';
+                emoji.className = 'logo-flag logo-flag-right';
+                target.parentNode?.insertBefore(emoji, target);
+              }}
+            />
           </a>
+          <LanguageSelector />
+        </div>
+        <nav>
           <ul className="nav-categories" aria-label={t("categoryPage.serviceCategories")}>
             {CATEGORY_NAV_ITEMS.map((item) => {
               const iconKey = pathToServiceIconKey[item.path];
@@ -1068,17 +1252,15 @@ export function CategoryPage({ config }: CategoryPageProps) {
             </a>
             ) : null}
           </div>
-          <button type="button" className="mobile-menu-btn" aria-label={t("common.openMenu")}>
-            ☰
-          </button>
         </nav>
       </header>
 
       <main>
         <section className="hero hero--category">
-          <p className="hero-subtitle">{t("categoryPage.heroSubtitle")}</p>
           <div className="search-container" style={{ position: "relative" }}>
             <input
+              key="category-search-input"
+              id="category-search-input"
               type="text"
               className="search-input"
               placeholder={t("categoryPage.searchPlaceholder")}
@@ -1098,9 +1280,9 @@ export function CategoryPage({ config }: CategoryPageProps) {
               }}
               onKeyDown={handleSearchKeyDown}
             />
-            <button type="button" className="search-btn" onClick={handleSearch}>
-              {t("common.search")}
-            </button>
+            <CategorySearchButton 
+              onClick={handleSearch}
+            />
             {showSearchResults && searchResults.length > 0 && (
               <div style={{
                 position: "absolute",
@@ -1142,6 +1324,9 @@ export function CategoryPage({ config }: CategoryPageProps) {
                       e.currentTarget.style.background = "transparent";
                     }}
                   >
+                    <span style={{ fontWeight: "600", color: "#1f2a44", fontSize: "0.95rem" }}>
+                      {translateServiceName(service.name)}
+                    </span>
                     <span style={{ fontWeight: "600", color: "#1f2a44", fontSize: "0.95rem" }}>
                       {translateServiceName(service.name)}
                     </span>
@@ -1241,15 +1426,56 @@ export function CategoryPage({ config }: CategoryPageProps) {
                             </span>
                           </button>
                         ) : (
-                          <a
-                            className="service-tag-list__button"
-                            href={`/fiyat-teklifi?category=${mapCategoryGroupToSlug(config.group)}&service=${item.slug}`}
-                          >
-                            <span className="service-tag-list__label">{translateServiceName(item.title)}</span>
-                            <span className="service-tag-list__count">
-                              {registeredCountFormatter.format(item.registeredCount)} {t("categoryPage.members")}
-                            </span>
-                          </a>
+                          <div className="service-tag-list__button" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
+                            <a
+                              href={`/fiyat-teklifi?category=${mapCategoryGroupToSlug(config.group)}&service=${item.slug}`}
+                              style={{ flex: 1, textDecoration: "none", color: "inherit" }}
+                            >
+                              <span className="service-tag-list__label">{translateServiceName(item.title)}</span>
+                            </a>
+                            <button
+                              type="button"
+                              onClick={async (e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                setServiceMembersPopup({ serviceName: item.title, categoryGroup: config.group });
+                                setServiceMembersLoading(true);
+                                try {
+                                  const response = await fetch(`/api/v1/job-services/members?serviceName=${encodeURIComponent(item.title)}&categoryGroup=${encodeURIComponent(config.group)}`);
+                                  if (response.ok) {
+                                    const data = await response.json();
+                                    setServiceMembers(data.members || []);
+                                  } else {
+                                    setServiceMembers([]);
+                                  }
+                                } catch (error) {
+                                  console.error("Error fetching service members:", error);
+                                  setServiceMembers([]);
+                                } finally {
+                                  setServiceMembersLoading(false);
+                                }
+                              }}
+                              style={{
+                                background: "none",
+                                border: "none",
+                                cursor: "pointer",
+                                padding: "4px 8px",
+                                marginLeft: "8px",
+                                borderRadius: "4px",
+                                transition: "background 0.2s",
+                              }}
+                              onMouseEnter={(e) => {
+                                e.currentTarget.style.background = "rgba(0, 0, 0, 0.05)";
+                              }}
+                              onMouseLeave={(e) => {
+                                e.currentTarget.style.background = "none";
+                              }}
+                            >
+                              <span className="service-tag-list__count">
+                                {registeredCountFormatter.format(item.registeredCount)} {t("categoryPage.members")}
+                              </span>
+                            </button>
+                          </div>
                         )}
                         </li>
                       ));
@@ -1274,7 +1500,13 @@ export function CategoryPage({ config }: CategoryPageProps) {
                   ) : null}
                   {!loading && filteredCategories.length > 0 ? (
                     <div className="category-grid category-grid--temizlik">
-                      {filteredCategories.map((category) => (
+                      {filteredCategories
+                        .filter((category) => {
+                          // Kullanılmayan verileri filtrele: professionalsCount 0 olan ve reviewCount 0 olan kartları göster
+                          // Ancak fallback verileri göster (professionalsCount > 0 veya reviewCount > 0)
+                          return category.professionalsCount > 0 || category.reviewCount > 0 || category.averageRating > 0;
+                        })
+                        .map((category) => (
                         <article
                           key={category.id}
                           className="category-card category-card--classic"
@@ -1436,8 +1668,10 @@ export function CategoryPage({ config }: CategoryPageProps) {
             ))}
         </div>
         <div className="footer-bottom">
-          © 2025 <a href="https://www.canadawork.ca" target="_blank" rel="noopener noreferrer">CanadaWork.ca</a> Tüm hakları saklıdır.
-          <span className="footer-emblem" aria-hidden="true">🦁 Desing</span>
+          © 2025 <a href="https://www.canadawork.ca" target="_blank" rel="noopener noreferrer">CanadaWork.ca</a> {t("common.allRightsReserved")}
+          <span className="footer-emblem" aria-hidden="true">
+            <img src="/images/logo-small.png.png" alt="Design" style={{ width: "24px", height: "24px", verticalAlign: "middle" }} />
+          </span>
         </div>
       </footer>
 
@@ -1513,6 +1747,299 @@ export function CategoryPage({ config }: CategoryPageProps) {
         </div>
       )}
 
+      {/* Service Members Popup */}
+      {serviceMembersPopup && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: "rgba(0, 0, 0, 0.5)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 10000,
+          }}
+          onClick={() => setServiceMembersPopup(null)}
+        >
+          <div
+            style={{
+              backgroundColor: "#ffffff",
+              borderRadius: "12px",
+              padding: "24px",
+              position: "relative",
+              maxWidth: "700px",
+              width: "90%",
+              maxHeight: "80vh",
+              overflowY: "auto",
+              boxShadow: "0 20px 60px rgba(0, 0, 0, 0.3)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setServiceMembersPopup(null)}
+              style={{
+                position: "absolute",
+                top: "16px",
+                right: "16px",
+                background: "none",
+                border: "none",
+                fontSize: "28px",
+                cursor: "pointer",
+                color: "#64748b",
+                width: "32px",
+                height: "32px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+              aria-label="Close"
+            >
+              ×
+            </button>
+            <h2 style={{ margin: "0 0 20px 0", fontSize: "24px", fontWeight: "600", color: "#1f2937" }}>
+              {translateServiceName(serviceMembersPopup.serviceName)} - {t("categoryPage.members")}
+            </h2>
+            {serviceMembersLoading ? (
+              <div style={{ textAlign: "center", padding: "40px", color: "#6b7280" }}>Loading...</div>
+            ) : serviceMembers.length === 0 ? (
+              <div style={{ textAlign: "center", padding: "40px", color: "#6b7280" }}>No members found</div>
+            ) : (
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
+                  gap: "16px",
+                  padding: "8px",
+                }}
+              >
+                {serviceMembers.map((member, index) => (
+                  <div
+                    key={member.id}
+                    onClick={() => {
+                      setSelectedMemberProfile({ userId: member.id, userName: `${member.firstName} ${member.lastName}`.trim() });
+                    }}
+                    style={{
+                      padding: "16px",
+                      backgroundColor: "#f9fafb",
+                      borderRadius: "12px",
+                      border: "1px solid #e5e7eb",
+                      cursor: "pointer",
+                      transition: "all 0.3s ease",
+                      transform: `perspective(1000px) rotateY(${index % 2 === 0 ? "-2deg" : "2deg"}) rotateX(2deg)`,
+                      boxShadow: "0 4px 6px rgba(0, 0, 0, 0.1)",
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.transform = "perspective(1000px) rotateY(0deg) rotateX(0deg) scale(1.05)";
+                      e.currentTarget.style.boxShadow = "0 8px 16px rgba(0, 0, 0, 0.2)";
+                      e.currentTarget.style.zIndex = "10";
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.transform = `perspective(1000px) rotateY(${index % 2 === 0 ? "-2deg" : "2deg"}) rotateX(2deg)`;
+                      e.currentTarget.style.boxShadow = "0 4px 6px rgba(0, 0, 0, 0.1)";
+                      e.currentTarget.style.zIndex = "1";
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "8px" }}>
+                      {member.avatarUrl ? (
+                        <img
+                          src={member.avatarUrl.startsWith("data:image/") ? member.avatarUrl : member.avatarUrl.startsWith("http") ? member.avatarUrl : `/api${member.avatarUrl}`}
+                          alt={`${member.firstName} ${member.lastName}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setEnlargedMemberAvatar(member.avatarUrl!);
+                          }}
+                          style={{
+                            width: "48px",
+                            height: "48px",
+                            borderRadius: "8px",
+                            objectFit: "cover",
+                            border: "2px solid #e5e7eb",
+                            cursor: "pointer",
+                            transition: "transform 0.2s",
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.transform = "scale(1.1)";
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.transform = "scale(1)";
+                          }}
+                          onError={(e) => {
+                            const target = e.currentTarget;
+                            target.style.display = "none";
+                            if (target.nextElementSibling) {
+                              (target.nextElementSibling as HTMLElement).style.display = "flex";
+                            }
+                          }}
+                        />
+                      ) : null}
+                      <div
+                        style={{
+                          display: member.avatarUrl ? "none" : "flex",
+                          width: "48px",
+                          height: "48px",
+                          borderRadius: "8px",
+                          backgroundColor: "#3b82f6",
+                          color: "#ffffff",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          fontSize: "18px",
+                          fontWeight: "600",
+                          border: "2px solid #e5e7eb",
+                        }}
+                      >
+                        {member.firstName?.[0]?.toUpperCase() || "U"}
+                      </div>
+                    </div>
+                    <div style={{ fontSize: "14px", fontWeight: "600", color: "#1f2937" }}>
+                      {member.firstName} {member.lastName}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* User Profile Modal */}
+      {selectedMemberProfile && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: "rgba(0, 0, 0, 0.5)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 10001,
+          }}
+          onClick={() => {
+            setSelectedMemberProfile(null);
+            setMemberProfileData(null);
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: "#ffffff",
+              borderRadius: "12px",
+              padding: "24px",
+              position: "relative",
+              maxWidth: "600px",
+              width: "90%",
+              maxHeight: "90vh",
+              overflowY: "auto",
+              boxShadow: "0 20px 60px rgba(0, 0, 0, 0.3)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedMemberProfile(null);
+                setMemberProfileData(null);
+              }}
+              style={{
+                position: "absolute",
+                top: "16px",
+                right: "16px",
+                background: "none",
+                border: "none",
+                fontSize: "28px",
+                cursor: "pointer",
+                color: "#64748b",
+                width: "32px",
+                height: "32px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+              aria-label="Close"
+            >
+              ×
+            </button>
+            {memberProfileLoading ? (
+              <div style={{ textAlign: "center", padding: "40px", color: "#6b7280" }}>Loading profile...</div>
+            ) : memberProfileData ? (
+              <div>
+                <div style={{ display: "flex", alignItems: "flex-start", gap: "20px", marginBottom: "24px" }}>
+                  {memberProfileData.avatarUrl ? (
+                    <img
+                      src={memberProfileData.avatarUrl.startsWith("data:image/") ? memberProfileData.avatarUrl : memberProfileData.avatarUrl.startsWith("http") ? memberProfileData.avatarUrl : `/api${memberProfileData.avatarUrl}`}
+                      alt={`${memberProfileData.firstName} ${memberProfileData.lastName}`}
+                      onClick={() => setEnlargedMemberAvatar(memberProfileData.avatarUrl!)}
+                      style={{
+                        width: "80px",
+                        height: "80px",
+                        borderRadius: "0",
+                        objectFit: "cover",
+                        border: "none",
+                        cursor: "pointer",
+                        transition: "transform 0.2s",
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.transform = "scale(1.05)";
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.transform = "scale(1)";
+                      }}
+                    />
+                  ) : (
+                    <div
+                      style={{
+                        display: "flex",
+                        width: "80px",
+                        height: "80px",
+                        borderRadius: "0",
+                        backgroundColor: "#3b82f6",
+                        color: "#ffffff",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        fontSize: "32px",
+                        fontWeight: "600",
+                      }}
+                    >
+                      {memberProfileData.firstName?.[0]?.toUpperCase() || "U"}
+                    </div>
+                  )}
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: "24px", fontWeight: "700", color: "#1f2937", marginBottom: "8px" }}>
+                      {memberProfileData.firstName} {memberProfileData.lastName}
+                    </div>
+                    {memberProfileData.totalRating > 0 && (
+                      <div style={{ fontSize: "20px", fontWeight: "700", color: "#f59e0b", marginTop: "4px" }}>
+                        ⭐ {memberProfileData.totalRating}
+                      </div>
+                    )}
+                    {(memberProfileData.province || memberProfileData.city) && (
+                      <div style={{ fontSize: "14px", color: "#6b7280", marginTop: "8px" }}>
+                        {[memberProfileData.province, memberProfileData.city].filter(Boolean).join(", ")}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                {memberProfileData.totalReviews > 0 && (
+                  <div style={{ marginTop: "16px", padding: "12px", backgroundColor: "#f9fafb", borderRadius: "8px" }}>
+                    <div style={{ fontSize: "14px", fontWeight: "600", color: "#1f2937", marginBottom: "4px" }}>
+                      {t("dashboard.totalReviews")}: {memberProfileData.totalReviews}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div style={{ textAlign: "center", padding: "40px", color: "#6b7280" }}>Profile not found</div>
+            )}
+          </div>
+        </div>
+      )}
+
+
       {selectedServiceDetail ? (
         <div className="modal active" role="dialog" aria-modal="true" onClick={closeServiceDetailModal}>
           <div className="modal-content modal-content--service" onClick={(event) => event.stopPropagation()}>
@@ -1541,6 +2068,72 @@ export function CategoryPage({ config }: CategoryPageProps) {
           </div>
         </div>
       ) : null}
+
+      {/* Enlarged Member Avatar Modal */}
+      {enlargedMemberAvatar && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: "rgba(0, 0, 0, 0.8)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 10002,
+          }}
+          onClick={() => setEnlargedMemberAvatar(null)}
+        >
+          <div
+            style={{
+              position: "relative",
+              maxWidth: "90vw",
+              maxHeight: "90vh",
+              padding: "20px",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setEnlargedMemberAvatar(null)}
+              style={{
+                position: "absolute",
+                top: "10px",
+                right: "10px",
+                background: "rgba(255, 255, 255, 0.9)",
+                border: "none",
+                fontSize: "28px",
+                cursor: "pointer",
+                color: "#64748b",
+                width: "40px",
+                height: "40px",
+                borderRadius: "50%",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                zIndex: 10,
+                boxShadow: "0 2px 8px rgba(0, 0, 0, 0.2)",
+              }}
+              aria-label="Close"
+            >
+              ×
+            </button>
+            <img
+              src={enlargedMemberAvatar.startsWith("data:image/") ? enlargedMemberAvatar : enlargedMemberAvatar.startsWith("http") ? enlargedMemberAvatar : `/api${enlargedMemberAvatar}`}
+              alt="Enlarged Profile"
+              style={{
+                maxWidth: "100%",
+                maxHeight: "90vh",
+                objectFit: "contain",
+                borderRadius: "8px",
+                boxShadow: "0 4px 20px rgba(0, 0, 0, 0.3)",
+              }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

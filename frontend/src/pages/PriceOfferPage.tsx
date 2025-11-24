@@ -144,7 +144,7 @@ const getReklamDagitimTemplate = (lang: string): FieldDefinition[] => {
   };
   
   const goalOptions: Record<string, string[]> = {
-    "tr": ["Marka Bilinirliği", "Web Site Trafiği", "Satış / Teklif", "Uygulama İndirme", "Diğer"],
+    "tr": ["Marka Bilinirliği", "Web Site Trafiği", "Satış / Teklif", "Uygulama İndirme", "Other"],
     "en": ["Brand Awareness", "Website Traffic", "Sales / Offers", "App Downloads", "Other"],
     "fr": ["Notoriété de la Marque", "Trafic du Site Web", "Ventes / Offres", "Téléchargements d'Applications", "Autre"],
     "it": ["Notorietà del Marchio", "Traffico del Sito Web", "Vendite / Offerte", "Download di App", "Altro"],
@@ -200,7 +200,7 @@ const getReklamDagitimTemplate = (lang: string): FieldDefinition[] => {
   },
     { key: "budget", label: translations["budget"][lang] || "Total Budget (CAD)", type: "number" as const, min: 0 },
     { key: "duration", label: translations["duration"][lang] || "Campaign Duration / Date Range", type: "text" as const },
-    { key: "notes", label: translations["notes"][lang] || "Ek Notlar", type: "text" as const },
+    { key: "notes", label: translations["notes"][lang] || "Additional Notes", type: "text" as const },
   ];
 };
 
@@ -323,13 +323,13 @@ type SummaryPayload = {
 
 export function PriceOfferPage() {
   const { isAuthenticated, tokens, openAuthModal, logout } = useAuth();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { language: languageFromContext } = useLanguage();
-  const language = languageFromContext || "tr"; // Fallback to Turkish if undefined
+  const language = languageFromContext || "en"; // Fallback to English if undefined
   const t = useCommonTranslations();
   const serviceIcons = getServiceIcons(t);
   
   // Seçili metin çevirme özelliği
-  const [selectedText, setSelectedText] = useState<string>("");
   const [translationPopup, setTranslationPopup] = useState<{ text: string; x: number; y: number } | null>(null);
   const [translating, setTranslating] = useState(false);
   const [translatedText, setTranslatedText] = useState<string | null>(null);
@@ -344,6 +344,22 @@ export function PriceOfferPage() {
   const [manualFixText, setManualFixText] = useState<string>("");
   const [failedOriginalText, setFailedOriginalText] = useState<string>("");
   
+  // Load and cache translations from backend (permanent translations translated by bot)
+  // localStorage'dan önce yükle (sayfa yenilendiğinde hemen göster)
+  const [backendTranslations, setBackendTranslations] = useState<Record<string, Record<string, string>>>(() => {
+    try {
+      const cached = localStorage.getItem('backend_translations');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        console.log("📦 Translations loaded from localStorage:", Object.keys(parsed).length, "texts");
+        return parsed;
+      }
+    } catch (error) {
+      console.warn("Error loading translations from localStorage:", error);
+    }
+    return {};
+  });
+  
   // Debug: Ensure t function is available
   if (!t || typeof t !== "function") {
     console.error("Translation function (t) is not available");
@@ -353,14 +369,14 @@ export function PriceOfferPage() {
   useEffect(() => {
     // Background translation botunu başlat
     if (language === 'en') {
-      console.log("🤖 Arka plan çeviri botu başlatılıyor...");
+      console.log("🤖 Starting background translation bot...");
       
       // Translation applied event'ini dinle
       const handleTranslationApplied = (e: CustomEvent) => {
         const { original, translated } = e.detail;
         if (original && translated) {
           // Backend translations state'ini güncelle
-          setBackendTranslations((prev) => {
+          setBackendTranslations((prev: Record<string, Record<string, string>>) => {
             const updated = { ...prev };
             if (!updated[original]) {
               updated[original] = {};
@@ -382,12 +398,13 @@ export function PriceOfferPage() {
         window.removeEventListener('translation-applied', handleTranslationApplied as EventListener);
       };
     }
-  }, [language]);
+  }, [language, setBackendTranslations]);
   
-  // Çeviri yapma fonksiyonu
+  // Çeviri yapma fonksiyonu (translationPopup için)
   const handleTranslate = async () => {
-    if (!selectedText || translating) return;
+    if (!translationPopup?.text || translating) return;
     
+    const textToTranslate = translationPopup.text.trim();
     setTranslating(true);
     try {
       const response = await fetch("/api/v1/translations/auto-translate", {
@@ -399,8 +416,8 @@ export function PriceOfferPage() {
           language: "en",
           missingTranslations: [
             {
-              turkishText: selectedText,
-              key: selectedText,
+              turkishText: textToTranslate,
+              key: textToTranslate,
             },
           ],
         }),
@@ -409,12 +426,12 @@ export function PriceOfferPage() {
       if (response.ok) {
         const data = await response.json();
         if (data.translations && Object.keys(data.translations).length > 0) {
-          const translated = data.translations[selectedText] || Object.values(data.translations)[0];
+          const translated = data.translations[textToTranslate] || Object.values(data.translations)[0];
           setTranslatedText(translated as string);
         }
       }
     } catch (error) {
-      console.error("Çeviri hatası:", error);
+      console.error("Translation error:", error);
     } finally {
       setTranslating(false);
     }
@@ -424,12 +441,12 @@ export function PriceOfferPage() {
   // Metin seçildiğinde açılan popup'tan çeviri yapma fonksiyonu - BASİT VE ÇALIŞAN VERSİYON
   const handleTranslateFromPopup = async () => {
     if (!editableSelectedText || editableSelectedText.trim().length === 0) {
-      alert("Lütfen metin girin!");
+      alert("Please enter text!");
       return;
     }
     
     if (!textSelectionPopup || !textSelectionPopup.range) {
-      alert("Metin seçimi bulunamadı!");
+      alert("Text selection not found!");
       return;
     }
     
@@ -437,7 +454,7 @@ export function PriceOfferPage() {
     setTranslating(true);
     
     try {
-      console.log("🔄 Çeviri başlatılıyor:", textToTranslate);
+      console.log("🔄 Starting translation:", textToTranslate);
       
       // Direkt API'ye gönder - BASİT VE ÇALIŞAN
       const response = await fetch("/api/v1/translations/translate-and-save", {
@@ -456,14 +473,14 @@ export function PriceOfferPage() {
       }
       
       const data = await response.json();
-      console.log("📥 API yanıtı:", data);
+      console.log("📥 API response:", data);
       
       if (!data.success || !data.translatedText) {
-        throw new Error(data.message || "Çeviri alınamadı");
+        throw new Error(data.message || "Translation could not be retrieved");
       }
       
       const translatedText = data.translatedText;
-      console.log("✅ Çeviri alındı:", translatedText);
+      console.log("✅ Translation received:", translatedText);
       
       // Sayfadaki metni çeviri ile değiştir
       try {
@@ -495,7 +512,7 @@ export function PriceOfferPage() {
         localStorage.setItem('manualTranslations', JSON.stringify(translations));
         
         // Backend translations'a ekle
-        setBackendTranslations((prev) => {
+        setBackendTranslations((prev: Record<string, Record<string, string>>) => {
           const updated = { ...prev };
           if (!updated[textToTranslate]) {
             updated[textToTranslate] = {};
@@ -504,10 +521,10 @@ export function PriceOfferPage() {
           return updated;
         });
         
-        console.log("✅ Sayfadaki metin güncellendi:", translatedText);
+        console.log("✅ Page text updated:", translatedText);
         
       } catch (domError) {
-        console.error("❌ DOM güncelleme hatası:", domError);
+        console.error("❌ DOM update error:", domError);
         // DOM hatası olsa bile çeviri başarılı, devam et
       }
       
@@ -519,11 +536,11 @@ export function PriceOfferPage() {
       setSelectedTranslation("");
       
       // Başarı mesajı
-      alert(`✅ Çevrildi!\n\nOrijinal: "${textToTranslate}"\n\nÇeviri: "${translatedText}"`);
+      alert(`✅ Translated!\n\nOriginal: "${textToTranslate}"\n\nTranslation: "${translatedText}"`);
       
     } catch (error: any) {
-      console.error("❌ Çeviri hatası:", error);
-      alert(`❌ Çeviri hatası: ${error.message || "Bilinmeyen hata"}\n\nLütfen tekrar deneyin.`);
+      console.error("❌ Translation error:", error);
+      alert(`❌ Translation error: ${error.message || "Unknown error"}\n\nPlease try again.`);
     } finally {
       setTranslating(false);
     }
@@ -532,7 +549,7 @@ export function PriceOfferPage() {
   // Manuel düzeltme ile çeviri yapma fonksiyonu
   const handleManualFixTranslate = async () => {
     if (!manualFixText || manualFixText.trim().length === 0) {
-      alert("Lütfen düzeltilmiş metni girin!");
+      alert("Please enter the corrected text!");
       return;
     }
     
@@ -561,36 +578,36 @@ export function PriceOfferPage() {
           // İşlem sonuçlarını göster
           const resultMessage = [
             "═══════════════════════════════════════════",
-            "✅ ÇEVİRİ İŞLEMİ TAMAMLANDI (MANUEL DÜZELTME)",
+            "✅ TRANSLATION COMPLETED (MANUAL FIX)",
             "═══════════════════════════════════════════",
-            `📝 Orijinal Metin: "${failedOriginalText}"`,
-            `🔧 Düzeltilmiş Metin: "${manualFixText.trim()}"`,
-            `🌐 Çeviri: "${data.translatedText}"`,
-            `💾 Durum: Database'e kalıcı olarak kaydedildi`,
+            `📝 Original Text: "${failedOriginalText}"`,
+            `🔧 Fixed Text: "${manualFixText.trim()}"`,
+            `🌐 Translation: "${data.translatedText}"`,
+            `💾 Status: Saved permanently to database`,
             "═══════════════════════════════════════════"
           ].join("\n");
           
           console.log(resultMessage);
           
           // Kullanıcıya bildir
-          const alertMessage = `✅ Çevrildi ve kaydedildi!\n\nOrijinal: "${failedOriginalText}"\n\nDüzeltilmiş: "${manualFixText.trim()}"\n\nÇeviri: "${data.translatedText}"\n\n💾 Database'e kalıcı olarak kaydedildi.`;
+          const alertMessage = `✅ Translated and saved!\n\nOriginal: "${failedOriginalText}"\n\nFixed: "${manualFixText.trim()}"\n\nTranslation: "${data.translatedText}"\n\n💾 Saved permanently to database.`;
           alert(alertMessage);
           
           // State'leri temizle
           setManualFixText("");
           setFailedOriginalText("");
         } else {
-          alert(`❌ Çeviri başarısız: ${data.message || "Bilinmeyen hata"}\n\nManuel düzeltme popup'ı tekrar açılıyor...`);
+          alert(`❌ Translation failed: ${data.message || "Unknown error"}\n\nManual fix popup reopening...`);
           setShowManualFix(true);
         }
       } else {
         const errorData = await response.json().catch(() => ({ message: "Bilinmeyen hata" }));
-        alert(`❌ Çeviri başarısız: ${errorData.message || "Bilinmeyen hata"}\n\nManuel düzeltme popup'ı tekrar açılıyor...`);
+        alert(`❌ Translation failed: ${errorData.message || "Unknown error"}\n\nManual fix popup reopening...`);
         setShowManualFix(true);
       }
     } catch (error: any) {
-      console.error("❌ Manuel düzeltme çeviri hatası:", error);
-      alert(`❌ Çeviri hatası: ${error.message || "Bilinmeyen hata"}\n\nManuel düzeltme popup'ı tekrar açılıyor...`);
+      console.error("❌ Manual fix translation error:", error);
+      alert(`❌ Translation error: ${error.message || "Unknown error"}\n\nManual fix popup reopening...`);
       setShowManualFix(true);
     } finally {
       setTranslating(false);
@@ -641,14 +658,26 @@ export function PriceOfferPage() {
   
   // Helper function to translate category labels
   const translateCategoryLabel = (label: string, lang: string): string => {
-    // Fix typo: "ansfer" -> "Transfer"
-    const normalizedLabel = label === "ansfer" || label.toLowerCase() === "ansfer" ? "Transfer" : label;
+    // Fix typos: "ansfer" -> "Transfer", "zmetleri" -> "Service", "Hizmetleri" -> "Service"
+    let normalizedLabel: string = label;
+    if (label === "ansfer" || label.toLowerCase() === "ansfer") {
+      normalizedLabel = "Transfer";
+    } else if (label === "zmetleri" || label.toLowerCase() === "zmetleri" || label === "Hizmetleri" || label.toLowerCase() === "hizmetleri") {
+      normalizedLabel = lang === "tr" ? "Hizmet" : "Service";
+    } else {
+      normalizedLabel = label;
+    }
     
     const translations: Record<string, Record<string, string>> = {
-      "Temizlik": {
+      "Cleaning": {
         "en": "Cleaning", "fr": "Nettoyage", "it": "Pulizia", "es": "Limpieza",
         "ar": "التنظيف", "fa": "نظافت", "zh": "清洁", "ja": "クリーニング",
         "hi": "सफाई", "he": "ניקיון",
+      },
+      "Temizlik": {
+        "en": "Cleaning", "fr": "Nettoyage", "it": "Pulizia", "es": "Limpieza",
+        "ar": "التنظيف", "fa": "نظافت", "zh": "清洁", "ja": "クリーニング",
+        "hi": "सफाई", "he": "ניקיון", "tr": "Temizlik",
       },
       "Tadilat": {
         "en": "Renovation", "fr": "Rénovation", "it": "Ristrutturazione", "es": "Renovación",
@@ -686,235 +715,235 @@ export function PriceOfferPage() {
         "hi": "नौकरी सूची", "he": "רשימות עבודה",
       },
       "Reklam Dağıtım": {
-        "en": "Advertising Distribution", "fr": "Distribution Publicitaire", "it": "Distribuzione Pubblicitaria", "es": "Distribución Publicitaria",
-        "ar": "توزيع الإعلانات", "fa": "توزیع تبلیغات", "zh": "广告分发", "ja": "広告配布",
-        "hi": "विज्ञापन वितरण", "he": "הפצת פרסום",
+        "en": "Brochure", "fr": "Brochure", "it": "Brochure", "es": "Folleto",
+        "ar": "كتيب", "fa": "بروشور", "zh": "宣传册", "ja": "パンフレット",
+        "hi": "ब्रोशर", "he": "עלון",
       },
-      "İçten": {
+      "From Inside": {
         "en": "From Inside", "fr": "De l'Intérieur", "it": "Dall'Interno", "es": "Desde el Interior",
         "ar": "من الداخل", "fa": "از داخل", "zh": "从内部", "ja": "内側から", "hi": "अंदर से", "he": "מבפנים",
       },
-      "Merdiven": {
+      "Ladder": {
         "en": "Ladder", "fr": "Échelle", "it": "Scala", "es": "Escalera",
         "ar": "سلم", "fa": "نردبان", "zh": "梯子", "ja": "はしご", "hi": "सीढ़ी", "he": "סולם",
       },
-      "İskele": {
+      "Scaffold": {
         "en": "Scaffold", "fr": "Échafaudage", "it": "Ponteggio", "es": "Andamio",
         "ar": "سقالة", "fa": "داربست", "zh": "脚手架", "ja": "足場", "hi": "मचान", "he": "פיגום",
       },
-      "Vinç / Sepet": {
+      "Crane / Basket": {
         "en": "Crane / Basket", "fr": "Grue / Panier", "it": "Gru / Cestello", "es": "Grúa / Cesta",
         "ar": "رافعة / سلة", "fa": "جرثقیل / سبد", "zh": "起重机/吊篮", "ja": "クレーン/バスケット", "hi": "क्रेन/टोकरी", "he": "מנוף / סל",
       },
-      "Balkon": {
+      "Balcony": {
         "en": "Balcony", "fr": "Balcon", "it": "Balcone", "es": "Balcón",
         "ar": "شرفة", "fa": "بالکن", "zh": "阳台", "ja": "バルコニー", "hi": "बालकनी", "he": "מרפסת",
       },
-      "Ben paketledim": {
+      "I Packed": {
         "en": "I Packed", "fr": "J'ai Emballé", "it": "Ho Imballato", "es": "Yo Empaqueté",
         "ar": "قمت بالتعبئة", "fa": "خودم بسته‌بندی کردم", "zh": "我已打包", "ja": "自分で梱包", "hi": "मैंने पैक किया", "he": "ארזתי",
       },
-      "Uzman paketlesin": {
+      "Expert Packs": {
         "en": "Expert Should Pack", "fr": "L'Expert Doit Emballer", "it": "L'Esperto Deve Imballare", "es": "El Experto Debe Empaquetar",
         "ar": "يجب على الخبير التعبئة", "fa": "متخصص بسته‌بندی کند", "zh": "专家应打包", "ja": "専門家が梱包", "hi": "विशेषज्ञ पैक करे", "he": "מומחה צריך לארוז",
       },
-      "Buzdolabı": {
+      "Refrigerator": {
         "en": "Refrigerator", "fr": "Réfrigérateur", "it": "Frigorifero", "es": "Refrigerador",
         "ar": "ثلاجة", "fa": "یخچال", "zh": "冰箱", "ja": "冷蔵庫", "hi": "रेफ्रिजरेटर", "he": "מקרר",
       },
-      "Çamaşır Makinesi": {
+      "Washing Machine": {
         "en": "Washing Machine", "fr": "Machine à Laver", "it": "Lavatrice", "es": "Lavadora",
         "ar": "غسالة", "fa": "ماشین لباسشویی", "zh": "洗衣机", "ja": "洗濯機", "hi": "वॉशिंग मशीन", "he": "מכונת כביסה",
       },
-      "Gardırop": {
+      "Wardrobe": {
         "en": "Wardrobe", "fr": "Garde-robe", "it": "Guardaroba", "es": "Armario",
         "ar": "خزانة", "fa": "کمد", "zh": "衣柜", "ja": "ワードローブ", "hi": "अलमारी", "he": "ארון",
       },
-      "Piyano": {
+      "Piano": {
         "en": "Piano", "fr": "Piano", "it": "Pianoforte", "es": "Piano",
         "ar": "بيانو", "fa": "پیانو", "zh": "钢琴", "ja": "ピアノ", "hi": "पियानो", "he": "פסנתר",
       },
-      "Kaslı Dolap": {
+      "Safe": {
         "en": "Safe", "fr": "Coffre-fort", "it": "Cassaforte", "es": "Caja Fuerte",
         "ar": "خزنة", "fa": "گاوصندوق", "zh": "保险柜", "ja": "金庫", "hi": "सेफ", "he": "כספת",
       },
-      "Antika": {
+      "Antique": {
         "en": "Antique", "fr": "Antiquité", "it": "Antiquariato", "es": "Antigüedad",
         "ar": "تحفة", "fa": "عتیقه", "zh": "古董", "ja": "アンティーク", "hi": "विला", "he": "עתיק",
       },
-      "Mobilya Montaj": {
+      "Furniture Assembly": {
         "en": "Furniture Assembly", "fr": "Assemblage de Mobilier", "it": "Montaggio Mobili", "es": "Ensamblaje de Muebles",
         "ar": "تركيب الأثاث", "fa": "مونتاژ مبلمان", "zh": "家具组装", "ja": "家具組み立て", "hi": "फर्नीचर असेंबली", "he": "הרכבת ריהוט",
       },
-      "Depolama": {
+      "Storage": {
         "en": "Storage", "fr": "Stockage", "it": "Deposito", "es": "Almacenamiento",
         "ar": "التخزين", "fa": "نگهداری", "zh": "存储", "ja": "保管", "hi": "भंडारण", "he": "אחסון",
       },
-      "Sigorta": {
+      "Fuse": {
         "en": "Insurance", "fr": "Assurance", "it": "Assicurazione", "es": "Seguro",
         "ar": "تأمين", "fa": "بیمه", "zh": "保险", "ja": "保険", "hi": "बीमा", "he": "ביטוח",
       },
-      "Her iki yerde asansör var": {
+      "Elevator at Both": {
         "en": "Elevator at Both Locations", "fr": "Ascenseur aux Deux Endroits", "it": "Ascensore in Entrambe le Posizioni", "es": "Ascensor en Ambos Lugares",
         "ar": "المصعد في كلا المكانين", "fa": "آسانسور در هر دو محل", "zh": "两地都有电梯", "ja": "両方にエレベーター", "hi": "दोनों स्थानों पर लिफ्ट", "he": "מעלית בשני המיקומים",
       },
-      "Sadece çıkışta var": {
+      "Elevator at Origin Only": {
         "en": "Only at Origin", "fr": "Seulement au Départ", "it": "Solo alla Partenza", "es": "Solo en Origen",
         "ar": "فقط في المغادرة", "fa": "فقط در مبدا", "zh": "仅在出发地", "ja": "出発地のみ", "hi": "केवल प्रस्थान पर", "he": "רק במוצא",
       },
-      "Sadece varışta var": {
+      "Elevator at Destination Only": {
         "en": "Only at Destination", "fr": "Seulement à la Destination", "it": "Solo alla Destinazione", "es": "Solo en Destino",
         "ar": "فقط في الوصول", "fa": "فقط در مقصد", "zh": "仅在目的地", "ja": "到着地のみ", "hi": "केवल गंतव्य पर", "he": "רק ביעד",
       },
-      "Asansör yok": {
+      "No Elevator": {
         "en": "No Elevator", "fr": "Pas d'Ascenseur", "it": "Nessun Ascensore", "es": "Sin Ascensor",
         "ar": "لا يوجد مصعد", "fa": "آسانسور نیست", "zh": "无电梯", "ja": "エレベーターなし", "hi": "कोई लिफ्ट नहीं", "he": "אין מעלית",
       },
-      "Küçük": {
+      "Small": {
         "en": "Small", "fr": "Petit", "it": "Piccolo", "es": "Pequeño",
         "ar": "صغير", "fa": "کوچک", "zh": "小", "ja": "小", "hi": "छोटा", "he": "קטן",
       },
-      "Büyük": {
+      "Large": {
         "en": "Large", "fr": "Grand", "it": "Grande", "es": "Grande",
         "ar": "كبير", "fa": "بزرگ", "zh": "大", "ja": "大", "hi": "बड़ा", "he": "גדול",
       },
-      "Karışık": {
+      "Mixed": {
         "en": "Mixed", "fr": "Mixte", "it": "Misto", "es": "Mixto",
         "ar": "مختلط", "fa": "مختلط", "zh": "混合", "ja": "混合", "hi": "मिश्रित", "he": "מעורב",
       },
-      "1 Ay": {
+      "1 Month": {
         "en": "1 Month", "fr": "1 Mois", "it": "1 Mese", "es": "1 Mes",
         "ar": "شهر واحد", "fa": "1 ماه", "zh": "1个月", "ja": "1ヶ月", "hi": "1 महीना", "he": "חודש אחד",
       },
-      "3 Ay": {
+      "3 Months": {
         "en": "3 Months", "fr": "3 Mois", "it": "3 Mesi", "es": "3 Meses",
         "ar": "3 أشهر", "fa": "3 ماه", "zh": "3个月", "ja": "3ヶ月", "hi": "3 महीने", "he": "3 חודשים",
       },
-      "6 Ay": {
+      "6 Months": {
         "en": "6 Months", "fr": "6 Mois", "it": "6 Mesi", "es": "6 Meses",
         "ar": "6 أشهر", "fa": "6 ماه", "zh": "6个月", "ja": "6ヶ月", "hi": "6 महीने", "he": "6 חודשים",
       },
-      "12 Ay": {
+      "12 Months": {
         "en": "12 Months", "fr": "12 Mois", "it": "12 Mesi", "es": "12 Meses",
         "ar": "12 شهر", "fa": "12 ماه", "zh": "12个月", "ja": "12ヶ月", "hi": "12 महीने", "he": "12 חודשים",
       },
-      "Belirsiz": {
+      "Unspecified": {
         "en": "Indefinite", "fr": "Indéfini", "it": "Indefinito", "es": "Indefinido",
         "ar": "غير محدد", "fa": "نامشخص", "zh": "不确定", "ja": "未定", "hi": "अनिश्चित", "he": "לא מוגדר",
       },
-      "Seyrek": {
+      "Rare": {
         "en": "Rarely", "fr": "Rarement", "it": "Raramente", "es": "Raramente",
         "ar": "نادراً", "fa": "به ندرت", "zh": "很少", "ja": "まれに", "hi": "शायद ही कभी", "he": "לעיתים רחוקות",
       },
-      "Ayda 1": {
+      "Monthly": {
         "en": "Once a Month", "fr": "Une Fois par Mois", "it": "Una Volta al Mese", "es": "Una Vez al Mes",
         "ar": "مرة في الشهر", "fa": "ماهانه یک بار", "zh": "每月一次", "ja": "月1回", "hi": "महीने में एक बार", "he": "פעם בחודש",
       },
-      "Haftada 1": {
+      "Weekly": {
         "en": "Once a Week", "fr": "Une Fois par Semaine", "it": "Una Volta a Settimana", "es": "Una Vez a la Semana",
         "ar": "مرة في الأسبوع", "fa": "هفتگی یک بار", "zh": "每周一次", "ja": "週1回", "hi": "सप्ताह में एक बार", "he": "פעם בשבוע",
       },
-      "İsteğe Bağlı": {
+      "Optional": {
         "en": "On Demand", "fr": "Sur Demande", "it": "Su Richiesta", "es": "Bajo Demanda",
         "ar": "حسب الطلب", "fa": "بر اساس تقاضا", "zh": "按需", "ja": "オンデマンド", "hi": "मांग पर", "he": "לפי דרישה",
       },
-      "Mobilya": {
+      "Furniture": {
         "en": "Furniture", "fr": "Mobilier", "it": "Mobili", "es": "Muebles",
         "ar": "أثاث", "fa": "مبلمان", "zh": "家具", "ja": "家具", "hi": "फर्नीचर", "he": "ריהוט",
       },
-      "Beyaz Eşya": {
+      "Appliances": {
         "en": "White Goods", "fr": "Électroménager", "it": "Elettrodomestici", "es": "Electrodomésticos",
         "ar": "الأجهزة البيضاء", "fa": "لوازم خانگی", "zh": "白色家电", "ja": "白物家電", "hi": "व्हाइट गुड्स", "he": "מוצרי חשמל",
       },
-      "İnşaat Atığı": {
+      "Construction Waste": {
         "en": "Construction Waste", "fr": "Déchets de Construction", "it": "Rifiuti Edili", "es": "Residuos de Construcción",
         "ar": "نفايات البناء", "fa": "ضایعات ساختمانی", "zh": "建筑垃圾", "ja": "建設廃棄物", "hi": "निर्माण अपशिष्ट", "he": "פסולת בנייה",
       },
-      "Bahçe Atığı": {
+      "Garden Waste": {
         "en": "Garden Waste", "fr": "Déchets de Jardin", "it": "Rifiuti da Giardino", "es": "Residuos de Jardín",
         "ar": "نفايات الحديقة", "fa": "ضایعات باغ", "zh": "花园垃圾", "ja": "庭の廃棄物", "hi": "बगीचे का कचरा", "he": "פסולת גינה",
       },
-      "1 Gün": {
+      "1 Day": {
         "en": "1 Day", "fr": "1 Jour", "it": "1 Giorno", "es": "1 Día",
         "ar": "يوم واحد", "fa": "1 روز", "zh": "1天", "ja": "1日", "hi": "1 दिन", "he": "יום אחד",
       },
-      "3 Gün": {
+      "3 Days": {
         "en": "3 Days", "fr": "3 Jours", "it": "3 Giorni", "es": "3 Días",
         "ar": "3 أيام", "fa": "3 روز", "zh": "3天", "ja": "3日", "hi": "3 दिन", "he": "3 ימים",
       },
-      "1 Hafta": {
+      "1 Week": {
         "en": "1 Week", "fr": "1 Semaine", "it": "1 Settimana", "es": "1 Semana",
         "ar": "أسبوع واحد", "fa": "1 هفته", "zh": "1周", "ja": "1週間", "hi": "1 सप्ताह", "he": "שבוע אחד",
       },
-      "Daha uzun": {
+      "Longer": {
         "en": "Longer", "fr": "Plus Long", "it": "Più Lungo", "es": "Más Largo",
         "ar": "أطول", "fa": "طولانی‌تر", "zh": "更长", "ja": "それ以上", "hi": "अधिक लंबा", "he": "ארוך יותר",
       },
-      "Adrese Teslim": {
+      "Home Delivery": {
         "en": "Home Delivery", "fr": "Livraison à Domicile", "it": "Consegna a Domicilio", "es": "Entrega a Domicilio",
         "ar": "تسليم منزلي", "fa": "تحویل درب منزل", "zh": "送货上门", "ja": "宅配", "hi": "घर पर डिलीवरी", "he": "משלוח ביתי",
       },
-      "Şubeden Teslim": {
+      "Pickup from Branch": {
         "en": "Branch Pickup", "fr": "Retrait en Agence", "it": "Ritiro in Filiale", "es": "Recogida en Sucursal",
         "ar": "استلام من الفرع", "fa": "تحویل از شعبه", "zh": "门店取货", "ja": "店舗受取", "hi": "शाखा से पिकअप", "he": "איסוף מסניף",
       },
-      "Halı": {
+      "Carpet": {
         "en": "Carpet", "fr": "Tapis", "it": "Tappeto", "es": "Alfombra",
         "ar": "سجادة", "fa": "فرش", "zh": "地毯", "ja": "カーペット", "hi": "कार्पेट", "he": "שטיח",
       },
-      "Koltuk": {
+      "Sofa": {
         "en": "Sofa", "fr": "Canapé", "it": "Divano", "es": "Sofá",
         "ar": "أريكة", "fa": "مبل", "zh": "沙发", "ja": "ソファ", "hi": "सोफा", "he": "ספה",
       },
-      "Araç": {
+      "Vehicle": {
         "en": "Vehicle", "fr": "Véhicule", "it": "Veicolo", "es": "Vehículo",
         "ar": "مركبة", "fa": "وسیله نقلیه", "zh": "车辆", "ja": "車両", "hi": "वाहन", "he": "רכב",
       },
-      "Takım Elbise": {
+      "Suit": {
         "en": "Suit", "fr": "Costume", "it": "Completo", "es": "Traje",
         "ar": "بدلة", "fa": "کت و شلوار", "zh": "西装", "ja": "スーツ", "hi": "सूट", "he": "חליפה",
       },
-      "Gelinlik": {
+      "Wedding Dress": {
         "en": "Wedding Dress", "fr": "Robe de Mariée", "it": "Abito da Sposa", "es": "Vestido de Novia",
         "ar": "فستان زفاف", "fa": "لباس عروس", "zh": "婚纱", "ja": "ウェディングドレス", "hi": "शादी की पोशाक", "he": "שמלת כלה",
       },
-      "Perde": {
+      "Curtain": {
         "en": "Curtain", "fr": "Rideau", "it": "Tenda", "es": "Cortina",
         "ar": "ستارة", "fa": "پرده", "zh": "窗帘", "ja": "カーテン", "hi": "पर्दा", "he": "וילון",
       },
-      "Mont": {
+      "Coat": {
         "en": "Coat", "fr": "Manteau", "it": "Cappotto", "es": "Abrigo",
         "ar": "معطف", "fa": "کت", "zh": "外套", "ja": "コート", "hi": "कोट", "he": "מעיל",
       },
-      "Şubeye Teslim": {
+      "Delivery to Branch": {
         "en": "Deliver to Branch", "fr": "Livrer à l'Agence", "it": "Consegnare alla Filiale", "es": "Entregar a Sucursal",
         "ar": "تسليم للفرع", "fa": "تحویل به شعبه", "zh": "送至门店", "ja": "店舗へ配送", "hi": "शाखा को डिलीवर", "he": "מסירה לסניף",
       },
-      "Adresten Alış": {
+      "Pickup from Address": {
         "en": "Pickup from Address", "fr": "Ramassage à l'Adresse", "it": "Ritiro dall'Indirizzo", "es": "Recogida en Dirección",
         "ar": "استلام من العنوان", "fa": "تحویل از آدرس", "zh": "从地址取件", "ja": "住所から回収", "hi": "पते से पिकअप", "he": "איסוף מכתובת",
       },
-      "Havaalanı": {
+      "Airport": {
         "en": "Airport", "fr": "Aéroport", "it": "Aeroporto", "es": "Aeropuerto",
         "ar": "مطار", "fa": "فرودگاه", "zh": "机场", "ja": "空港", "hi": "हवाई अड्डा", "he": "שדה תעופה",
       },
-      "Şehir İçi": {
+      "Within City": {
         "en": "City Center", "fr": "Centre-Ville", "it": "Centro Città", "es": "Centro de la Ciudad",
         "ar": "وسط المدينة", "fa": "مرکز شهر", "zh": "市中心", "ja": "都心", "hi": "शहर का केंद्र", "he": "מרכז העיר",
       },
-      "Uzun Mesafe": {
+      "Long Distance": {
         "en": "Long Distance", "fr": "Longue Distance", "it": "Lunga Distanza", "es": "Larga Distancia",
         "ar": "مسافة طويلة", "fa": "مسافت طولانی", "zh": "长途", "ja": "長距離", "hi": "लंबी दूरी", "he": "מרחק ארוך",
       },
-      "Etkinlik": {
+      "Event": {
         "en": "Event", "fr": "Événement", "it": "Evento", "es": "Evento",
         "ar": "فعالية", "fa": "رویداد", "zh": "活动", "ja": "イベント", "hi": "कार्यक्रम", "he": "אירוע",
       },
-      "Ahşap": {
+      "Wood": {
         "en": "Wood", "fr": "Bois", "it": "Legno", "es": "Madera",
         "ar": "خشب", "fa": "چوب", "zh": "木材", "ja": "木材", "hi": "लकड़ी", "he": "עץ",
       },
-      "Çelik": {
+      "Steel": {
         "en": "Steel", "fr": "Acier", "it": "Acciaio", "es": "Acero",
         "ar": "صلب", "fa": "فولاد", "zh": "钢材", "ja": "鋼", "hi": "स्टील", "he": "פלדה",
       },
@@ -922,23 +951,23 @@ export function PriceOfferPage() {
         "en": "PVC", "fr": "PVC", "it": "PVC", "es": "PVC",
         "ar": "PVC", "fa": "PVC", "zh": "PVC", "ja": "PVC", "hi": "PVC", "he": "PVC",
       },
-      "Cam": {
+      "Glass": {
         "en": "Glass", "fr": "Verre", "it": "Vetro", "es": "Vidrio",
         "ar": "زجاج", "fa": "شیشه", "zh": "玻璃", "ja": "ガラス", "hi": "कांच", "he": "זכוכית",
       },
-      "Montaj": {
+      "Installation": {
         "en": "Installation", "fr": "Installation", "it": "Installazione", "es": "Instalación",
         "ar": "تركيب", "fa": "نصب", "zh": "安装", "ja": "設置", "hi": "इंस्टॉलेशन", "he": "התקנה",
       },
-      "Tamir": {
+      "Repair": {
         "en": "Repair", "fr": "Réparation", "it": "Riparazione", "es": "Reparación",
         "ar": "إصلاح", "fa": "تعمیر", "zh": "维修", "ja": "修理", "hi": "मरम्मत", "he": "תיקון",
       },
-      "Kilit": {
+      "Lock": {
         "en": "Lock", "fr": "Serrure", "it": "Serratura", "es": "Cerradura",
         "ar": "قفل", "fa": "قفل", "zh": "锁", "ja": "錠", "hi": "ताला", "he": "מנעול",
       },
-      "Ayarlama": {
+      "Adjustment": {
         "en": "Adjustment", "fr": "Réglage", "it": "Regolazione", "es": "Ajuste",
         "ar": "ضبط", "fa": "تنظیم", "zh": "调整", "ja": "調整", "hi": "समायोजन", "he": "כיוון",
       },
@@ -950,11 +979,11 @@ export function PriceOfferPage() {
         "en": "48 Hours", "fr": "48 Heures", "it": "48 Ore", "es": "48 Horas",
         "ar": "48 ساعة", "fa": "48 ساعت", "zh": "48小时", "ja": "48時間", "hi": "48 घंटे", "he": "48 שעות",
       },
-      "Parlak": {
+      "Glossy": {
         "en": "Shiny", "fr": "Brillant", "it": "Lucido", "es": "Brillante",
         "ar": "لامع", "fa": "براق", "zh": "光亮", "ja": "光沢", "hi": "चमकदार", "he": "מבריק",
       },
-      "Taşınabilir Asansör": {
+      "Portable Elevator": {
         "en": "Portable Elevator", "fr": "Ascenseur Portable", "it": "Ascensore Portatile", "es": "Ascensor Portátil",
         "ar": "مصعد محمول", "fa": "آسانسور قابل حمل", "zh": "便携式电梯", "ja": "ポータブルエレベーター", "hi": "पोर्टेबल लिफ्ट", "he": "מעלית ניידת",
       },
@@ -1120,7 +1149,7 @@ export function PriceOfferPage() {
               translatedNameMatch = translatedName.toLowerCase().includes(search);
             }
           } catch (e) {
-            console.warn("translateServiceName hatası:", e);
+            console.warn("translateServiceName error:", e);
           }
           
           // Orijinal kategoride ara
@@ -1139,7 +1168,7 @@ export function PriceOfferPage() {
               }
             }
           } catch (e) {
-            console.warn("translateCategoryLabel hatası:", e);
+            console.warn("translateCategoryLabel error:", e);
           }
           
           return originalNameMatch || translatedNameMatch || originalCategoryMatch || translatedCategoryMatch;
@@ -1149,7 +1178,7 @@ export function PriceOfferPage() {
         }
       });
     } catch (e) {
-      console.error("filteredServices useMemo hatası:", e);
+      console.error("filteredServices useMemo error:", e);
       // Hata durumunda boş array döndür (sayfa kırılmasın)
       return [];
     }
@@ -1169,7 +1198,7 @@ export function PriceOfferPage() {
       const found = servicesForCategory.find((service) => service && service.slug === selectedServiceSlug);
       return found || undefined;
     } catch (error) {
-      console.error("❌ selectedServiceDefinition hatası:", error);
+      console.error("❌ selectedServiceDefinition error:", error);
       return undefined;
     }
   }, [selectedServiceSlug, servicesForCategory]);
@@ -1400,7 +1429,7 @@ export function PriceOfferPage() {
         "en": "Design", "fr": "Design", "it": "Design", "es": "Diseño",
         "ar": "تصميم", "fa": "طراحی", "zh": "设计", "ja": "デザイン", "hi": "डिज़ाइन", "he": "עיצוב",
       },
-      "Mekan Türü": {
+      "Property Type": {
         "en": "Place Type", "fr": "Type de Lieu", "it": "Tipo di Luogo", "es": "Tipo de Lugar",
         "ar": "نوع المكان", "fa": "نوع مکان", "zh": "地点类型", "ja": "場所の種類", "hi": "स्थान का प्रकार", "he": "סוג מקום",
       },
@@ -1408,135 +1437,131 @@ export function PriceOfferPage() {
         "en": "Lighting Plan Available", "fr": "Plan d'Éclairage Disponible", "it": "Piano di Illuminazione Disponibile", "es": "Plan de Iluminación Disponible",
         "ar": "خطة الإضاءة متاحة", "fa": "طرح روشنایی موجود است", "zh": "照明计划可用", "ja": "照明計画あり", "hi": "प्रकाश योजना उपलब्ध", "he": "תוכנית תאורה זמינה",
       },
-      "Alan (m²)": {
+      "Area (m²)": {
         "en": "Area (m²)", "fr": "Superficie (m²)", "it": "Area (m²)", "es": "Área (m²)",
         "ar": "المساحة (م²)", "fa": "مساحت (م²)", "zh": "面积 (m²)", "ja": "面積 (m²)", "hi": "क्षेत्र (m²)", "he": "שטח (m²)",
       },
-      "Oda Sayısı": {
+      "Number of Rooms": {
         "en": "Number of Rooms", "fr": "Nombre de Pièces", "it": "Numero di Stanze", "es": "Número de Habitaciones",
         "ar": "عدد الغرف", "fa": "تعداد اتاق", "zh": "房间数", "ja": "部屋数", "hi": "कमरों की संख्या", "he": "מספר חדרים",
       },
-      "Banyo / WC Sayısı": {
+      "Number of Bathrooms / WC": {
         "en": "Number of Bathrooms / WCs", "fr": "Nombre de Salles de Bain / WC", "it": "Numero di Bagni / WC", "es": "Número de Baños / WC",
         "ar": "عدد الحمامات / المراحيض", "fa": "تعداد حمام / سرویس بهداشتی", "zh": "浴室/卫生间数量", "ja": "バスルーム/トイレの数", "hi": "बाथरूम/शौचालय की संख्या", "he": "מספר חדרי רחצה / שירותים",
       },
-      "Mülk Türü": {
-        "en": "Property Type", "fr": "Type de Propriété", "it": "Tipo di Proprietà", "es": "Tipo de Propiedad",
-        "ar": "نوع العقار", "fa": "نوع ملک", "zh": "物业类型", "ja": "物件タイプ", "hi": "संपत्ति का प्रकार", "he": "סוג נכס",
-      },
-      "Korunacak Alan (m²)": {
+      "Protected Area (m²)": {
         "en": "Area to Protect (m²)", "fr": "Superficie à Protéger (m²)", "it": "Area da Proteggere (m²)", "es": "Área a Proteger (m²)",
         "ar": "المساحة المراد حمايتها (م²)", "fa": "مساحت قابل محافظت (م²)", "zh": "需要保护的面积 (m²)", "ja": "保護する面積 (m²)", "hi": "सुरक्षा क्षेत्र (m²)", "he": "שטח להגנה (m²)",
       },
-      "Kat / Oda Sayısı": {
+      "Number of Floors / Rooms": {
         "en": "Floor / Room Count", "fr": "Nombre d'Étages / Pièces", "it": "Numero di Piani / Stanze", "es": "Número de Pisos / Habitaciones",
         "ar": "عدد الطوابق / الغرف", "fa": "تعداد طبقه / اتاق", "zh": "楼层/房间数", "ja": "階数/部屋数", "hi": "मंजिल/कमरों की संख्या", "he": "מספר קומות / חדרים",
       },
-      "Sorun Türü": {
+      "Problem Type": {
         "en": "Problem Type", "fr": "Type de Problème", "it": "Tipo di Problema", "es": "Tipo de Problema",
         "ar": "نوع المشكلة", "fa": "نوع مشکل", "zh": "问题类型", "ja": "問題の種類", "hi": "समस्या का प्रकार", "he": "סוג בעיה",
       },
-      "Yoğunluk": {
+      "Intensity": {
         "en": "Intensity", "fr": "Intensité", "it": "Intensità", "es": "Intensidad",
         "ar": "الكثافة", "fa": "شدت", "zh": "强度", "ja": "強度", "hi": "तीव्रता", "he": "עוצמה",
       },
-      "Evcil Hayvan Var": {
+      "Has Pets": {
         "en": "Pet Present", "fr": "Animal de Compagnie Présent", "it": "Animale Domestico Presente", "es": "Mascota Presente",
         "ar": "حيوان أليف موجود", "fa": "حیوان خانگی موجود", "zh": "有宠物", "ja": "ペット有り", "hi": "पालतू जानवर मौजूद", "he": "חיית מחמד נוכחת",
       },
-      "Tercih Edilen Tarih": {
+      "Preferred Date": {
         "en": "Preferred Date", "fr": "Date Préférée", "it": "Data Preferita", "es": "Fecha Preferida",
         "ar": "التاريخ المفضل", "fa": "تاریخ ترجیحی", "zh": "首选日期", "ja": "希望日", "hi": "पसंदीदा तिथि", "he": "תאריך מועדף",
       },
-      "Özel Notlar": {
+      "Additional Notes": {
         "en": "Special Notes", "fr": "Notes Spéciales", "it": "Note Speciali", "es": "Notas Especiales",
         "ar": "ملاحظات خاصة", "fa": "یادداشت‌های ویژه", "zh": "特殊说明", "ja": "特別な注意事項", "hi": "विशेष नोट्स", "he": "הערות מיוחדות",
       },
-      "Temizlik Detayı": {
+      "Cleaning Details": {
         "en": "Cleaning Detail", "fr": "Détail de Nettoyage", "it": "Dettaglio Pulizia", "es": "Detalle de Limpieza",
         "ar": "تفاصيل التنظيف", "fa": "جزئیات نظافت", "zh": "清洁详情", "ja": "清掃詳細", "hi": "सफाई विवरण", "he": "פרטי ניקיון",
       },
-      "Tekrar Sıklığı": {
+      "Frequency": {
         "en": "Frequency", "fr": "Fréquence", "it": "Frequenza", "es": "Frecuencia",
         "ar": "التكرار", "fa": "فراوانی", "zh": "频率", "ja": "頻度", "hi": "आवृत्ति", "he": "תדירות",
       },
-      "Koltuk / Kanepe Sayısı": {
+      "Number of Sofas / Couches": {
         "en": "Number of Armchairs / Sofas", "fr": "Nombre de Fauteuils / Canapés", "it": "Numero di Poltrone / Divani", "es": "Número de Sillones / Sofás",
         "ar": "عدد الكراسي / الأرائك", "fa": "تعداد صندلی / مبل", "zh": "扶手椅/沙发数量", "ja": "アームチェア/ソファの数", "hi": "कुर्सियाँ/सोफे की संख्या", "he": "מספר כורסאות/ספות",
       },
-      "Kumaş Türü": {
+      "Fabric Type": {
         "en": "Fabric Type", "fr": "Type de Tissu", "it": "Tipo di Tessuto", "es": "Tipo de Tela",
         "ar": "نوع القماش", "fa": "نوع پارچه", "zh": "面料类型", "ja": "生地の種類", "hi": "कपड़े का प्रकार", "he": "סוג בד",
       },
-      "Leke Durumu": {
+      "Stain Level": {
         "en": "Stain Status", "fr": "État des Taches", "it": "Stato delle Macchie", "es": "Estado de las Manchas",
         "ar": "حالة البقع", "fa": "وضعیت لکه", "zh": "污渍状况", "ja": "汚れの状態", "hi": "दाग की स्थिति", "he": "מצב כתמים",
       },
-      "Berjer / Sandalye Dahil": {
+      "Armchair / Chair Included": {
         "en": "Includes Armchair / Chair", "fr": "Inclut Fauteuil / Chaise", "it": "Include Poltrona / Sedia", "es": "Incluye Sillón / Silla",
         "ar": "يشمل كرسي بذراعين / كرسي", "fa": "شامل صندلی راحتی / صندلی", "zh": "包括扶手椅/椅子", "ja": "アームチェア/椅子を含む", "hi": "कुर्सी/चेयर शामिल", "he": "כולל כורסה/כיסא",
       },
-      "Evde Hizmet İstiyorum": {
+      "I Want Service at Home": {
         "en": "I want home service", "fr": "Je veux un service à domicile", "it": "Voglio servizio a domicilio", "es": "Quiero servicio a domicilio",
         "ar": "أريد خدمة منزلية", "fa": "خدمات در منزل می‌خواهم", "zh": "我需要上门服务", "ja": "在宅サービス希望", "hi": "मुझे घर पर सेवा चाहिए", "he": "אני רוצה שירות ביתי",
       },
-      "Halı Sayısı": {
+      "Number of Carpets": {
         "en": "Number of Carpets", "fr": "Nombre de Tapis", "it": "Numero di Tappeti", "es": "Número de Alfombras",
         "ar": "عدد السجاد", "fa": "تعداد فرش", "zh": "地毯数量", "ja": "カーペットの数", "hi": "कार्पेट की संख्या", "he": "מספר שטיחים",
       },
-      "Halı Türü": {
+      "Carpet Type": {
         "en": "Carpet Type", "fr": "Type de Tapis", "it": "Tipo di Tappeto", "es": "Tipo de Alfombra",
         "ar": "نوع السجاد", "fa": "نوع فرش", "zh": "地毯类型", "ja": "カーペットの種類", "hi": "कार्पेट का प्रकार", "he": "סוג שטיח",
       },
-      "Hizmet Şekli": {
+      "Service Mode": {
         "en": "Service Mode", "fr": "Mode de Service", "it": "Modalità di Servizio", "es": "Modo de Servicio",
         "ar": "طريقة الخدمة", "fa": "نوع خدمات", "zh": "服务方式", "ja": "サービス方式", "hi": "सेवा मोड", "he": "מצב שירות",
       },
-      "Yatak Sayısı": {
+      "Number of Beds": {
         "en": "Number of Beds", "fr": "Nombre de Lits", "it": "Numero di Letti", "es": "Número de Camas",
         "ar": "عدد الأسرة", "fa": "تعداد تخت", "zh": "床的数量", "ja": "ベッドの数", "hi": "बिस्तरों की संख्या", "he": "מספר מיטות",
       },
-      "Yatak Ölçüsü": {
+      "Bed Size": {
         "en": "Bed Size", "fr": "Taille du Lit", "it": "Dimensione del Letto", "es": "Tamaño de la Cama",
         "ar": "حجم السرير", "fa": "اندازه تخت", "zh": "床的尺寸", "ja": "ベッドサイズ", "hi": "बिस्तर का आकार", "he": "גודל מיטה",
       },
-      "Koku Giderimi İstiyorum": {
+      "I Want Odor Removal": {
         "en": "I want odor removal", "fr": "Je veux l'élimination des odeurs", "it": "Voglio rimozione odori", "es": "Quiero eliminación de olores",
         "ar": "أريد إزالة الرائحة", "fa": "حذف بو می‌خواهم", "zh": "我需要除臭", "ja": "消臭希望", "hi": "मुझे गंध हटाना चाहिए", "he": "אני רוצה הסרת ריח",
       },
-      "Pencere / Kanat Sayısı": {
+      "Number of Windows / Panels": {
         "en": "Number of Windows / Panes", "fr": "Nombre de Fenêtres / Vitres", "it": "Numero di Finestre / Vetri", "es": "Número de Ventanas / Cristales",
         "ar": "عدد النوافذ / الألواح", "fa": "تعداد پنجره / شیشه", "zh": "窗户/窗格数量", "ja": "窓/ガラス枚数", "hi": "खिड़कियों/पैनलों की संख्या", "he": "מספר חלונות/זגוגיות",
       },
-      "Bulunduğu Kat": {
+      "Floor Level": {
         "en": "Floor Level", "fr": "Niveau d'Étage", "it": "Piano", "es": "Nivel de Piso",
         "ar": "الطابق", "fa": "طبقه", "zh": "楼层", "ja": "階数", "hi": "मंजिल स्तर", "he": "קומה",
       },
-      "Erişim Yöntemi": {
+      "Access Method": {
         "en": "Access Method", "fr": "Méthode d'Accès", "it": "Metodo di Accesso", "es": "Método de Acceso",
         "ar": "طريقة الوصول", "fa": "روش دسترسی", "zh": "进入方式", "ja": "アクセス方法", "hi": "पहुंच विधि", "he": "שיטת גישה",
       },
-      "İnşaat Artıkları Durumu": {
+      "Debris Status": {
         "en": "Construction Debris Status", "fr": "État des Débris de Construction", "it": "Stato dei Detriti di Costruzione", "es": "Estado de los Escombros de Construcción",
         "ar": "حالة بقايا البناء", "fa": "وضعیت نخاله‌های ساختمانی", "zh": "建筑垃圾状况", "ja": "建設残材の状態", "hi": "निर्माण मलबे की स्थिति", "he": "מצב פסולת בנייה",
       },
-      "Cam Temizliği Dahil": {
+      "Window Cleaning Included": {
         "en": "Glass Cleaning Included", "fr": "Nettoyage des Vitres Inclus", "it": "Pulizia Vetri Inclusa", "es": "Limpieza de Cristales Incluida",
         "ar": "يشمل تنظيف الزجاج", "fa": "شامل تمیزکاری شیشه", "zh": "包括玻璃清洁", "ja": "ガラス清掃含む", "hi": "कांच की सफाई शामिल", "he": "ניקיון זכוכית כלול",
       },
-      "Taş Türü": {
+      "Stone Type": {
         "en": "Stone Type", "fr": "Type de Pierre", "it": "Tipo di Pietra", "es": "Tipo de Piedra",
         "ar": "نوع الحجر", "fa": "نوع سنگ", "zh": "石材类型", "ja": "石材の種類", "hi": "पत्थर का प्रकार", "he": "סוג אבן",
       },
-      "İşlem": {
+      "Process": {
         "en": "Process", "fr": "Processus", "it": "Processo", "es": "Proceso",
         "ar": "العملية", "fa": "فرآیند", "zh": "处理", "ja": "処理", "hi": "प्रक्रिया", "he": "תהליך",
       },
-      "İşlem Türü": {
+      "Work Type": {
         "en": "Operation Type", "fr": "Type d'Opération", "it": "Tipo di Operazione", "es": "Tipo de Operación",
         "ar": "نوع العملية", "fa": "نوع فرآیند", "zh": "操作类型", "ja": "操作タイプ", "hi": "संचालन प्रकार", "he": "סוג פעולה",
       },
-      "Aciliyet": {
+      "Urgency": {
         "en": "Urgency", "fr": "Urgence", "it": "Urgenza", "es": "Urgencia",
         "ar": "الاستعجال", "fa": "فوریت", "zh": "紧急程度", "ja": "緊急度", "hi": "तात्कालिकता", "he": "דחיפות",
       },
@@ -1544,79 +1569,75 @@ export function PriceOfferPage() {
         "en": "Additional Notes", "fr": "Notes Supplémentaires", "it": "Note Aggiuntive", "es": "Notas Adicionales",
         "ar": "ملاحظات إضافية", "fa": "یادداشت‌های اضافی", "zh": "附加说明", "ja": "追加メモ", "hi": "अतिरिक्त नोट्स", "he": "הערות נוספות",
       },
-      "Parlaklık Tercihi": {
+      "Finish Preference": {
         "en": "Brightness Preference", "fr": "Préférence de Brillance", "it": "Preferenza di Lucentezza", "es": "Preferencia de Brillo",
         "ar": "تفضيل اللمعان", "fa": "ترجیح درخشندگی", "zh": "亮度偏好", "ja": "光沢の好み", "hi": "चमक वरीयता", "he": "העדפת ברק",
       },
-      "Depo Malzemesi": {
+      "Tank Material": {
         "en": "Tank Material", "fr": "Matériau du Réservoir", "it": "Materiale del Serbatoio", "es": "Material del Tanque",
         "ar": "مادة الخزان", "fa": "جنس مخزن", "zh": "水箱材质", "ja": "タンク材質", "hi": "टैंक सामग्री", "he": "חומר מיכל",
       },
-      "Depo Hacmi (m³)": {
+      "Tank Volume (m³)": {
         "en": "Tank Volume (m³)", "fr": "Volume du Réservoir (m³)", "it": "Volume del Serbatoio (m³)", "es": "Volumen del Tanque (m³)",
         "ar": "حجم الخزان (م³)", "fa": "حجم مخزن (م³)", "zh": "水箱容量 (m³)", "ja": "タンク容量 (m³)", "hi": "टैंक मात्रा (m³)", "he": "נפח מיכל (m³)",
       },
-      "Erişim / Çalışma Detayı": {
+      "Access / Work Details": {
         "en": "Access / Work Detail", "fr": "Détail d'Accès / Travail", "it": "Dettaglio Accesso / Lavoro", "es": "Detalle de Acceso / Trabajo",
         "ar": "تفاصيل الوصول / العمل", "fa": "جزئیات دسترسی / کار", "zh": "进入/工作详情", "ja": "アクセス/作業詳細", "hi": "पहुंच/काम विवरण", "he": "פרטי גישה/עבודה",
       },
-      "Dezenfeksiyon Talebi": {
+      "Disinfection Request": {
         "en": "Disinfection Request", "fr": "Demande de Désinfection", "it": "Richiesta di Disinfezione", "es": "Solicitud de Desinfección",
         "ar": "طلب التعقيم", "fa": "درخواست ضدعفونی", "zh": "消毒要求", "ja": "消毒リクエスト", "hi": "कीटाणुशोधन अनुरोध", "he": "בקשת חיטוי",
       },
-      "Hizmet İçeriği": {
+      "Service Content": {
         "en": "Service Content", "fr": "Contenu du Service", "it": "Contenuto del Servizio", "es": "Contenido del Servicio",
         "ar": "محتوى الخدمة", "fa": "محتوای خدمات", "zh": "服务内容", "ja": "サービス内容", "hi": "सेवा सामग्री", "he": "תוכן שירות",
       },
-      "Araç Türü": {
+      "Vehicle Type": {
         "en": "Vehicle Type", "fr": "Type de Véhicule", "it": "Tipo di Veicolo", "es": "Tipo de Vehículo",
         "ar": "نوع المركبة", "fa": "نوع وسیله نقلیه", "zh": "车辆类型", "ja": "車両タイプ", "hi": "वाहन प्रकार", "he": "סוג רכב",
       },
-      "Hizmet Adresi": {
+      "Service Address": {
         "en": "Service Address", "fr": "Adresse du Service", "it": "Indirizzo del Servizio", "es": "Dirección del Servicio",
         "ar": "عنوان الخدمة", "fa": "آدرس خدمات", "zh": "服务地址", "ja": "サービス住所", "hi": "सेवा पता", "he": "כתובת שירות",
       },
-      "Kiralama Süresi": {
+      "Rental Duration": {
         "en": "Rental Duration", "fr": "Durée de Location", "it": "Durata del Noleggio", "es": "Duración del Alquiler",
         "ar": "مدة الإيجار", "fa": "مدت اجاره", "zh": "租赁期限", "ja": "レンタル期間", "hi": "किराये की अवधि", "he": "משך השכרה",
       },
-      "Teslimat Tercihi": {
+      "Delivery Preference": {
         "en": "Delivery Preference", "fr": "Préférence de Livraison", "it": "Preferenza di Consegna", "es": "Preferencia de Entrega",
         "ar": "تفضيل التسليم", "fa": "ترجیح تحویل", "zh": "交付偏好", "ja": "配送希望", "hi": "डिलीवरी वरीयता", "he": "העדפת משלוח",
       },
-      "Kullanım Alanı": {
+      "Usage Area": {
         "en": "Usage Area", "fr": "Zone d'Utilisation", "it": "Area di Utilizzo", "es": "Área de Uso",
         "ar": "منطقة الاستخدام", "fa": "منطقه استفاده", "zh": "使用区域", "ja": "使用エリア", "hi": "उपयोग क्षेत्र", "he": "אזור שימוש",
       },
-      "Depozito Bilgisi": {
+      "Deposit Information": {
         "en": "Deposit Information", "fr": "Informations sur le Dépôt", "it": "Informazioni sul Deposito", "es": "Información del Depósito",
         "ar": "معلومات الوديعة", "fa": "اطلاعات ودیعه", "zh": "押金信息", "ja": "保証金情報", "hi": "जमा जानकारी", "he": "מידע על פיקדון",
       },
-      "Başlangıç Tarihi": {
+      "Start Date": {
         "en": "Start Date", "fr": "Date de Début", "it": "Data di Inizio", "es": "Fecha de Inicio",
         "ar": "تاريخ البدء", "fa": "تاریخ شروع", "zh": "开始日期", "ja": "開始日", "hi": "शुरुआती तिथि", "he": "תאריך התחלה",
       },
-      "Ürün Türü": {
+      "Item Type": {
         "en": "Product Type", "fr": "Type de Produit", "it": "Tipo di Prodotto", "es": "Tipo de Producto",
         "ar": "نوع المنتج", "fa": "نوع محصول", "zh": "产品类型", "ja": "製品タイプ", "hi": "उत्पाद प्रकार", "he": "סוג מוצר",
       },
-      "Leke / Özel Not": {
+      "Stain / Special Note": {
         "en": "Stain / Special Note", "fr": "Tache / Note Spéciale", "it": "Macchia / Nota Speciale", "es": "Mancha / Nota Especial",
         "ar": "بقعة / ملاحظة خاصة", "fa": "لکه / یادداشت ویژه", "zh": "污渍/特殊说明", "ja": "汚れ/特記事項", "hi": "दाग/विशेष नोट", "he": "כתם/הערה מיוחדת",
       },
-      "Teslim Tercihi": {
-        "en": "Delivery Preference", "fr": "Préférence de Livraison", "it": "Preferenza di Consegna", "es": "Preferencia de Entrega",
-        "ar": "تفضيل التسليم", "fa": "ترجیح تحویل", "zh": "交付偏好", "ja": "配送希望", "hi": "डिलीवरी वरीयता", "he": "העדפת משלוח",
-      },
-      "Teslim Tarihi": {
+      "Delivery Date": {
         "en": "Delivery Date", "fr": "Date de Livraison", "it": "Data di Consegna", "es": "Fecha de Entrega",
         "ar": "تاريخ التسليم", "fa": "تاریخ تحویل", "zh": "交付日期", "ja": "配送日", "hi": "डिलीवरी तिथि", "he": "תאריך משלוח",
       },
-      "Teslim / Servis Tarihi": {
+      "Delivery / Service Date": {
         "en": "Delivery / Service Date", "fr": "Date de Livraison / Service", "it": "Data di Consegna / Servizio", "es": "Fecha de Entrega / Servicio",
         "ar": "تاريخ التسليم / الخدمة", "fa": "تاریخ تحویل / خدمات", "zh": "交付/服务日期", "ja": "配送/サービス日", "hi": "डिलीवरी/सेवा तिथि", "he": "תאריך משלוח/שירות",
       },
-      "Ölçü / m²": {
+      "Size / m²": {
         "en": "Size / m²", "fr": "Taille / m²", "it": "Dimensione / m²", "es": "Tamaño / m²",
         "ar": "الحجم / م²", "fa": "اندازه / م²", "zh": "尺寸 / m²", "ja": "サイズ / m²", "hi": "आकार / m²", "he": "גודל / m²",
       },
@@ -1648,7 +1669,7 @@ export function PriceOfferPage() {
         "en": "Ad Notes", "fr": "Notes de l'Annonce", "it": "Note dell'Annuncio", "es": "Notas del Anuncio",
         "ar": "ملاحظات الإعلان", "fa": "یادداشت آگهی", "zh": "广告备注", "ja": "広告メモ", "hi": "विज्ञापन नोट्स", "he": "הערות מודעה",
       },
-      "Hizmet Kapsamı": {
+      "Service Scope": {
         "en": "Service Scope", "fr": "Portée du Service", "it": "Ambito del Servizio", "es": "Alcance del Servicio",
         "ar": "نطاق الخدمة", "fa": "محدوده خدمات", "zh": "服务范围", "ja": "サービス範囲", "hi": "सेवा दायरा", "he": "היקף שירות",
       },
@@ -1672,159 +1693,159 @@ export function PriceOfferPage() {
         "en": "Scaffolding Usage", "fr": "Utilisation d'Échafaudage", "it": "Uso di Impalcature", "es": "Uso de Andamios",
         "ar": "استخدام السقالات", "fa": "استفاده از داربست", "zh": "脚手架使用", "ja": "足場使用", "hi": "मचान उपयोग", "he": "שימוש בפיגומים",
       },
-      "Taşınma Tarihi": {
+      "Moving Date": {
         "en": "Moving Date", "fr": "Date de Déménagement", "it": "Data di Trasloco", "es": "Fecha de Mudanza",
         "ar": "تاريخ الانتقال", "fa": "تاریخ نقل مکان", "zh": "搬家日期", "ja": "引越し日", "hi": "स्थानांतरण तिथि", "he": "תאריך מעבר",
       },
-      "Çıkış Adresi": {
+      "Origin Address": {
         "en": "Origin Address", "fr": "Adresse de Départ", "it": "Indirizzo di Origine", "es": "Dirección de Origen",
         "ar": "عنوان المغادرة", "fa": "آدرس مبدا", "zh": "出发地址", "ja": "出発住所", "hi": "प्रस्थान पता", "he": "כתובת מוצא",
       },
-      "Çıkış Katı": {
+      "Origin Floor": {
         "en": "Origin Floor", "fr": "Étage de Départ", "it": "Piano di Origine", "es": "Piso de Origen",
         "ar": "طابق المغادرة", "fa": "طبقه مبدا", "zh": "出发楼层", "ja": "出発階", "hi": "प्रस्थान मंजिल", "he": "קומת מוצא",
       },
-      "Çıkışta Asansör": {
+      "Elevator at Origin": {
         "en": "Elevator at Origin", "fr": "Ascenseur au Départ", "it": "Ascensore all'Origine", "es": "Ascensor en Origen",
         "ar": "المصعد في المغادرة", "fa": "آسانسور در مبدا", "zh": "出发地电梯", "ja": "出発地のエレベーター", "hi": "प्रस्थान पर लिफ्ट", "he": "מעלית במוצא",
       },
-      "Varış Adresi": {
+      "Destination Address": {
         "en": "Destination Address", "fr": "Adresse de Destination", "it": "Indirizzo di Destinazione", "es": "Dirección de Destino",
         "ar": "عنوان الوصول", "fa": "آدرس مقصد", "zh": "目的地地址", "ja": "到着住所", "hi": "गंतव्य पता", "he": "כתובת יעד",
       },
-      "Varış Katı": {
+      "Destination Floor": {
         "en": "Destination Floor", "fr": "Étage de Destination", "it": "Piano di Destinazione", "es": "Piso de Destino",
         "ar": "طابق الوصول", "fa": "طبقه مقصد", "zh": "目的地楼层", "ja": "到着階", "hi": "गंतव्य मंजिल", "he": "קומת יעד",
       },
-      "Varışta Asansör": {
+      "Elevator at Destination": {
         "en": "Elevator at Destination", "fr": "Ascenseur à la Destination", "it": "Ascensore alla Destinazione", "es": "Ascensor en Destino",
         "ar": "المصعد في الوصول", "fa": "آسانسور در مقصد", "zh": "目的地电梯", "ja": "到着地のエレベーター", "hi": "गंतव्य पर लिफ्ट", "he": "מעלית ביעד",
       },
-      "Paketleme Tercihi": {
+      "Packing Preference": {
         "en": "Packing Preference", "fr": "Préférence d'Emballage", "it": "Preferenza di Imballaggio", "es": "Preferencia de Embalaje",
         "ar": "تفضيل التعبئة", "fa": "ترجیح بسته‌بندی", "zh": "包装偏好", "ja": "梱包希望", "hi": "पैकिंग वरीयता", "he": "העדפת אריזה",
       },
-      "Büyük Eşyalar": {
+      "Large Items": {
         "en": "Large Items", "fr": "Gros Articles", "it": "Articoli Grandi", "es": "Artículos Grandes",
         "ar": "الأشياء الكبيرة", "fa": "وسایل بزرگ", "zh": "大件物品", "ja": "大型アイテム", "hi": "बड़े सामान", "he": "פריטים גדולים",
       },
-      "Ek Hizmetler": {
+      "Additional Services": {
         "en": "Additional Services", "fr": "Services Supplémentaires", "it": "Servizi Aggiuntivi", "es": "Servicios Adicionales",
         "ar": "خدمات إضافية", "fa": "خدمات اضافی", "zh": "附加服务", "ja": "追加サービス", "hi": "अतिरिक्त सेवाएं", "he": "שירותים נוספים",
       },
-      "Dış Asansör Kiralansın": {
+      "Rent External Elevator": {
         "en": "External Lift Rental Required", "fr": "Location d'Ascenseur Externe Requise", "it": "Noleggio Ascensore Esterno Richiesto", "es": "Se Requiere Alquiler de Ascensor Externo",
         "ar": "مطلوب استئجار مصعد خارجي", "fa": "اجاره آسانسور خارجی لازم", "zh": "需要租用外部升降机", "ja": "外部リフトレンタル必要", "hi": "बाहरी लिफ्ट किराया आवश्यक", "he": "נדרש השכרת מעלית חיצונית",
       },
-      "Cephe / Balkon Erişimi": {
+      "Facade / Balcony Access": {
         "en": "Facade / Balcony Access", "fr": "Accès Façade / Balcon", "it": "Accesso Facciata / Balcone", "es": "Acceso Fachada / Balcón",
         "ar": "الوصول إلى الواجهة / الشرفة", "fa": "دسترسی نما / بالکن", "zh": "外墙/阳台通道", "ja": "外壁/バルコニーアクセス", "hi": "मुखौटा/बालकनी पहुंच", "he": "גישה לחזית/מרפסת",
       },
-      "Mesafe (km)": {
+      "Distance (km)": {
         "en": "Distance (km)", "fr": "Distance (km)", "it": "Distanza (km)", "es": "Distancia (km)",
         "ar": "المسافة (كم)", "fa": "فاصله (کیلومتر)", "zh": "距离 (公里)", "ja": "距離 (km)", "hi": "दूरी (किमी)", "he": "מרחק (ק\"מ)",
       },
-      "Ara Nokta Var": {
+      "Has Stopover": {
         "en": "Has Intermediate Stops", "fr": "A des Arrêts Intermédiaires", "it": "Ha Fermate Intermedie", "es": "Tiene Paradas Intermedias",
         "ar": "يوجد نقاط توقف وسيطة", "fa": "ایستگاه میانی دارد", "zh": "有中途停靠点", "ja": "中間停留所あり", "hi": "मध्यवर्ती स्टॉप हैं", "he": "יש תחנות ביניים",
       },
-      "Sigorta Talebi": {
+      "Insurance Request": {
         "en": "Insurance Request", "fr": "Demande d'Assurance", "it": "Richiesta di Assicurazione", "es": "Solicitud de Seguro",
         "ar": "طلب التأمين", "fa": "درخواست بیمه", "zh": "保险要求", "ja": "保険リクエスト", "hi": "बीमा अनुरोध", "he": "בקשת ביטוח",
       },
-      "Varış Ülkesi": {
+      "Destination Country": {
         "en": "Destination Country", "fr": "Pays de Destination", "it": "Paese di Destinazione", "es": "País de Destino",
         "ar": "بلد الوصول", "fa": "کشور مقصد", "zh": "目的地国家", "ja": "到着国", "hi": "गंतव्य देश", "he": "מדינת יעד",
       },
-      "Gümrük Evrakları Hazır": {
+      "Customs Documents Ready": {
         "en": "Customs Documents Ready", "fr": "Documents Douaniers Prêts", "it": "Documenti Doganali Pronti", "es": "Documentos Aduaneros Listos",
         "ar": "مستندات الجمارك جاهزة", "fa": "اسناد گمرکی آماده", "zh": "海关文件已准备", "ja": "通関書類準備済み", "hi": "सीमा शुल्क दस्तावेज तैयार", "he": "מסמכי מכס מוכנים",
       },
-      "Taşınacak Eşya": {
+      "Item to Move": {
         "en": "Item to Move", "fr": "Article à Déménager", "it": "Articolo da Traslocare", "es": "Artículo a Mover",
         "ar": "العنصر المراد نقله", "fa": "وسیله قابل حمل", "zh": "待搬运物品", "ja": "移動するアイテム", "hi": "स्थानांतरित करने वाला सामान", "he": "פריט להעברה",
       },
-      "Adet": {
+      "Quantity": {
         "en": "Quantity", "fr": "Quantité", "it": "Quantità", "es": "Cantidad",
         "ar": "الكمية", "fa": "تعداد", "zh": "数量", "ja": "数量", "hi": "मात्रा", "he": "כמות",
       },
-      "Alım Adresi": {
+      "Pickup Address": {
         "en": "Pickup Address", "fr": "Adresse de Ramassage", "it": "Indirizzo di Ritiro", "es": "Dirección de Recogida",
         "ar": "عنوان الاستلام", "fa": "آدرس تحویل", "zh": "取件地址", "ja": "回収住所", "hi": "पिकअप पता", "he": "כתובת איסוף",
       },
-      "Teslim Adresi": {
+      "Delivery Address": {
         "en": "Delivery Address", "fr": "Adresse de Livraison", "it": "Indirizzo di Consegna", "es": "Dirección de Entrega",
         "ar": "عنوان التسليم", "fa": "آدرس تحویل", "zh": "交付地址", "ja": "配送住所", "hi": "डिलीवरी पता", "he": "כתובת משלוח",
       },
-      "Asansör / Taşıma Detayı": {
+      "Elevator / Moving Details": {
         "en": "Elevator / Transport Detail", "fr": "Détail Ascenseur / Transport", "it": "Dettaglio Ascensore / Trasporto", "es": "Detalle Ascensor / Transporte",
         "ar": "تفاصيل المصعد / النقل", "fa": "جزئیات آسانسور / حمل", "zh": "电梯/运输详情", "ja": "エレベーター/輸送詳細", "hi": "लिफ्ट/परिवहन विवरण", "he": "פרטי מעלית/הובלה",
       },
-      "Paketleme Gerekli": {
+      "Packing Required": {
         "en": "Packaging Required", "fr": "Emballage Requis", "it": "Imballaggio Richiesto", "es": "Embalaje Requerido",
         "ar": "التعبئة مطلوبة", "fa": "بسته‌بندی لازم", "zh": "需要包装", "ja": "梱包必要", "hi": "पैकिंग आवश्यक", "he": "אריזה נדרשת",
       },
-      "Koli Sayısı": {
+      "Number of Boxes": {
         "en": "Number of Boxes", "fr": "Nombre de Cartons", "it": "Numero di Scatole", "es": "Número de Cajas",
         "ar": "عدد الصناديق", "fa": "تعداد کارتن", "zh": "箱子数量", "ja": "箱数", "hi": "बॉक्स की संख्या", "he": "מספר קופסאות",
       },
-      "Koli Boyutu": {
+      "Box Size": {
         "en": "Box Size", "fr": "Taille du Carton", "it": "Dimensione della Scatola", "es": "Tamaño de la Caja",
         "ar": "حجم الصندوق", "fa": "اندازه کارتن", "zh": "箱子尺寸", "ja": "箱のサイズ", "hi": "बॉक्स का आकार", "he": "גודל קופסה",
       },
-      "Merdiven / Asansör Bilgisi": {
+      "Stairs / Elevator Information": {
         "en": "Stairs / Elevator Information", "fr": "Informations Escalier / Ascenseur", "it": "Informazioni Scale / Ascensore", "es": "Información Escalera / Ascensor",
         "ar": "معلومات السلالم / المصعد", "fa": "اطلاعات پله / آسانسور", "zh": "楼梯/电梯信息", "ja": "階段/エレベーター情報", "hi": "सीढ़ियां/लिफ्ट जानकारी", "he": "מידע על מדרגות/מעלית",
       },
-      "Depolama Süresi": {
+      "Storage Duration": {
         "en": "Storage Duration", "fr": "Durée de Stockage", "it": "Durata dello Stoccaggio", "es": "Duración del Almacenamiento",
         "ar": "مدة التخزين", "fa": "مدت نگهداری", "zh": "存储期限", "ja": "保管期間", "hi": "भंडारण अवधि", "he": "משך אחסון",
       },
-      "Alan İhtiyacı (m²)": {
+      "Space Needed (m²)": {
         "en": "Space Required (m²)", "fr": "Espace Requis (m²)", "it": "Spazio Richiesto (m²)", "es": "Espacio Requerido (m²)",
         "ar": "المساحة المطلوبة (م²)", "fa": "فضای مورد نیاز (م²)", "zh": "所需空间 (m²)", "ja": "必要面積 (m²)", "hi": "आवश्यक स्थान (m²)", "he": "שטח נדרש (m²)",
       },
-      "İklimlendirme Gerekli": {
+      "Climate Control Required": {
         "en": "Climate Control Required", "fr": "Climatisation Requise", "it": "Controllo Clima Richiesto", "es": "Control Climático Requerido",
         "ar": "التحكم في المناخ مطلوب", "fa": "کنترل دما لازم", "zh": "需要气候控制", "ja": "空調管理必要", "hi": "जलवायु नियंत्रण आवश्यक", "he": "בקרת אקלים נדרשת",
       },
-      "Depoya Erişim Sıklığı": {
+      "Storage Access Frequency": {
         "en": "Storage Access Frequency", "fr": "Fréquence d'Accès au Stockage", "it": "Frequenza di Accesso allo Stoccaggio", "es": "Frecuencia de Acceso al Almacén",
         "ar": "تكرار الوصول إلى التخزين", "fa": "فراوانی دسترسی به انبار", "zh": "存储访问频率", "ja": "保管庫アクセス頻度", "hi": "भंडारण पहुंच आवृत्ति", "he": "תדירות גישה למחסן",
       },
-      "Eşyalar Depoya Taşınsın": {
+      "Items to Storage": {
         "en": "Items to be Moved to Storage", "fr": "Articles à Déplacer vers le Stockage", "it": "Articoli da Spostare nello Stoccaggio", "es": "Artículos a Mover al Almacén",
         "ar": "العناصر المراد نقلها إلى التخزين", "fa": "وسایل به انبار منتقل شود", "zh": "物品需移至仓库", "ja": "保管庫へ移動するアイテム", "hi": "भंडारण में स्थानांतरित करने वाले सामान", "he": "פריטים להעברה למחסן",
       },
-      "Atık Türü": {
+      "Waste Type": {
         "en": "Waste Type", "fr": "Type de Déchet", "it": "Tipo di Rifiuto", "es": "Tipo de Residuo",
         "ar": "نوع النفايات", "fa": "نوع زباله", "zh": "废物类型", "ja": "廃棄物タイプ", "hi": "अपशिष्ट प्रकार", "he": "סוג פסולת",
       },
-      "Tahmini Hacim (m³)": {
+      "Estimated Volume (m³)": {
         "en": "Estimated Volume (m³)", "fr": "Volume Estimé (m³)", "it": "Volume Stimato (m³)", "es": "Volumen Estimado (m³)",
         "ar": "الحجم المقدر (م³)", "fa": "حجم تخمینی (م³)", "zh": "估计体积 (m³)", "ja": "推定容量 (m³)", "hi": "अनुमानित मात्रा (m³)", "he": "נפח משוער (m³)",
       },
-      "Teslim / Bertaraf Noktası": {
+      "Delivery / Disposal Point": {
         "en": "Delivery / Disposal Point", "fr": "Point de Livraison / Élimination", "it": "Punto di Consegna / Smaltimento", "es": "Punto de Entrega / Eliminación",
         "ar": "نقطة التسليم / التخلص", "fa": "نقطه تحویل / دفع", "zh": "交付/处理点", "ja": "配送/処分ポイント", "hi": "डिलीवरी/निपटान बिंदु", "he": "נקודת משלוח/פינוי",
       },
-      "Söküm Gerekli": {
+      "Disassembly Required": {
         "en": "Disassembly Required", "fr": "Démontage Requis", "it": "Smontaggio Richiesto", "es": "Desmontaje Requerido",
         "ar": "التفكيك مطلوب", "fa": "باز کردن لازم", "zh": "需要拆卸", "ja": "分解必要", "hi": "विघटन आवश्यक", "he": "פירוק נדרש",
       },
-      "Alım Tarihi": {
+      "Pickup Date": {
         "en": "Pickup Date", "fr": "Date de Ramassage", "it": "Data di Ritiro", "es": "Fecha de Recogida",
         "ar": "تاريخ الاستلام", "fa": "تاریخ تحویل", "zh": "取件日期", "ja": "回収日", "hi": "पिकअप तिथि", "he": "תאריך איסוף",
       },
-      "Yük Türü": {
+      "Freight Type": {
         "en": "Cargo Type", "fr": "Type de Cargaison", "it": "Tipo di Carico", "es": "Tipo de Carga",
         "ar": "نوع الشحنة", "fa": "نوع بار", "zh": "货物类型", "ja": "貨物タイプ", "hi": "कार्गो प्रकार", "he": "סוג מטען",
       },
-      "Toplam Ağırlık (kg)": {
+      "Total Weight (kg)": {
         "en": "Total Weight (kg)", "fr": "Poids Total (kg)", "it": "Peso Totale (kg)", "es": "Peso Total (kg)",
         "ar": "الوزن الإجمالي (كجم)", "fa": "وزن کل (کیلوگرم)", "zh": "总重量 (kg)", "ja": "総重量 (kg)", "hi": "कुल वजन (kg)", "he": "משקל כולל (ק\"ג)",
       },
-      "Alım Noktası": {
+      "Pickup Point": {
         "en": "Pickup Point", "fr": "Point de Ramassage", "it": "Punto di Ritiro", "es": "Punto de Recogida",
         "ar": "نقطة الاستلام", "fa": "نقطه تحویل", "zh": "取件点", "ja": "回収ポイント", "hi": "पिकअप बिंदु", "he": "נקודת איסוף",
       },
@@ -1864,7 +1885,7 @@ export function PriceOfferPage() {
         "en": "Mailbox", "fr": "Boîte aux Lettres", "it": "Cassetta Postale", "es": "Buzón",
         "ar": "صندوق البريد", "fa": "صندوق پست", "zh": "信箱", "ja": "メールボックス", "hi": "मेलबॉक्स", "he": "תיבת דואר",
       },
-      "Etkinlik": {
+      "Event": {
         "en": "Event", "fr": "Événement", "it": "Evento", "es": "Evento",
         "ar": "فعالية", "fa": "رویداد", "zh": "活动", "ja": "イベント", "hi": "कार्यक्रम", "he": "אירוע",
       },
@@ -1876,191 +1897,183 @@ export function PriceOfferPage() {
         "en": "Campaign Dates", "fr": "Dates de la Campagne", "it": "Date della Campagna", "es": "Fechas de la Campaña",
         "ar": "تواريخ الحملة", "fa": "تاریخ‌های کمپین", "zh": "活动日期", "ja": "キャンペーン日付", "hi": "अभियान तिथियां", "he": "תאריכי קמפיין",
       },
-      "Teslim Noktası": {
+      "Delivery Point": {
         "en": "Delivery Point", "fr": "Point de Livraison", "it": "Punto di Consegna", "es": "Punto de Entrega",
         "ar": "نقطة التسليم", "fa": "نقطه تحویل", "zh": "交付点", "ja": "配送ポイント", "hi": "डिलीवरी बिंदु", "he": "נקודת משלוח",
       },
-      "Yükleme / Boşaltma": {
+      "Loading / Unloading": {
         "en": "Loading / Unloading", "fr": "Chargement / Déchargement", "it": "Caricamento / Scarico", "es": "Carga / Descarga",
         "ar": "التحميل / التفريغ", "fa": "بارگیری / تخلیه", "zh": "装卸", "ja": "積み込み/積み降ろし", "hi": "लोडिंग/अनलोडिंग", "he": "טעינה/פריקה",
       },
-      "Teslim Süresi": {
+      "Delivery Time": {
         "en": "Delivery Time", "fr": "Délai de Livraison", "it": "Tempo di Consegna", "es": "Tiempo de Entrega",
         "ar": "وقت التسليم", "fa": "زمان تحویل", "zh": "交付时间", "ja": "配送時間", "hi": "डिलीवरी समय", "he": "זמן משלוח",
       },
-      "Incoterm / Teslim Şekli": {
+      "Incoterm / Delivery Terms": {
         "en": "Incoterm / Delivery Terms", "fr": "Incoterm / Conditions de Livraison", "it": "Incoterm / Termini di Consegna", "es": "Incoterm / Términos de Entrega",
         "ar": "إنكوترم / شروط التسليم", "fa": "اینکوترم / شرایط تحویل", "zh": "国际贸易术语/交付条款", "ja": "インコタームズ/配送条件", "hi": "इंकोटर्म/डिलीवरी शर्तें", "he": "אינקוטרם/תנאי משלוח",
       },
-      "Taşınacak Araç": {
+      "Vehicle to Transport": {
         "en": "Vehicle to Transport", "fr": "Véhicule à Transporter", "it": "Veicolo da Trasportare", "es": "Vehículo a Transportar",
         "ar": "المركبة المراد نقلها", "fa": "وسیله نقلیه قابل حمل", "zh": "待运输车辆", "ja": "輸送する車両", "hi": "परिवहन करने वाला वाहन", "he": "רכב להעברה",
       },
-      "Araç Çalışır Durumda": {
+      "Vehicle is Operational": {
         "en": "Vehicle is Operational", "fr": "Véhicule en État de Fonctionnement", "it": "Veicolo Funzionante", "es": "Vehículo Operativo",
         "ar": "المركبة قيد التشغيل", "fa": "وسیله نقلیه کار می‌کند", "zh": "车辆可运行", "ja": "車両稼働中", "hi": "वाहन चालू स्थिति में", "he": "רכב פעיל",
       },
-      "Alım Lokasyonu": {
+      "Pickup Location": {
         "en": "Pickup Location", "fr": "Lieu de Ramassage", "it": "Posizione di Ritiro", "es": "Ubicación de Recogida",
         "ar": "موقع الاستلام", "fa": "موقعیت تحویل", "zh": "取车地点", "ja": "回収場所", "hi": "पिकअप स्थान", "he": "מיקום איסוף",
       },
-      "Teslim Lokasyonu": {
+      "Delivery Location": {
         "en": "Delivery Location", "fr": "Lieu de Livraison", "it": "Posizione di Consegna", "es": "Ubicación de Entrega",
         "ar": "موقع التسليم", "fa": "موقعیت تحویل", "zh": "交付地点", "ja": "配送場所", "hi": "डिलीवरी स्थान", "he": "מיקום משלוח",
       },
-      "Sorun / Durum": {
+      "Problem / Condition": {
         "en": "Problem / Status", "fr": "Problème / État", "it": "Problema / Stato", "es": "Problema / Estado",
         "ar": "المشكلة / الحالة", "fa": "مشکل / وضعیت", "zh": "问题/状态", "ja": "問題/状態", "hi": "समस्या/स्थिति", "he": "בעיה/סטטוס",
       },
-      "Bulunduğu Konum": {
+      "Current Location": {
         "en": "Current Location", "fr": "Emplacement Actuel", "it": "Posizione Attuale", "es": "Ubicación Actual",
         "ar": "الموقع الحالي", "fa": "موقعیت فعلی", "zh": "当前位置", "ja": "現在地", "hi": "वर्तमान स्थान", "he": "מיקום נוכחי",
       },
-      "Götürülecek Lokasyon": {
+      "Destination Location": {
         "en": "Destination Location", "fr": "Lieu de Destination", "it": "Posizione di Destinazione", "es": "Ubicación de Destino",
         "ar": "موقع الوجهة", "fa": "موقعیت مقصد", "zh": "目的地位置", "ja": "目的地", "hi": "गंतव्य स्थान", "he": "מיקום יעד",
       },
-      "Yolcu Sayısı": {
+      "Number of Passengers": {
         "en": "Number of Passengers", "fr": "Nombre de Passagers", "it": "Numero di Passeggeri", "es": "Número de Pasajeros",
         "ar": "عدد الركاب", "fa": "تعداد مسافر", "zh": "乘客数量", "ja": "乗客数", "hi": "यात्रियों की संख्या", "he": "מספר נוסעים",
       },
-      "Güzergah / Lokasyonlar": {
+      "Route / Locations": {
         "en": "Route / Locations", "fr": "Itinéraire / Lieux", "it": "Percorso / Località", "es": "Ruta / Ubicaciones",
         "ar": "المسار / المواقع", "fa": "مسیر / موقعیت‌ها", "zh": "路线/地点", "ja": "ルート/場所", "hi": "मार्ग/स्थान", "he": "מסלול/מיקומים",
       },
-      "Başlangıç Tarih & Saat": {
+      "Start Date & Time": {
         "en": "Start Date & Time", "fr": "Date et Heure de Début", "it": "Data e Ora di Inizio", "es": "Fecha y Hora de Inicio",
         "ar": "تاريخ ووقت البدء", "fa": "تاریخ و ساعت شروع", "zh": "开始日期和时间", "ja": "開始日時", "hi": "शुरुआती तिथि और समय", "he": "תאריך ושעה התחלה",
       },
-      "Dönüş Servisi Gerekli": {
+      "Return Service Required": {
         "en": "Return Service Required", "fr": "Service de Retour Requis", "it": "Servizio di Ritorno Richiesto", "es": "Servicio de Regreso Requerido",
         "ar": "خدمة العودة مطلوبة", "fa": "خدمات بازگشت لازم", "zh": "需要返程服务", "ja": "復路サービス必要", "hi": "वापसी सेवा आवश्यक", "he": "שירות חזרה נדרש",
       },
-      "Araç Sınıfı": {
+      "Vehicle Class": {
         "en": "Vehicle Class", "fr": "Classe de Véhicule", "it": "Classe di Veicolo", "es": "Clase de Vehículo",
         "ar": "فئة المركبة", "fa": "کلاس وسیله نقلیه", "zh": "车辆等级", "ja": "車両クラス", "hi": "वाहन वर्ग", "he": "סוג רכב",
       },
-      "Özel Talepler": {
+      "Special Requests": {
         "en": "Special Requests", "fr": "Demandes Spéciales", "it": "Richieste Speciali", "es": "Solicitudes Especiales",
         "ar": "طلبات خاصة", "fa": "درخواست‌های ویژه", "zh": "特殊要求", "ja": "特別なリクエスト", "hi": "विशेष अनुरोध", "he": "בקשות מיוחדות",
       },
-      "Kullanım Amacı": {
+      "Usage Purpose": {
         "en": "Usage Purpose", "fr": "Objectif d'Utilisation", "it": "Scopo di Utilizzo", "es": "Propósito de Uso",
         "ar": "الغرض من الاستخدام", "fa": "هدف استفاده", "zh": "使用目的", "ja": "使用目的", "hi": "उपयोग उद्देश्य", "he": "מטרת שימוש",
       },
-      "Teslim Alınacak Adres": {
-        "en": "Pickup Address", "fr": "Adresse de Ramassage", "it": "Indirizzo di Ritiro", "es": "Dirección de Recogida",
-        "ar": "عنوان الاستلام", "fa": "آدرس تحویل", "zh": "取车地址", "ja": "回収住所", "hi": "पिकअप पता", "he": "כתובת איסוף",
-      },
-      "Teslim Edilecek Adres": {
-        "en": "Return Address", "fr": "Adresse de Retour", "it": "Indirizzo di Restituzione", "es": "Dirección de Devolución",
-        "ar": "عنوان الإرجاع", "fa": "آدرس بازگشت", "zh": "归还地址", "ja": "返却住所", "hi": "वापसी पता", "he": "כתובת החזרה",
-      },
-      "Şoför Talep Ediyorum": {
+      "I Need Driver": {
         "en": "I Need a Driver", "fr": "J'ai Besoin d'un Chauffeur", "it": "Ho Bisogno di un Autista", "es": "Necesito un Conductor",
         "ar": "أحتاج سائق", "fa": "نیاز به راننده دارم", "zh": "我需要司机", "ja": "ドライバー必要", "hi": "मुझे ड्राइवर चाहिए", "he": "אני צריך נהג",
       },
-      "Taşıma Kapasitesi (kg)": {
+      "Load Capacity (kg)": {
         "en": "Load Capacity (kg)", "fr": "Capacité de Charge (kg)", "it": "Capacità di Carico (kg)", "es": "Capacidad de Carga (kg)",
         "ar": "قدرة التحميل (كجم)", "fa": "ظرفیت بار (کیلوگرم)", "zh": "载重能力 (kg)", "ja": "積載容量 (kg)", "hi": "लोड क्षमता (kg)", "he": "כושר נשיאה (ק\"ג)",
       },
-      "Gönderi Türü": {
+      "Shipment Type": {
         "en": "Package Type", "fr": "Type de Colis", "it": "Tipo di Pacco", "es": "Tipo de Paquete",
         "ar": "نوع الطرد", "fa": "نوع بسته", "zh": "包裹类型", "ja": "荷物タイプ", "hi": "पैकेज प्रकार", "he": "סוג חבילה",
       },
-      "Boyut / Ağırlık": {
+      "Size / Weight": {
         "en": "Size / Weight", "fr": "Taille / Poids", "it": "Dimensione / Peso", "es": "Tamaño / Peso",
         "ar": "الحجم / الوزن", "fa": "اندازه / وزن", "zh": "尺寸/重量", "ja": "サイズ/重量", "hi": "आकार/वजन", "he": "גודל/משקל",
       },
-      "Alım Zamanı": {
+      "Pickup Time": {
         "en": "Pickup Time", "fr": "Heure de Ramassage", "it": "Ora di Ritiro", "es": "Hora de Recogida",
         "ar": "وقت الاستلام", "fa": "زمان تحویل", "zh": "取件时间", "ja": "回収時間", "hi": "पिकअप समय", "he": "שעת איסוף",
       },
-      "Teslim Aciliyeti": {
+      "Delivery Urgency": {
         "en": "Delivery Urgency", "fr": "Urgence de Livraison", "it": "Urgenza di Consegna", "es": "Urgencia de Entrega",
         "ar": "استعجال التسليم", "fa": "فوریت تحویل", "zh": "交付紧急程度", "ja": "配送緊急度", "hi": "डिलीवरी तात्कालिकता", "he": "דחיפות משלוח",
       },
-      "Evrak/İmza Geri Dönsün": {
+      "Document/Signature Return": {
         "en": "Return Document/Signature", "fr": "Retour Document/Signature", "it": "Ritorno Documento/Firma", "es": "Retorno Documento/Firma",
         "ar": "إرجاع المستند/التوقيع", "fa": "بازگشت سند/امضا", "zh": "返回文件/签名", "ja": "書類/署名返却", "hi": "दस्तावेज/हस्ताक्षर वापसी", "he": "החזרת מסמך/חתימה",
       },
-      "Transfer Türü": {
+      "Transfer Type": {
         "en": "Transfer Type", "fr": "Type de Transfert", "it": "Tipo di Trasferimento", "es": "Tipo de Transferencia",
         "ar": "نوع النقل", "fa": "نوع انتقال", "zh": "接送类型", "ja": "送迎タイプ", "hi": "स्थानांतरण प्रकार", "he": "סוג העברה",
       },
-      "Araç Tercihi": {
+      "Vehicle Preference": {
         "en": "Vehicle Preference", "fr": "Préférence de Véhicule", "it": "Preferenza di Veicolo", "es": "Preferencia de Vehículo",
         "ar": "تفضيل المركبة", "fa": "ترجیح وسیله نقلیه", "zh": "车辆偏好", "ja": "車両希望", "hi": "वाहन वरीयता", "he": "העדפת רכב",
       },
-      "Alım Adresi / Terminal": {
+      "Pickup Address / Terminal": {
         "en": "Pickup Address / Terminal", "fr": "Adresse de Ramassage / Terminal", "it": "Indirizzo di Ritiro / Terminal", "es": "Dirección de Recogida / Terminal",
         "ar": "عنوان الاستلام / المحطة", "fa": "آدرس تحویل / ترمینال", "zh": "取车地址/航站楼", "ja": "回収住所/ターミナル", "hi": "पिकअप पता/टर्मिनल", "he": "כתובת איסוף/טרמינל",
       },
-      "Alım Tarih & Saat": {
+      "Pickup Date & Time": {
         "en": "Pickup Date & Time", "fr": "Date et Heure de Ramassage", "it": "Data e Ora di Ritiro", "es": "Fecha y Hora de Recogida",
         "ar": "تاريخ ووقت الاستلام", "fa": "تاریخ و ساعت تحویل", "zh": "取车日期和时间", "ja": "回収日時", "hi": "पिकअप तिथि और समय", "he": "תאריך ושעה איסוף",
       },
-      "Hasta Durumu": {
+      "Patient Condition": {
         "en": "Patient Condition", "fr": "État du Patient", "it": "Condizione del Paziente", "es": "Estado del Paciente",
         "ar": "حالة المريض", "fa": "وضعیت بیمار", "zh": "患者状况", "ja": "患者状態", "hi": "रोगी की स्थिति", "he": "מצב חולה",
       },
-      "Tıbbi Destek": {
+      "Medical Support": {
         "en": "Medical Support", "fr": "Support Médical", "it": "Supporto Medico", "es": "Apoyo Médico",
         "ar": "الدعم الطبي", "fa": "پشتیبانی پزشکی", "zh": "医疗支持", "ja": "医療サポート", "hi": "चिकित्सा सहायता", "he": "תמיכה רפואית",
       },
-      "Ekipman İhtiyacı": {
+      "Equipment Needs": {
         "en": "Equipment Needs", "fr": "Besoins en Équipement", "it": "Necessità di Attrezzatura", "es": "Necesidades de Equipamiento",
         "ar": "احتياجات المعدات", "fa": "نیاز به تجهیزات", "zh": "设备需求", "ja": "機器ニーズ", "hi": "उपकरण आवश्यकताएं", "he": "צרכי ציוד",
       },
-      "Transfer Tarih & Saat": {
+      "Transfer Date & Time": {
         "en": "Transfer Date & Time", "fr": "Date et Heure de Transfert", "it": "Data e Ora di Trasferimento", "es": "Fecha y Hora de Transferencia",
         "ar": "تاريخ ووقت النقل", "fa": "تاریخ و ساعت انتقال", "zh": "转运日期和时间", "ja": "移送日時", "hi": "स्थानांतरण तिथि और समय", "he": "תאריך ושעה העברה",
       },
-      "Pet Türü": {
+      "Pet Type": {
         "en": "Pet Type", "fr": "Type d'Animal", "it": "Tipo di Animale", "es": "Tipo de Mascota",
         "ar": "نوع الحيوان الأليف", "fa": "نوع حیوان خانگی", "zh": "宠物类型", "ja": "ペットタイプ", "hi": "पालतू प्रकार", "he": "סוג חיית מחמד",
       },
-      "Pet Sayısı": {
+      "Number of Pets": {
         "en": "Number of Pets", "fr": "Nombre d'Animaux", "it": "Numero di Animali", "es": "Número de Mascotas",
         "ar": "عدد الحيوانات الأليفة", "fa": "تعداد حیوان خانگی", "zh": "宠物数量", "ja": "ペット数", "hi": "पालतू जानवरों की संख्या", "he": "מספר חיות מחמד",
       },
-      "Yürüyüş / Gezdirme Dahil": {
+      "Walking Included": {
         "en": "Walking / Exercise Included", "fr": "Promenade / Exercice Inclus", "it": "Passeggiata / Esercizio Incluso", "es": "Paseo / Ejercicio Incluido",
         "ar": "يشمل المشي / التمرين", "fa": "شامل پیاده‌روی / گردش", "zh": "包括散步/运动", "ja": "散歩/運動含む", "hi": "चलना/व्यायाम शामिल", "he": "כולל הליכה/פעילות",
       },
-      "Kafes / Taşıma Kutusu": {
+      "Crate / Carrier": {
         "en": "Crate / Transport Box", "fr": "Caisse / Boîte de Transport", "it": "Gabbia / Scatola di Trasporto", "es": "Jaula / Caja de Transporte",
         "ar": "القفص / صندوق النقل", "fa": "قفس / جعبه حمل", "zh": "笼子/运输箱", "ja": "ケージ/輸送箱", "hi": "क्रेट/परिवहन बॉक्स", "he": "כלוב/קופסת הובלה",
       },
-      "Hizmet Tarihi": {
+      "Service Date": {
         "en": "Service Date", "fr": "Date du Service", "it": "Data del Servizio", "es": "Fecha del Servicio",
         "ar": "تاريخ الخدمة", "fa": "تاریخ خدمات", "zh": "服务日期", "ja": "サービス日", "hi": "सेवा तिथि", "he": "תאריך שירות",
       },
-      "Özel Gereksinimler": {
+      "Special Requirements": {
         "en": "Special Requirements", "fr": "Exigences Spéciales", "it": "Requisiti Speciali", "es": "Requisitos Especiales",
         "ar": "متطلبات خاصة", "fa": "نیازهای ویژه", "zh": "特殊要求", "ja": "特別な要件", "hi": "विशेष आवश्यकताएं", "he": "דרישות מיוחדות",
       },
-      "Tutar": {
+      "Amount": {
         "en": "Amount", "fr": "Montant", "it": "Importo", "es": "Cantidad",
         "ar": "المبلغ", "fa": "مبلغ", "zh": "金额", "ja": "金額", "hi": "राशि", "he": "סכום",
       },
-      "Para Birimi": {
+      "Currency": {
         "en": "Currency", "fr": "Devise", "it": "Valuta", "es": "Moneda",
         "ar": "العملة", "fa": "ارز", "zh": "货币", "ja": "通貨", "hi": "मुद्रा", "he": "מטבע",
       },
-      "Gönderici Ülke": {
+      "Sender Country": {
         "en": "Sender Country", "fr": "Pays Expéditeur", "it": "Paese Mittente", "es": "País Remitente",
         "ar": "بلد المرسل", "fa": "کشور فرستنده", "zh": "发送国", "ja": "送信国", "hi": "प्रेषक देश", "he": "מדינת שולח",
       },
-      "Alıcı Ülke": {
+      "Receiver Country": {
         "en": "Recipient Country", "fr": "Pays Destinataire", "it": "Paese Destinatario", "es": "País Destinatario",
         "ar": "بلد المستلم", "fa": "کشور گیرنده", "zh": "接收国", "ja": "受信国", "hi": "प्राप्तकर्ता देश", "he": "מדינת נמען",
       },
-      "Teslim Yöntemi": {
+      "Delivery Method": {
         "en": "Delivery Method", "fr": "Méthode de Livraison", "it": "Metodo di Consegna", "es": "Método de Entrega",
         "ar": "طريقة التسليم", "fa": "روش تحویل", "zh": "交付方式", "ja": "配送方法", "hi": "डिलीवरी विधि", "he": "שיטת משלוח",
       },
-      "Transfer Amacı": {
+      "Transfer Purpose": {
         "en": "Transfer Purpose", "fr": "Objectif du Transfert", "it": "Scopo del Trasferimento", "es": "Propósito de la Transferencia",
         "ar": "الغرض من النقل", "fa": "هدف انتقال", "zh": "转账目的", "ja": "送金目的", "hi": "स्थानांतरण उद्देश्य", "he": "מטרת העברה",
       },
@@ -2080,135 +2093,135 @@ export function PriceOfferPage() {
         "en": "Number of People", "fr": "Nombre de Personnes", "it": "Numero di Persone", "es": "Número de Personas",
         "ar": "عدد الأشخاص", "fa": "تعداد نفر", "zh": "人数", "ja": "人数", "hi": "लोगों की संख्या", "he": "מספר אנשים",
       },
-      "Taşınabilir Asansör": {
+      "Portable Elevator": {
         "en": "Portable Elevator", "fr": "Ascenseur Portable", "it": "Ascensore Portatile", "es": "Ascensor Portátil",
         "ar": "مصعد محمول", "fa": "آسانسور قابل حمل", "zh": "便携式升降机", "ja": "可搬式リフト", "hi": "पोर्टेबल लिफ्ट", "he": "מעלית ניידת",
       },
-      "Ben paketledim": {
+      "I Packed": {
         "en": "I Packed", "fr": "J'ai Emballé", "it": "Ho Imballato", "es": "Yo Empaqueté",
         "ar": "قمت بالتغليف", "fa": "خودم بسته‌بندی کردم", "zh": "我已打包", "ja": "自分で梱包", "hi": "मैंने पैक किया", "he": "ארזתי בעצמי",
       },
-      "Uzman paketlesin": {
+      "Expert Packs": {
         "en": "Expert Should Pack", "fr": "L'Expert Doit Emballer", "it": "L'Esperto Deve Imballare", "es": "El Experto Debe Empaquetar",
         "ar": "يجب على الخبير التغليف", "fa": "متخصص بسته‌بندی کند", "zh": "专家应打包", "ja": "専門家が梱包", "hi": "विशेषज्ञ पैक करे", "he": "מומחה צריך לארוז",
       },
-      "Buzdolabı": {
+      "Refrigerator": {
         "en": "Refrigerator", "fr": "Réfrigérateur", "it": "Frigorifero", "es": "Refrigerador",
         "ar": "ثلاجة", "fa": "یخچال", "zh": "冰箱", "ja": "冷蔵庫", "hi": "रेफ्रिजरेटर", "he": "מקרר",
       },
-      "Çamaşır Makinesi": {
+      "Washing Machine": {
         "en": "Washing Machine", "fr": "Machine à Laver", "it": "Lavatrice", "es": "Lavadora",
         "ar": "غسالة", "fa": "ماشین لباسشویی", "zh": "洗衣机", "ja": "洗濯機", "hi": "वॉशिंग मशीन", "he": "מכונת כביסה",
       },
-      "Gardırop": {
+      "Wardrobe": {
         "en": "Wardrobe", "fr": "Garde-robe", "it": "Guardaroba", "es": "Armario",
         "ar": "خزانة", "fa": "کمد", "zh": "衣柜", "ja": "ワードローブ", "hi": "अलमारी", "he": "ארון",
       },
-      "Piyano": {
+      "Piano": {
         "en": "Piano", "fr": "Piano", "it": "Pianoforte", "es": "Piano",
         "ar": "بيانو", "fa": "پیانو", "zh": "钢琴", "ja": "ピアノ", "hi": "पियानो", "he": "פסנתר",
       },
-      "Kaslı Dolap": {
+      "Safe": {
         "en": "Safe", "fr": "Coffre-fort", "it": "Cassaforte", "es": "Caja Fuerte",
         "ar": "خزنة", "fa": "گاوصندوق", "zh": "保险柜", "ja": "金庫", "hi": "सेफ", "he": "כספת",
       },
-      "Antika": {
+      "Antique": {
         "en": "Antique", "fr": "Antiquité", "it": "Antiquariato", "es": "Antigüedad",
         "ar": "تحفة", "fa": "عتیقه", "zh": "古董", "ja": "アンティーク", "hi": "पुरानी वस्तु", "he": "עתיקות",
       },
-      "Mobilya Montaj": {
+      "Furniture Assembly": {
         "en": "Furniture Assembly", "fr": "Assemblage de Mobilier", "it": "Montaggio Mobili", "es": "Ensamblaje de Muebles",
         "ar": "تركيب الأثاث", "fa": "مونتاژ مبلمان", "zh": "家具组装", "ja": "家具組み立て", "hi": "फर्नीचर असेंबली", "he": "הרכבת ריהוט",
       },
-      "Depolama": {
+      "Storage": {
         "en": "Storage", "fr": "Stockage", "it": "Deposito", "es": "Almacenamiento",
         "ar": "التخزين", "fa": "نگهداری", "zh": "存储", "ja": "保管", "hi": "भंडारण", "he": "אחסון",
       },
-      "Her iki yerde asansör var": {
+      "Elevator at Both": {
         "en": "Elevator at Both Locations", "fr": "Ascenseur aux Deux Endroits", "it": "Ascensore in Entrambe le Posizioni", "es": "Ascensor en Ambos Lugares",
         "ar": "المصعد في كلا المكانين", "fa": "آسانسور در هر دو محل", "zh": "两地都有电梯", "ja": "両方にエレベーター", "hi": "दोनों स्थानों पर लिफ्ट", "he": "מעלית בשני המיקומים",
       },
-      "Sadece çıkışta var": {
+      "Elevator at Origin Only": {
         "en": "Only at Origin", "fr": "Seulement au Départ", "it": "Solo alla Partenza", "es": "Solo en Origen",
         "ar": "فقط في المغادرة", "fa": "فقط در مبدا", "zh": "仅在出发地", "ja": "出発地のみ", "hi": "केवल प्रस्थान पर", "he": "רק במוצא",
       },
-      "Sadece varışta var": {
+      "Elevator at Destination Only": {
         "en": "Only at Destination", "fr": "Seulement à la Destination", "it": "Solo alla Destinazione", "es": "Solo en Destino",
         "ar": "فقط في الوصول", "fa": "فقط در مقصد", "zh": "仅在目的地", "ja": "到着地のみ", "hi": "केवल गंतव्य पर", "he": "רק ביעד",
       },
-      "Asansör yok": {
+      "No Elevator": {
         "en": "No Elevator", "fr": "Pas d'Ascenseur", "it": "Nessun Ascensore", "es": "Sin Ascensor",
         "ar": "لا يوجد مصعد", "fa": "آسانسور نیست", "zh": "无电梯", "ja": "エレベーターなし", "hi": "कोई लिफ्ट नहीं", "he": "אין מעלית",
       },
-      "Küçük": {
+      "Small": {
         "en": "Small", "fr": "Petit", "it": "Piccolo", "es": "Pequeño",
         "ar": "صغير", "fa": "کوچک", "zh": "小", "ja": "小", "hi": "छोटा", "he": "קטן",
       },
-      "Büyük": {
+      "Large": {
         "en": "Large", "fr": "Grand", "it": "Grande", "es": "Grande",
         "ar": "كبير", "fa": "بزرگ", "zh": "大", "ja": "大", "hi": "बड़ा", "he": "גדול",
       },
-      "Karışık": {
+      "Mixed": {
         "en": "Mixed", "fr": "Mixte", "it": "Misto", "es": "Mixto",
         "ar": "مختلط", "fa": "مختلط", "zh": "混合", "ja": "混合", "hi": "मिश्रित", "he": "מעורב",
       },
-      "1 Ay": {
+      "1 Month": {
         "en": "1 Month", "fr": "1 Mois", "it": "1 Mese", "es": "1 Mes",
         "ar": "شهر واحد", "fa": "1 ماه", "zh": "1个月", "ja": "1ヶ月", "hi": "1 महीना", "he": "חודש אחד",
       },
-      "3 Ay": {
+      "3 Months": {
         "en": "3 Months", "fr": "3 Mois", "it": "3 Mesi", "es": "3 Meses",
         "ar": "3 أشهر", "fa": "3 ماه", "zh": "3个月", "ja": "3ヶ月", "hi": "3 महीने", "he": "3 חודשים",
       },
-      "6 Ay": {
+      "6 Months": {
         "en": "6 Months", "fr": "6 Mois", "it": "6 Mesi", "es": "6 Meses",
         "ar": "6 أشهر", "fa": "6 ماه", "zh": "6个月", "ja": "6ヶ月", "hi": "6 महीने", "he": "6 חודשים",
       },
-      "12 Ay": {
+      "12 Months": {
         "en": "12 Months", "fr": "12 Mois", "it": "12 Mesi", "es": "12 Meses",
         "ar": "12 شهر", "fa": "12 ماه", "zh": "12个月", "ja": "12ヶ月", "hi": "12 महीने", "he": "12 חודשים",
       },
-      "Belirsiz": {
+      "Unspecified": {
         "en": "Indefinite", "fr": "Indéfini", "it": "Indefinito", "es": "Indefinido",
         "ar": "غير محدد", "fa": "نامشخص", "zh": "不确定", "ja": "未定", "hi": "अनिश्चित", "he": "לא מוגדר",
       },
-      "Seyrek": {
+      "Rare": {
         "en": "Rarely", "fr": "Rarement", "it": "Raramente", "es": "Raramente",
         "ar": "نادراً", "fa": "به ندرت", "zh": "很少", "ja": "まれに", "hi": "शायद ही कभी", "he": "לעיתים רחוקות",
       },
-      "Ayda 1": {
+      "Monthly": {
         "en": "Once a Month", "fr": "Une Fois par Mois", "it": "Una Volta al Mese", "es": "Una Vez al Mes",
         "ar": "مرة في الشهر", "fa": "ماهانه یک بار", "zh": "每月一次", "ja": "月1回", "hi": "महीने में एक बार", "he": "פעם בחודש",
       },
-      "Haftada 1": {
+      "Weekly": {
         "en": "Once a Week", "fr": "Une Fois par Semaine", "it": "Una Volta a Settimana", "es": "Una Vez a la Semana",
         "ar": "مرة في الأسبوع", "fa": "هفتگی یک بار", "zh": "每周一次", "ja": "週1回", "hi": "सप्ताह में एक बार", "he": "פעם בשבוע",
       },
-      "İsteğe Bağlı": {
+      "Optional": {
         "en": "On Demand", "fr": "Sur Demande", "it": "Su Richiesta", "es": "Bajo Demanda",
         "ar": "حسب الطلب", "fa": "بر اساس تقاضا", "zh": "按需", "ja": "オンデマンド", "hi": "मांग पर", "he": "לפי דרישה",
       },
-      "Beyaz Eşya": {
+      "Appliances": {
         "en": "White Goods", "fr": "Électroménager", "it": "Elettrodomestici", "es": "Electrodomésticos",
         "ar": "الأجهزة البيضاء", "fa": "لوازم خانگی", "zh": "白色家电", "ja": "白物家電", "hi": "व्हाइट गुड्स", "he": "מוצרי חשמל",
       },
-      "İnşaat Atığı": {
+      "Construction Waste": {
         "en": "Construction Waste", "fr": "Déchets de Construction", "it": "Rifiuti Edili", "es": "Residuos de Construcción",
         "ar": "نفايات البناء", "fa": "ضایعات ساختمانی", "zh": "建筑垃圾", "ja": "建設廃棄物", "hi": "निर्माण अपशिष्ट", "he": "פסולת בנייה",
       },
-      "Bahçe Atığı": {
+      "Garden Waste": {
         "en": "Garden Waste", "fr": "Déchets de Jardin", "it": "Rifiuti da Giardino", "es": "Residuos de Jardín",
         "ar": "نفايات الحديقة", "fa": "ضایعات باغ", "zh": "花园垃圾", "ja": "庭の廃棄物", "hi": "बगीचे का कचरा", "he": "פסולת גינה",
       },
-      "Gönderen sağlar": {
+      "Sender Provides": {
         "en": "Sender Provides", "fr": "L'Expéditeur Fournit", "it": "Il Mittente Fornisce", "es": "El Remitente Proporciona",
         "ar": "المرسل يوفر", "fa": "فرستنده فراهم می‌کند", "zh": "发送方提供", "ja": "送信者が提供", "hi": "प्रेषक प्रदान करता है", "he": "השולח מספק",
       },
-      "Daire": {
+      "Apartment": {
         "en": "Apartment", "fr": "Appartement", "it": "Appartamento", "es": "Apartamento",
         "ar": "شقة", "fa": "آپارتمان", "zh": "公寓", "ja": "アパート", "hi": "अपार्टमेंट", "he": "דירה",
       },
-      "Tek Sefer": {
+      "One-time": {
         "en": "One Time", "fr": "Une Fois", "it": "Una Volta", "es": "Una Vez",
         "ar": "مرة واحدة", "fa": "یک بار", "zh": "一次", "ja": "一回", "hi": "एक बार", "he": "פעם אחת",
       },
@@ -2216,7 +2229,7 @@ export function PriceOfferPage() {
         "en": "One Time", "fr": "Une Fois", "it": "Una Volta", "es": "Una Vez",
         "ar": "مرة واحدة", "fa": "یک بار", "zh": "一次", "ja": "一回", "hi": "एक बार", "he": "פעם אחת",
       },
-      "Haftalık": {
+      "Haftalik": {
         "en": "Weekly", "fr": "Hebdomadaire", "it": "Settimanale", "es": "Semanal",
         "ar": "أسبوعي", "fa": "هفتگی", "zh": "每周", "ja": "週次", "hi": "साप्ताहिक", "he": "שבועי",
       },
@@ -2224,31 +2237,31 @@ export function PriceOfferPage() {
         "en": "Villa", "fr": "Villa", "it": "Villa", "es": "Villa",
         "ar": "فيلا", "fa": "ویلا", "zh": "别墅", "ja": "ヴィラ", "hi": "विला", "he": "וילה",
       },
-      "Müstakil Ev": {
+      "Detached House": {
         "en": "Detached House", "fr": "Maison Individuelle", "it": "Casa Indipendente", "es": "Casa Independiente",
         "ar": "منزل منفصل", "fa": "خانه مستقل", "zh": "独立屋", "ja": "一戸建て", "hi": "स्वतंत्र घर", "he": "בית פרטי",
       },
-      "15 Günde 1": {
+      "Bi-weekly": {
         "en": "Every 15 Days", "fr": "Tous les 15 Jours", "it": "Ogni 15 Giorni", "es": "Cada 15 Días",
         "ar": "كل 15 يوم", "fa": "هر 15 روز", "zh": "每15天", "ja": "15日ごと", "hi": "हर 15 दिन", "he": "כל 15 יום",
       },
-      "Aylık": {
+      "Aylik": {
         "en": "Monthly", "fr": "Mensuel", "it": "Mensile", "es": "Mensual",
         "ar": "شهري", "fa": "ماهانه", "zh": "每月", "ja": "月次", "hi": "मासिक", "he": "חודשי",
       },
-      "Günlük": {
+      "Daily": {
         "en": "Daily", "fr": "Quotidien", "it": "Giornaliero", "es": "Diario",
         "ar": "يومي", "fa": "روزانه", "zh": "按天", "ja": "日単位", "hi": "दैनिक", "he": "יומי",
       },
-      "Ofis": {
+      "Office": {
         "en": "Office", "fr": "Bureau", "it": "Ufficio", "es": "Oficina",
         "ar": "مكتب", "fa": "دفتر", "zh": "办公室", "ja": "オフィス", "hi": "कार्यालय", "he": "משרד",
       },
-      "Dükkan": {
+      "Shop": {
         "en": "Shop", "fr": "Magasin", "it": "Negozio", "es": "Tienda",
         "ar": "متجر", "fa": "فروشگاه", "zh": "商店", "ja": "店", "hi": "दुकान", "he": "חנות",
       },
-      "Mağaza": {
+      "Store": {
         "en": "Store", "fr": "Magasin", "it": "Negozio", "es": "Tienda",
         "ar": "متجر", "fa": "فروشگاه", "zh": "商店", "ja": "店", "hi": "दुकान", "he": "חנות",
       },
@@ -2256,59 +2269,59 @@ export function PriceOfferPage() {
         "en": "Seasonal", "fr": "Saisonnier", "it": "Stagionale", "es": "Estacional",
         "ar": "موسمي", "fa": "فصلی", "zh": "季节性", "ja": "季節的", "hi": "मौसमी", "he": "עונתי",
       },
-      "Saatlik": {
+      "Hourly": {
         "en": "Hourly", "fr": "Horaire", "it": "Orario", "es": "Por Hora",
         "ar": "ساعي", "fa": "ساعتی", "zh": "按小时", "ja": "時給", "hi": "घंटे के हिसाब से", "he": "שעתי",
       },
-      "Alıcı sağlar": {
+      "Receiver Provides": {
         "en": "Recipient Provides", "fr": "Le Destinataire Fournit", "it": "Il Destinatario Fornisce", "es": "El Destinatario Proporciona",
         "ar": "المستلم يوفر", "fa": "گیرنده فراهم می‌کند", "zh": "接收方提供", "ja": "受信者が提供", "hi": "प्राप्तकर्ता प्रदान करता है", "he": "הנמען מספק",
       },
-      "Uzman getirsin": {
+      "Expert Brings": {
         "en": "Expert Should Bring", "fr": "L'Expert Doit Apporter", "it": "L'Esperto Deve Portare", "es": "El Experto Debe Traer",
         "ar": "يجب على الخبير إحضار", "fa": "متخصص بیاورد", "zh": "专家应带来", "ja": "専門家が持参", "hi": "विशेषज्ञ लाए", "he": "מומחה צריך להביא",
       },
-      "1-2 Gün": {
+      "1-2 Days": {
         "en": "1-2 Days", "fr": "1-2 Jours", "it": "1-2 Giorni", "es": "1-2 Días",
         "ar": "1-2 يوم", "fa": "1-2 روز", "zh": "1-2天", "ja": "1-2日", "hi": "1-2 दिन", "he": "1-2 ימים",
       },
-      "3-5 Gün": {
+      "3-5 Days": {
         "en": "3-5 Days", "fr": "3-5 Jours", "it": "3-5 Giorni", "es": "3-5 Días",
         "ar": "3-5 أيام", "fa": "3-5 روز", "zh": "3-5天", "ja": "3-5日", "hi": "3-5 दिन", "he": "3-5 ימים",
       },
-      "Otomobil": {
+      "Car": {
         "en": "Car", "fr": "Voiture", "it": "Automobile", "es": "Automóvil",
         "ar": "سيارة", "fa": "خودرو", "zh": "汽车", "ja": "自動車", "hi": "कार", "he": "מכונית",
       },
-      "Karavan": {
+      "RV": {
         "en": "RV / Camper", "fr": "Camping-car", "it": "Camper", "es": "Autocaravana",
         "ar": "عربة سكنية", "fa": "کاروان", "zh": "房车", "ja": "キャンピングカー", "hi": "RV/कैंपर", "he": "קרוואן",
       },
-      "Tekne": {
+      "Boat": {
         "en": "Boat", "fr": "Bateau", "it": "Barca", "es": "Barco",
         "ar": "قارب", "fa": "قایق", "zh": "船", "ja": "ボート", "hi": "नाव", "he": "סירה",
       },
-      "Hemen": {
+      "Immediately": {
         "en": "Immediately", "fr": "Immédiatement", "it": "Immediatamente", "es": "Inmediatamente",
         "ar": "فوراً", "fa": "فوراً", "zh": "立即", "ja": "即座", "hi": "तुरंत", "he": "מיד",
       },
-      "Aynı Gün": {
+      "Same Day": {
         "en": "Same Day", "fr": "Le Même Jour", "it": "Lo Stesso Giorno", "es": "El Mismo Día",
         "ar": "نفس اليوم", "fa": "همان روز", "zh": "当天", "ja": "当日", "hi": "उसी दिन", "he": "אותו יום",
       },
-      "Planlanabilir": {
+      "Schedulable": {
         "en": "Schedulable", "fr": "Planifiable", "it": "Programmabile", "es": "Programable",
         "ar": "قابل للجدولة", "fa": "قابل برنامه‌ریزی", "zh": "可安排", "ja": "スケジュール可能", "hi": "शेड्यूल करने योग्य", "he": "ניתן לתזמון",
       },
-      "Ekonomik": {
+      "Economy": {
         "en": "Economy", "fr": "Économique", "it": "Economico", "es": "Económico",
         "ar": "اقتصادي", "fa": "اقتصادی", "zh": "经济型", "ja": "エコノミー", "hi": "इकोनॉमी", "he": "כלכלי",
       },
-      "Konfor": {
+      "Comfort": {
         "en": "Comfort", "fr": "Confort", "it": "Comfort", "es": "Confort",
         "ar": "راحة", "fa": "راحتی", "zh": "舒适型", "ja": "コンフォート", "hi": "कम्फर्ट", "he": "נוחות",
       },
-      "Lüks": {
+      "Luxury": {
         "en": "Luxury", "fr": "Luxe", "it": "Lusso", "es": "Lujo",
         "ar": "فاخر", "fa": "لوکس", "zh": "豪华型", "ja": "ラグジュアリー", "hi": "लक्जरी", "he": "יוקרה",
       },
@@ -2316,51 +2329,51 @@ export function PriceOfferPage() {
         "en": "VIP", "fr": "VIP", "it": "VIP", "es": "VIP",
         "ar": "VIP", "fa": "VIP", "zh": "VIP", "ja": "VIP", "hi": "VIP", "he": "VIP",
       },
-      "Evrak": {
+      "Documents": {
         "en": "Document", "fr": "Document", "it": "Documento", "es": "Documento",
         "ar": "مستند", "fa": "سند", "zh": "文件", "ja": "書類", "hi": "दस्तावेज", "he": "מסמך",
       },
-      "Küçük Paket": {
+      "Small Package": {
         "en": "Small Package", "fr": "Petit Colis", "it": "Piccolo Pacco", "es": "Paquete Pequeño",
         "ar": "طرد صغير", "fa": "بسته کوچک", "zh": "小包裹", "ja": "小包", "hi": "छोटा पैकेज", "he": "חבילה קטנה",
       },
-      "Orta Boy Koli": {
+      "Medium Box": {
         "en": "Medium Box", "fr": "Boîte Moyenne", "it": "Scatola Media", "es": "Caja Mediana",
         "ar": "صندوق متوسط", "fa": "جعبه متوسط", "zh": "中等箱子", "ja": "中サイズ箱", "hi": "मध्यम बॉक्स", "he": "קופסה בינונית",
       },
-      "Büyük Koli": {
+      "Large Box": {
         "en": "Large Box", "fr": "Grande Boîte", "it": "Scatola Grande", "es": "Caja Grande",
         "ar": "صندوق كبير", "fa": "جعبه بزرگ", "zh": "大箱子", "ja": "大サイズ箱", "hi": "बड़ा बॉक्स", "he": "קופסה גדולה",
       },
-      "Özel / Hassas": {
+      "Special / Fragile": {
         "en": "Special / Fragile", "fr": "Spécial / Fragile", "it": "Speciale / Fragile", "es": "Especial / Frágil",
         "ar": "خاص / هش", "fa": "ویژه / شکننده", "zh": "特殊/易碎", "ja": "特別/壊れやすい", "hi": "विशेष/नाजुक", "he": "מיוחד/שביר",
       },
-      "Zarf": {
+      "Envelope": {
         "en": "Envelope", "fr": "Enveloppe", "it": "Busta", "es": "Sobre",
         "ar": "ظرف", "fa": "پاکت", "zh": "信封", "ja": "封筒", "hi": "लिफाफा", "he": "מעטפה",
       },
-      "5 kg'a kadar": {
+      "Up to 5 kg": {
         "en": "Up to 5 kg", "fr": "Jusqu'à 5 kg", "it": "Fino a 5 kg", "es": "Hasta 5 kg",
         "ar": "حتى 5 كجم", "fa": "تا 5 کیلوگرم", "zh": "最多5公斤", "ja": "5kgまで", "hi": "5 किलो तक", "he": "עד 5 ק\"ג",
       },
-      "15 kg'a kadar": {
+      "Up to 15 kg": {
         "en": "Up to 15 kg", "fr": "Jusqu'à 15 kg", "it": "Fino a 15 kg", "es": "Hasta 15 kg",
         "ar": "حتى 15 كجم", "fa": "تا 15 کیلوگرم", "zh": "最多15公斤", "ja": "15kgまで", "hi": "15 किलो तक", "he": "עד 15 ק\"ג",
       },
-      "30 kg'a kadar": {
+      "Up to 30 kg": {
         "en": "Up to 30 kg", "fr": "Jusqu'à 30 kg", "it": "Fino a 30 kg", "es": "Hasta 30 kg",
         "ar": "حتى 30 كجم", "fa": "تا 30 کیلوگرم", "zh": "最多30公斤", "ja": "30kgまで", "hi": "30 किलो तक", "he": "עד 30 ק\"ג",
       },
-      "Daha Ağır": {
+      "Heavier": {
         "en": "Heavier", "fr": "Plus Lourd", "it": "Più Pesante", "es": "Más Pesado",
         "ar": "أثقل", "fa": "سنگین‌تر", "zh": "更重", "ja": "それ以上", "hi": "अधिक भारी", "he": "כבד יותר",
       },
-      "Ertesi Gün": {
+      "Next Day": {
         "en": "Next Day", "fr": "Jour Suivant", "it": "Giorno Successivo", "es": "Día Siguiente",
         "ar": "اليوم التالي", "fa": "روز بعد", "zh": "次日", "ja": "翌日", "hi": "अगले दिन", "he": "יום למחרת",
       },
-      "Planlı": {
+      "Planned": {
         "en": "Scheduled", "fr": "Planifié", "it": "Programmato", "es": "Programado",
         "ar": "مجدول", "fa": "برنامه‌ریزی شده", "zh": "已安排", "ja": "予定済み", "hi": "निर्धारित", "he": "מתוזמן",
       },
@@ -2368,55 +2381,55 @@ export function PriceOfferPage() {
         "en": "Sedan", "fr": "Berline", "it": "Berlina", "es": "Sedán",
         "ar": "سيدان", "fa": "سدان", "zh": "轿车", "ja": "セダン", "hi": "सेडान", "he": "סדאן",
       },
-      "Limuzin": {
+      "Limousine": {
         "en": "Limousine", "fr": "Limousine", "it": "Limousine", "es": "Limusina",
         "ar": "ليموزين", "fa": "لیموزین", "zh": "豪华轿车", "ja": "リムジン", "hi": "लिमोजिन", "he": "לימוזינה",
       },
-      "Karşılama Panosu": {
+      "Welcome Board": {
         "en": "Welcome Board", "fr": "Panneau d'Accueil", "it": "Cartello di Benvenuto", "es": "Panel de Bienvenida",
         "ar": "لوحة ترحيب", "fa": "تابلو خوش‌آمدگویی", "zh": "欢迎牌", "ja": "ウェルカムボード", "hi": "वेलकम बोर्ड", "he": "לוח ברכה",
       },
-      "İçecek": {
+      "Beverages": {
         "en": "Beverages", "fr": "Boissons", "it": "Bevande", "es": "Bebidas",
         "ar": "مشروبات", "fa": "نوشیدنی", "zh": "饮料", "ja": "飲み物", "hi": "पेय", "he": "משקאות",
       },
-      "Wifi": {
+      "WiFi": {
         "en": "WiFi", "fr": "WiFi", "it": "WiFi", "es": "WiFi",
         "ar": "واي فاي", "fa": "وای‌فای", "zh": "WiFi", "ja": "WiFi", "hi": "WiFi", "he": "WiFi",
       },
-      "Geniş Bagaj": {
+      "Large Trunk": {
         "en": "Large Trunk", "fr": "Grand Coffre", "it": "Bagagliaio Grande", "es": "Maletero Grande",
         "ar": "صندوق كبير", "fa": "صندوق بزرگ", "zh": "大行李箱", "ja": "大型トランク", "hi": "बड़ा ट्रंक", "he": "תא מטען גדול",
       },
-      "Yatarak": {
+      "Lying Down": {
         "en": "Bedridden", "fr": "Alité", "it": "Allettato", "es": "Encamado",
         "ar": "طريح الفراش", "fa": "بستری", "zh": "卧床", "ja": "寝たきり", "hi": "बिस्तर पर", "he": "מרותק למיטה",
       },
-      "Ayakta": {
+      "Standing": {
         "en": "Ambulatory", "fr": "Ambulatoire", "it": "Ambulatorio", "es": "Ambulatorio",
         "ar": "متنقل", "fa": "سرپایی", "zh": "可走动", "ja": "歩行可能", "hi": "चलने योग्य", "he": "אמבולטורי",
       },
-      "Tekerlekli Sandalye": {
+      "Wheelchair": {
         "en": "Wheelchair", "fr": "Fauteuil Roulant", "it": "Sedia a Rotelle", "es": "Silla de Ruedas",
         "ar": "كرسي متحرك", "fa": "صندلی چرخدار", "zh": "轮椅", "ja": "車椅子", "hi": "व्हीलचेयर", "he": "כיסא גלגלים",
       },
-      "Yoğun Bakım": {
+      "Intensive Care": {
         "en": "Intensive Care", "fr": "Soins Intensifs", "it": "Terapia Intensiva", "es": "Cuidados Intensivos",
         "ar": "العناية المركزة", "fa": "مراقبت‌های ویژه", "zh": "重症监护", "ja": "集中治療", "hi": "गहन देखभाल", "he": "טיפול נמרץ",
       },
-      "Paramedik": {
+      "Paramedic": {
         "en": "Paramedic", "fr": "Ambulancier", "it": "Paramedico", "es": "Paramédico",
         "ar": "مسعف", "fa": "پارامدیک", "zh": "护理人员", "ja": "救急救命士", "hi": "पैरामेडिक", "he": "פרמדיק",
       },
-      "Hemşire": {
+      "Nurse": {
         "en": "Nurse", "fr": "Infirmière", "it": "Infermiere", "es": "Enfermera",
         "ar": "ممرضة", "fa": "پرستار", "zh": "护士", "ja": "看護師", "hi": "नर्स", "he": "אחות",
       },
-      "Doktor": {
+      "Doctor": {
         "en": "Doctor", "fr": "Médecin", "it": "Medico", "es": "Médico",
         "ar": "طبيب", "fa": "پزشک", "zh": "医生", "ja": "医師", "hi": "डॉक्टर", "he": "רופא",
       },
-      "Oksijen": {
+      "Oxygen": {
         "en": "Oxygen", "fr": "Oxygène", "it": "Ossigeno", "es": "Oxígeno",
         "ar": "أكسجين", "fa": "اکسیژن", "zh": "氧气", "ja": "酸素", "hi": "ऑक्सीजन", "he": "חמצן",
       },
@@ -2424,7 +2437,7 @@ export function PriceOfferPage() {
         "en": "Monitor", "fr": "Moniteur", "it": "Monitor", "es": "Monitor",
         "ar": "مراقب", "fa": "مانیتور", "zh": "监护仪", "ja": "モニター", "hi": "मॉनिटर", "he": "מוניטור",
       },
-      "Sedye": {
+      "Stretcher": {
         "en": "Stretcher", "fr": "Brancard", "it": "Barella", "es": "Camilla",
         "ar": "نقالة", "fa": "برانکارد", "zh": "担架", "ja": "ストレッチャー", "hi": "स्ट्रेचर", "he": "אלונקה",
       },
@@ -2432,75 +2445,75 @@ export function PriceOfferPage() {
         "en": "Lift", "fr": "Ascenseur", "it": "Ascensore", "es": "Ascensor",
         "ar": "مصعد", "fa": "آسانسور", "zh": "升降机", "ja": "リフト", "hi": "लिफ्ट", "he": "מעלית",
       },
-      "Köpek": {
+      "Dog": {
         "en": "Dog", "fr": "Chien", "it": "Cane", "es": "Perro",
         "ar": "كلب", "fa": "سگ", "zh": "狗", "ja": "犬", "hi": "कुत्ता", "he": "כלב",
       },
-      "Kedi": {
+      "Cat": {
         "en": "Cat", "fr": "Chat", "it": "Gatto", "es": "Gato",
         "ar": "قط", "fa": "گربه", "zh": "猫", "ja": "猫", "hi": "बिल्ली", "he": "חתול",
       },
-      "Kuş": {
+      "Bird": {
         "en": "Bird", "fr": "Oiseau", "it": "Uccello", "es": "Pájaro",
         "ar": "طائر", "fa": "پرنده", "zh": "鸟", "ja": "鳥", "hi": "पक्षी", "he": "ציפור",
       },
-      "Küçük Irk": {
+      "Small Breed": {
         "en": "Small Breed", "fr": "Petite Race", "it": "Razza Piccola", "es": "Raza Pequeña",
         "ar": "سلالة صغيرة", "fa": "نژاد کوچک", "zh": "小型品种", "ja": "小型種", "hi": "छोटी नस्ल", "he": "גזע קטן",
       },
-      "Egzotik": {
+      "Exotic": {
         "en": "Exotic", "fr": "Exotique", "it": "Esotico", "es": "Exótico",
         "ar": "غريب", "fa": "عجیب", "zh": "异国", "ja": "エキゾチック", "hi": "विदेशी", "he": "אקזוטי",
       },
-      "Ben Sağlıyorum": {
+      "I Provide": {
         "en": "I Provide", "fr": "Je Fournis", "it": "Fornisco", "es": "Yo Proporciono",
         "ar": "أوفر", "fa": "خودم فراهم می‌کنم", "zh": "我提供", "ja": "自分で用意", "hi": "मैं प्रदान करता हूं", "he": "אני מספק",
       },
-      "Uzman Sağlasın": {
+      "Expert Provides": {
         "en": "Expert Should Provide", "fr": "L'Expert Doit Fournir", "it": "L'Esperto Deve Fornire", "es": "El Experto Debe Proporcionar",
         "ar": "يجب على الخبير توفير", "fa": "متخصص فراهم کند", "zh": "专家应提供", "ja": "専門家が用意", "hi": "विशेषज्ञ प्रदान करे", "he": "מומחה צריך לספק",
       },
-      "Gerek Yok": {
+      "Not Needed": {
         "en": "Not Needed", "fr": "Pas Nécessaire", "it": "Non Necessario", "es": "No Necesario",
         "ar": "غير مطلوب", "fa": "نیاز نیست", "zh": "不需要", "ja": "不要", "hi": "आवश्यक नहीं", "he": "לא נדרש",
       },
-      "Banka Havalesi": {
+      "Bank Transfer": {
         "en": "Bank Transfer", "fr": "Virement Bancaire", "it": "Bonifico Bancario", "es": "Transferencia Bancaria",
         "ar": "تحويل بنكي", "fa": "انتقال بانکی", "zh": "银行转账", "ja": "銀行振込", "hi": "बैंक ट्रांसफर", "he": "העברה בנקאית",
       },
-      "Nakit Teslim": {
+      "Cash Delivery": {
         "en": "Cash Delivery", "fr": "Livraison en Espèces", "it": "Consegna Contanti", "es": "Entrega en Efectivo",
         "ar": "تسليم نقدي", "fa": "تحویل نقدی", "zh": "现金交付", "ja": "現金配送", "hi": "नकद डिलीवरी", "he": "משלוח מזומן",
       },
-      "Mobil Cüzdan": {
+      "Mobile Wallet": {
         "en": "Mobile Wallet", "fr": "Portefeuille Mobile", "it": "Portafoglio Mobile", "es": "Billetera Móvil",
         "ar": "محفظة محمولة", "fa": "کیف پول موبایل", "zh": "移动钱包", "ja": "モバイルウォレット", "hi": "मोबाइल वॉलेट", "he": "ארנק נייד",
       },
-      "Kapıda Teslim": {
+      "Door Delivery": {
         "en": "Doorstep Delivery", "fr": "Livraison au Pas de la Porte", "it": "Consegna a Domicilio", "es": "Entrega a Domicilio",
         "ar": "تسليم عند الباب", "fa": "تحویل درب منزل", "zh": "上门交付", "ja": "玄関先配送", "hi": "दरवाजे पर डिलीवरी", "he": "משלוח לפתח הבית",
       },
-      "Bireysel": {
+      "Individual": {
         "en": "Personal", "fr": "Personnel", "it": "Personale", "es": "Personal",
         "ar": "شخصي", "fa": "شخصی", "zh": "个人", "ja": "個人", "hi": "व्यक्तिगत", "he": "אישי",
       },
-      "Aile Desteği": {
+      "Family Support": {
         "en": "Family Support", "fr": "Soutien Familial", "it": "Supporto Familiare", "es": "Apoyo Familiar",
         "ar": "دعم الأسرة", "fa": "حمایت خانواده", "zh": "家庭支持", "ja": "家族支援", "hi": "परिवार सहायता", "he": "תמיכה משפחתית",
       },
-      "Eğitim": {
+      "Education": {
         "en": "Education", "fr": "Éducation", "it": "Istruzione", "es": "Educación",
         "ar": "التعليم", "fa": "آموزش", "zh": "教育", "ja": "教育", "hi": "शिक्षा", "he": "חינוך",
       },
-      "Sağlık": {
+      "Health": {
         "en": "Health", "fr": "Santé", "it": "Salute", "es": "Salud",
         "ar": "الصحة", "fa": "سلامت", "zh": "健康", "ja": "健康", "hi": "स्वास्थ्य", "he": "בריאות",
       },
-      "Standart": {
+      "Standard": {
         "en": "Standard", "fr": "Standard", "it": "Standard", "es": "Estándar",
         "ar": "قياسي", "fa": "استاندارد", "zh": "标准", "ja": "標準", "hi": "मानक", "he": "סטנדרטי",
       },
-      "Hızlı": {
+      "Fast": {
         "en": "Fast", "fr": "Rapide", "it": "Veloce", "es": "Rápido",
         "ar": "سريع", "fa": "سریع", "zh": "快速", "ja": "速達", "hi": "तेज़", "he": "מהיר",
       },
@@ -2514,238 +2527,224 @@ export function PriceOfferPage() {
     // Çeviri yoksa, label'ı olduğu gibi döndür (zaten t() ile çevrildiyse çevrilmiş hali, değilse orijinali)
     return label;
   };
-
-  // Backend'den çevirileri yükle ve cache'le (botun çevirdiği kalıcı çeviriler)
-  // localStorage'dan önce yükle (sayfa yenilendiğinde hemen göster)
-  const [backendTranslations, setBackendTranslations] = useState<Record<string, Record<string, string>>>(() => {
-    try {
-      const cached = localStorage.getItem('backend_translations');
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        console.log("📦 localStorage'dan çeviriler yüklendi:", Object.keys(parsed).length, "metin");
-        return parsed;
-      }
-    } catch (error) {
-      console.warn("localStorage'dan çeviri yükleme hatası:", error);
-    }
-    return {};
-  });
   
-  useEffect(() => {
-    // Backend'den tüm diller için çevirileri yükle
-    const loadTranslations = async () => {
-      try {
-        // Tüm diller için çevirileri çek
-        const languages = ["tr", "en", "fr", "it", "es", "ar", "fa", "zh", "ja", "hi", "he"];
-        const allTranslations: Record<string, Record<string, string>> = {};
-        
-        for (const lang of languages) {
-          try {
-            const response = await fetch(`/api/v1/translations/get?language=${lang}`);
-            if (response.ok) {
-              const data = await response.json() as { translations?: Array<{ key: string; value: string; language: string }> };
-              if (data.translations && Array.isArray(data.translations)) {
-                // Backend formatı: [{ key: "One Time", value: "Tek Sefer", language: "tr" }, ...]
-                data.translations.forEach((item) => {
-                  if (item.key && item.value) {
-                    // key = orijinal metin (Türkçe veya İngilizce), value = çevrilmiş metin
-                    if (!allTranslations[item.key]) {
-                      allTranslations[item.key] = {};
-                    }
-                    allTranslations[item.key][lang] = item.value;
-                  }
-                });
-              }
-            }
-          } catch (err) {
-            // Bir dil başarısız olsa bile diğerlerini yüklemeye devam et
-            console.warn(`Çeviriler yüklenemedi (${lang}):`, err);
-          }
-        }
-        
-        // State'i güncelle ve localStorage'a kaydet
-        setBackendTranslations((prev) => {
-          // Önceki çevirilerle birleştir (cache'den gelenler + yeni gelenler)
-          const merged = { ...prev };
-          for (const [key, translations] of Object.entries(allTranslations)) {
-            if (!merged[key]) {
-              merged[key] = {};
-            }
-            merged[key] = { ...merged[key], ...translations };
-          }
-          
-          // localStorage'a kaydet (kalıcılık için)
-          try {
-            localStorage.setItem('backend_translations', JSON.stringify(merged));
-            console.log("💾 Çeviriler localStorage'a kaydedildi:", Object.keys(merged).length, "metin");
-          } catch (error) {
-            console.warn("localStorage'a çeviri kaydetme hatası:", error);
-          }
-          
-          return merged;
-        });
-        
-        console.log("✅ Backend çevirileri yüklendi:", Object.keys(allTranslations).length, "yeni metin");
-      } catch (error) {
-        console.error("❌ Çeviriler yüklenemedi:", error);
-      }
-    };
-    
-    // İlk yükleme: localStorage'dan geldiği için hemen gösterilir, sonra backend'den güncelle
-    void loadTranslations();
-    
-    // Çeviri uygulandığında backend'den yeniden yükle
-    let translationDebounceTimer: ReturnType<typeof setTimeout> | null = null;
-    const handleTranslationApplied = (event: Event) => {
-      const customEvent = event as CustomEvent;
-      const { original, translated } = customEvent.detail || {};
-      
-      // Eğer event detail'de çeviri varsa, direkt state'e ekle (hızlı güncelleme)
-      if (original && translated) {
-        setBackendTranslations((prev) => {
-          const updated = { ...prev };
-          if (!updated[original]) {
-            updated[original] = {};
-          }
-          updated[original][language] = translated;
-          
-          // localStorage'a da kaydet (kalıcılık için)
-          try {
-            localStorage.setItem('backend_translations', JSON.stringify(updated));
-          } catch (error) {
-            console.warn("localStorage'a çeviri kaydetme hatası:", error);
-          }
-          
-          return updated;
-        });
-        console.log(`✅ Çeviri state'e eklendi ve kaydedildi: "${original}" → "${translated}"`);
-      }
-      
-      // Debounce: Birden fazla event geldiğinde sadece sonuncusunu işle
-      if (translationDebounceTimer) {
-        clearTimeout(translationDebounceTimer);
-      }
-      translationDebounceTimer = setTimeout(() => {
-        console.log("🔄 Translation-applied event alındı, çeviriler backend'den yeniden yükleniyor...");
-        void loadTranslations();
-      }, 1000); // 1 saniye bekle, sonra backend'den yükle
-    };
-    
-    window.addEventListener('translation-applied', handleTranslationApplied);
-    
-    // Her 10 saniyede bir güncelle (bot yeni çeviriler eklediğinde) - Daha sık kontrol
-    const interval = setInterval(() => {
-      void loadTranslations();
-    }, 10000); // 30 saniye yerine 10 saniye
-    
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('translation-applied', handleTranslationApplied);
-      if (translationDebounceTimer) {
-        clearTimeout(translationDebounceTimer);
-      }
-    };
-  }, [language]); // language değiştiğinde de yeniden yükle
+  // ❌ DEVRE DIŞI BIRAKILDI - Arka plan çeviri botu durduruldu
+  // useEffect(() => {
+  //   // Backend'den tüm diller için çevirileri yükle
+  //   const loadTranslations = async () => {
+  //     try {
+  //       // Tüm diller için çevirileri çek
+  //       const languages = ["tr", "en", "fr", "it", "es", "ar", "fa", "zh", "ja", "hi", "he"];
+  //       const allTranslations: Record<string, Record<string, string>> = {};
+  //       
+  //       for (const lang of languages) {
+  //         try {
+  //           const response = await fetch(`/api/v1/translations/get?language=${lang}`);
+  //           if (response.ok) {
+  //             const data = await response.json() as { translations?: Array<{ key: string; value: string; language: string }> };
+  //             if (data.translations && Array.isArray(data.translations)) {
+  //               // Backend formatı: [{ key: "One Time", value: "One-time", language: "tr" }, ...]
+  //               data.translations.forEach((item) => {
+  //                 if (item.key && item.value) {
+  //                   // key = orijinal metin (Türkçe veya İngilizce), value = çevrilmiş metin
+  //                   if (!allTranslations[item.key]) {
+  //                     allTranslations[item.key] = {};
+  //                   }
+  //                   allTranslations[item.key][lang] = item.value;
+  //                 }
+  //               });
+  //             }
+  //           }
+  //         } catch (err) {
+  //           // Bir dil başarısız olsa bile diğerlerini yüklemeye devam et
+  //           console.warn(`Translations could not be loaded (${lang}):`, err);
+  //         }
+  //       }
+  //       
+  //       // State'i güncelle ve localStorage'a kaydet
+  //       setBackendTranslations((prev) => {
+  //         // Önceki çevirilerle birleştir (cache'den gelenler + yeni gelenler)
+  //         const merged = { ...prev };
+  //         for (const [key, translations] of Object.entries(allTranslations)) {
+  //           if (!merged[key]) {
+  //             merged[key] = {};
+  //           }
+  //           merged[key] = { ...merged[key], ...translations };
+  //         }
+  //         
+  //         // localStorage'a kaydet (kalıcılık için)
+  //         try {
+  //           localStorage.setItem('backend_translations', JSON.stringify(merged));
+  //           console.log("💾 Translations saved to localStorage:", Object.keys(merged).length, "texts");
+  //         } catch (error) {
+  //           console.warn("Error saving translations to localStorage:", error);
+  //         }
+  //         
+  //         return merged;
+  //       });
+  //       
+  //       console.log("✅ Backend translations loaded:", Object.keys(allTranslations).length, "new texts");
+  //     } catch (error) {
+  //       console.error("❌ Translations could not be loaded:", error);
+  //     }
+  //   };
+  //   
+  //   // İlk yükleme: localStorage'dan geldiği için hemen gösterilir, sonra backend'den güncelle
+  //   void loadTranslations();
+  //   
+  //   // Çeviri uygulandığında backend'den yeniden yükle
+  //   let translationDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+  //   const handleTranslationApplied = (event: Event) => {
+  //     const customEvent = event as CustomEvent;
+  //     const { original, translated } = customEvent.detail || {};
+  //     
+  //     // Eğer event detail'de çeviri varsa, direkt state'e ekle (hızlı güncelleme)
+  //     if (original && translated) {
+  //       setBackendTranslations((prev) => {
+  //         const updated = { ...prev };
+  //         if (!updated[original]) {
+  //           updated[original] = {};
+  //         }
+  //         updated[original][language] = translated;
+  //         
+  //         // localStorage'a da kaydet (kalıcılık için)
+  //         try {
+  //           localStorage.setItem('backend_translations', JSON.stringify(updated));
+  //         } catch (error) {
+  //           console.warn("Error saving translations to localStorage:", error);
+  //         }
+  //         
+  //         return updated;
+  //       });
+  //       console.log(`✅ Translation added to state and saved: "${original}" → "${translated}"`);
+  //     }
+  //     
+  //     // Debounce: Birden fazla event geldiğinde sadece sonuncusunu işle
+  //     if (translationDebounceTimer) {
+  //       clearTimeout(translationDebounceTimer);
+  //     }
+  //     translationDebounceTimer = setTimeout(() => {
+  //       console.log("🔄 Translation-applied event received, reloading translations from backend...");
+  //       void loadTranslations();
+  //     }, 1000); // 1 saniye bekle, sonra backend'den yükle
+  //   };
+  //   
+  //   window.addEventListener('translation-applied', handleTranslationApplied);
+  //   
+  //   // Her 10 saniyede bir güncelle (bot yeni çeviriler eklediğinde) - Daha sık kontrol
+  //   const interval = setInterval(() => {
+  //     void loadTranslations();
+  //   }, 10000); // 30 saniye yerine 10 saniye
+  //   
+  //   return () => {
+  //     clearInterval(interval);
+  //     window.removeEventListener('translation-applied', handleTranslationApplied);
+  //     if (translationDebounceTimer) {
+  //       clearTimeout(translationDebounceTimer);
+  //     }
+  //   };
+  // }, [language]); // language değiştiğinde de yeniden yükle
 
-  // Sayfa yüklendiğinde ve çeviriler yüklendiğinde DOM'a uygula
-  useEffect(() => {
-    const applySavedTranslations = () => {
-      try {
-        // localStorage'dan kaydedilmiş çevirileri yükle
-        const savedTranslations = JSON.parse(localStorage.getItem('manualTranslations') || '{}');
-        
-        if (Object.keys(savedTranslations).length === 0 && Object.keys(backendTranslations).length === 0) {
-          return;
-        }
-
-        console.log(`🔄 ${Object.keys(savedTranslations).length} kaydedilmiş çeviri ve ${Object.keys(backendTranslations).length} backend çevirisi kontrol ediliyor...`);
-
-        // DOM'daki tüm text node'ları bul ve çevir
-        const walker = document.createTreeWalker(
-          document.body,
-          NodeFilter.SHOW_TEXT,
-          {
-            acceptNode: (node) => {
-              // Script ve style tag'lerini atla
-              const parent = node.parentElement;
-              if (!parent || parent.tagName === 'SCRIPT' || parent.tagName === 'STYLE') {
-                return NodeFilter.FILTER_REJECT;
-              }
-              // Boş text node'ları atla
-              if (!node.textContent || node.textContent.trim().length === 0) {
-                return NodeFilter.FILTER_REJECT;
-              }
-              // Zaten çevrilmiş olanları atla
-              if (parent && parent.hasAttribute('data-translated')) {
-                return NodeFilter.FILTER_REJECT;
-              }
-              return NodeFilter.FILTER_ACCEPT;
-            }
-          }
-        );
-
-        let node: Node | null;
-        let appliedCount = 0;
-
-        while ((node = walker.nextNode())) {
-          const text = node.textContent?.trim();
-          if (!text || text.length === 0) continue;
-
-          // Önce localStorage'dan kontrol et
-          let translation = savedTranslations[text];
-          
-          // Eğer localStorage'da yoksa, backend'den kontrol et
-          if (!translation && backendTranslations[text]?.[language]) {
-            translation = backendTranslations[text][language];
-          }
-
-          // Çeviri bulunduysa ve orijinal metinden farklıysa uygula
-          if (translation && translation !== text) {
-            const parent = node.parentElement;
-            if (parent && !parent.hasAttribute('data-translated')) {
-              // Text node'u değiştir
-              node.textContent = translation;
-              
-              // Data attribute ekle
-              parent.setAttribute('data-translated', 'true');
-              parent.setAttribute('data-original-text', text);
-              parent.setAttribute('data-translated-text', translation);
-              
-              appliedCount++;
-            }
-          }
-        }
-
-        if (appliedCount > 0) {
-          console.log(`✅ ${appliedCount} çeviri DOM'a uygulandı`);
-        }
-      } catch (error) {
-        console.error("❌ Çeviriler uygulanırken hata:", error);
-      }
-    };
-
-    // Sayfa yüklendiğinde bir kez uygula
-    const timeout = setTimeout(() => {
-      applySavedTranslations();
-    }, 1500); // 1.5 saniye bekle (DOM tam yüklensin)
-
-    // MutationObserver ile yeni elementler eklendiğinde de uygula
-    const observer = new MutationObserver(() => {
-      applySavedTranslations();
-    });
-
-    if (document.body) {
-      observer.observe(document.body, {
-        childList: true,
-        subtree: true,
-      });
-    }
-
-    return () => {
-      clearTimeout(timeout);
-      observer.disconnect();
-    };
-  }, [backendTranslations, language]); // backendTranslations veya language değiştiğinde tekrar uygula
+  // ❌ DEVRE DIŞI BIRAKILDI - DOM'a çeviri uygulama botu durduruldu
+  // // Sayfa yüklendiğinde ve çeviriler yüklendiğinde DOM'a uygula
+  // useEffect(() => {
+  //   const applySavedTranslations = () => {
+  //     try {
+  //       // localStorage'dan kaydedilmiş çevirileri yükle
+  //       const savedTranslations = JSON.parse(localStorage.getItem('manualTranslations') || '{}');
+  //       
+  //       if (Object.keys(savedTranslations).length === 0 && Object.keys(backendTranslations).length === 0) {
+  //         return;
+  //       }
+  //
+  //       console.log(`🔄 Checking ${Object.keys(savedTranslations).length} saved translations and ${Object.keys(backendTranslations).length} backend translations...`);
+  //
+  //       // DOM'daki tüm text node'ları bul ve çevir
+  //       const walker = document.createTreeWalker(
+  //         document.body,
+  //         NodeFilter.SHOW_TEXT,
+  //         {
+  //           acceptNode: (node) => {
+  //             // Script ve style tag'lerini atla
+  //             const parent = node.parentElement;
+  //             if (!parent || parent.tagName === 'SCRIPT' || parent.tagName === 'STYLE') {
+  //               return NodeFilter.FILTER_REJECT;
+  //             }
+  //             // Boş text node'ları atla
+  //             if (!node.textContent || node.textContent.trim().length === 0) {
+  //               return NodeFilter.FILTER_REJECT;
+  //             }
+  //             // Zaten çevrilmiş olanları atla
+  //             if (parent && parent.hasAttribute('data-translated')) {
+  //               return NodeFilter.FILTER_REJECT;
+  //             }
+  //             return NodeFilter.FILTER_ACCEPT;
+  //           }
+  //         }
+  //       );
+  //
+  //       let node: Node | null;
+  //       let appliedCount = 0;
+  //
+  //       while ((node = walker.nextNode())) {
+  //         const text = node.textContent?.trim();
+  //         if (!text || text.length === 0) continue;
+  //
+  //         // Önce localStorage'dan kontrol et
+  //         let translation = savedTranslations[text];
+  //         
+  //         // Eğer localStorage'da yoksa, backend'den kontrol et
+  //         if (!translation && backendTranslations[text]?.[language]) {
+  //           translation = backendTranslations[text][language];
+  //         }
+  //
+  //         // Çeviri bulunduysa ve orijinal metinden farklıysa uygula
+  //         if (translation && translation !== text) {
+  //           const parent = node.parentElement;
+  //           if (parent && !parent.hasAttribute('data-translated')) {
+  //             // Text node'u değiştir
+  //             node.textContent = translation;
+  //             
+  //             // Data attribute ekle
+  //             parent.setAttribute('data-translated', 'true');
+  //             parent.setAttribute('data-original-text', text);
+  //             parent.setAttribute('data-translated-text', translation);
+  //             
+  //             appliedCount++;
+  //           }
+  //         }
+  //       }
+  //
+  //       if (appliedCount > 0) {
+  //         console.log(`✅ ${appliedCount} translations applied to DOM`);
+  //       }
+  //     } catch (error) {
+  //       console.error("❌ Error applying translations:", error);
+  //     }
+  //   };
+  //
+  //   // Sayfa yüklendiğinde bir kez uygula
+  //   const timeout = setTimeout(() => {
+  //     applySavedTranslations();
+  //   }, 1500); // 1.5 saniye bekle (DOM tam yüklensin)
+  //
+  //   // MutationObserver ile yeni elementler eklendiğinde de uygula
+  //   const observer = new MutationObserver(() => {
+  //     applySavedTranslations();
+  //   });
+  //
+  //   if (document.body) {
+  //     observer.observe(document.body, {
+  //       childList: true,
+  //       subtree: true,
+  //     });
+  //   }
+  //
+  //   return () => {
+  //     clearTimeout(timeout);
+  //     observer.disconnect();
+  //   };
+  // }, [backendTranslations, language]); // backendTranslations veya language değiştiğinde tekrar uygula
 
   const translateFieldOption = (option: string, lang: string): string => {
     // ÖNCE backend'den gelen çeviriyi kontrol et (botun çevirdiği kalıcı çeviriler)
@@ -2755,9 +2754,9 @@ export function PriceOfferPage() {
     
     // İngilizce hardcoded değerleri Türkçe'ye çevir (ters çeviri desteği)
     const reverseMap: Record<string, string> = {
-      "One Time": "Tek Sefer",
-      "No": "Yok",
-      "Yes": "Var",
+      "One Time": "One-time",
+      "No": "None",
+      "Yes": "Yes",
       "Additional Notes": "Ek Notlar",
       "Notes": "Notlar",
     };
@@ -2777,23 +2776,23 @@ export function PriceOfferPage() {
     }
     
     const translations: Record<string, Record<string, string>> = {
-      "Daire": {
+      "Apartment": {
         "en": "Apartment", "fr": "Appartement", "it": "Appartamento", "es": "Apartamento",
         "ar": "شقة", "fa": "آپارتمان", "zh": "公寓", "ja": "アパート", "hi": "अपार्टमेंट", "he": "דירה",
       },
-      "Müstakil Ev": {
+      "Detached House": {
         "en": "Detached House", "fr": "Maison Individuelle", "it": "Casa Indipendente", "es": "Casa Independiente",
         "ar": "منزل منفصل", "fa": "خانه مستقل", "zh": "独立屋", "ja": "一戸建て", "hi": "स्वतंत्र घर", "he": "בית פרטי",
       },
-      "Müstakil": {
+      "Detached": {
         "en": "Detached", "fr": "Individuel", "it": "Indipendente", "es": "Independiente",
         "ar": "منفصل", "fa": "مستقل", "zh": "独立", "ja": "一戸建て", "hi": "स्वतंत्र", "he": "פרטי",
       },
-      "Ofis": {
+      "Office": {
         "en": "Office", "fr": "Bureau", "it": "Ufficio", "es": "Oficina",
         "ar": "مكتب", "fa": "دفتر", "zh": "办公室", "ja": "オフィス", "hi": "कार्यालय", "he": "משרד",
       },
-      "Dükkan": {
+      "Shop": {
         "en": "Shop", "fr": "Magasin", "it": "Negozio", "es": "Tienda",
         "ar": "متجر", "fa": "فروشگاه", "zh": "商店", "ja": "店", "hi": "दुकान", "he": "חנות",
       },
@@ -2801,15 +2800,15 @@ export function PriceOfferPage() {
         "en": "Villa", "fr": "Villa", "it": "Villa", "es": "Villa",
         "ar": "فيلا", "fa": "ویلا", "zh": "别墅", "ja": "ヴィラ", "hi": "विला", "he": "וילה",
       },
-      "Mağaza": {
+      "Store": {
         "en": "Store", "fr": "Magasin", "it": "Negozio", "es": "Tienda",
         "ar": "متجر", "fa": "فروشگاه", "zh": "商店", "ja": "店", "hi": "दुकान", "he": "חנות",
       },
-      "Depo": {
+      "Warehouse": {
         "en": "Warehouse", "fr": "Entrepôt", "it": "Magazzino", "es": "Almacén",
         "ar": "مستودع", "fa": "انبار", "zh": "仓库", "ja": "倉庫", "hi": "गोदाम", "he": "מחסן",
       },
-      "Restoran": {
+      "Restaurant": {
         "en": "Restaurant", "fr": "Restaurant", "it": "Ristorante", "es": "Restaurante",
         "ar": "مطعم", "fa": "رستوران", "zh": "餐厅", "ja": "レストラン", "hi": "रेस्तरां", "he": "מסעדה",
       },
@@ -2817,39 +2816,39 @@ export function PriceOfferPage() {
         "en": "Complex", "fr": "Complexe", "it": "Complesso", "es": "Complejo",
         "ar": "مجمع", "fa": "مجتمع", "zh": "综合体", "ja": "複合施設", "hi": "परिसर", "he": "מתחם",
       },
-      "Ticari": {
+      "Commercial": {
         "en": "Commercial", "fr": "Commercial", "it": "Commerciale", "es": "Comercial",
         "ar": "تجاري", "fa": "تجاری", "zh": "商业", "ja": "商業", "hi": "व्यावसायिक", "he": "מסחרי",
       },
-      "Tesis": {
+      "Facility": {
         "en": "Facility", "fr": "Installation", "it": "Struttura", "es": "Instalación",
         "ar": "منشأة", "fa": "تسهیلات", "zh": "设施", "ja": "施設", "hi": "सुविधा", "he": "מתקן",
       },
-      "Diğer": {
+      "Other": {
         "en": "Other", "fr": "Autre", "it": "Altro", "es": "Otro",
         "ar": "أخرى", "fa": "سایر", "zh": "其他", "ja": "その他", "hi": "अन्य", "he": "אחר",
       },
-      "Hamamböceği": {
+      "Cockroach": {
         "en": "Cockroach", "fr": "Cafard", "it": "Scarafaggio", "es": "Cucaracha",
         "ar": "صرصور", "fa": "سوسک", "zh": "蟑螂", "ja": "ゴキブリ", "hi": "तिलचट्टा", "he": "תיקן",
       },
-      "Karınca": {
+      "Ant": {
         "en": "Ant", "fr": "Fourmi", "it": "Formica", "es": "Hormiga",
         "ar": "نملة", "fa": "مورچه", "zh": "蚂蚁", "ja": "アリ", "hi": "चींटी", "he": "נמלה",
       },
-      "Tahta Kurusu": {
+      "Bedbug": {
         "en": "Bed Bug", "fr": "Punaise de Lit", "it": "Cimice dei Letti", "es": "Chinche",
         "ar": "بق الفراش", "fa": "ساس", "zh": "臭虫", "ja": "トコジラミ", "hi": "बेड बग", "he": "פשפש המיטה",
       },
-      "Fare / Kemirgen": {
+      "Mouse / Rodent": {
         "en": "Mouse / Rodent", "fr": "Souris / Rongeur", "it": "Topo / Roditore", "es": "Ratón / Roedor",
         "ar": "فأر / قارض", "fa": "موش / جوندگان", "zh": "老鼠/啮齿动物", "ja": "ネズミ/げっ歯類", "hi": "चूहा/कृंतक", "he": "עכבר / מכרסם",
       },
-      "Az": {
+      "Low": {
         "en": "Low", "fr": "Faible", "it": "Basso", "es": "Bajo",
         "ar": "قليل", "fa": "کم", "zh": "低", "ja": "低い", "hi": "कम", "he": "נמוך",
       },
-      "Orta": {
+      "Medium": {
         "en": "Medium", "fr": "Moyen", "it": "Medio", "es": "Medio",
         "ar": "متوسط", "fa": "متوسط", "zh": "中等", "ja": "中程度", "hi": "मध्यम", "he": "בינוני",
       },
@@ -2857,55 +2856,55 @@ export function PriceOfferPage() {
         "en": "High", "fr": "Élevé", "it": "Alto", "es": "Alto",
         "ar": "عالي", "fa": "زیاد", "zh": "高", "ja": "高い", "hi": "उच्च", "he": "גבוה",
       },
-      "Yoğun": {
+      "High": {
         "en": "Dense", "fr": "Dense", "it": "Denso", "es": "Denso",
         "ar": "كثيف", "fa": "چگال", "zh": "密集", "ja": "密集", "hi": "घना", "he": "צפוף",
       },
-      "Genel": {
+      "General": {
         "en": "General", "fr": "Général", "it": "Generale", "es": "General",
         "ar": "عام", "fa": "عمومی", "zh": "一般", "ja": "一般", "hi": "सामान्य", "he": "כללי",
       },
-      "Derin Temizlik": {
+      "Deep Cleaning": {
         "en": "Deep Cleaning", "fr": "Nettoyage en Profondeur", "it": "Pulizia Profonda", "es": "Limpieza Profunda",
         "ar": "تنظيف عميق", "fa": "نظافت عمیق", "zh": "深度清洁", "ja": "深層清掃", "hi": "गहरी सफाई", "he": "ניקיון עמוק",
       },
-      "Taşınma Öncesi": {
+      "Pre-Move": {
         "en": "Pre-Move", "fr": "Avant Déménagement", "it": "Pre-Trasloco", "es": "Pre-Mudanza",
         "ar": "قبل الانتقال", "fa": "قبل از نقل مکان", "zh": "搬家前", "ja": "引越し前", "hi": "स्थानांतरण से पहले", "he": "לפני מעבר",
       },
-      "Taşınma Sonrası": {
+      "Post-Move": {
         "en": "Post-Move", "fr": "Après Déménagement", "it": "Post-Trasloco", "es": "Post-Mudanza",
         "ar": "بعد الانتقال", "fa": "بعد از نقل مکان", "zh": "搬家后", "ja": "引越し後", "hi": "स्थानांतरण के बाद", "he": "אחרי מעבר",
       },
-      "Dezenfeksiyon": {
+      "Disinfection": {
         "en": "Disinfection", "fr": "Désinfection", "it": "Disinfezione", "es": "Desinfección",
         "ar": "التعقيم", "fa": "ضدعفونی", "zh": "消毒", "ja": "消毒", "hi": "कीटाणुशोधन", "he": "חיטוי",
       },
-      "Tek Sefer": {
+      "One-time": {
         "en": "One Time", "fr": "Une Fois", "it": "Una Volta", "es": "Una Vez",
         "ar": "مرة واحدة", "fa": "یک بار", "zh": "一次性", "ja": "一回", "hi": "एक बार", "he": "פעם אחת",
       },
-      "Haftalık": {
+      "Weekly": {
         "en": "Weekly", "fr": "Hebdomadaire", "it": "Settimanale", "es": "Semanal",
         "ar": "أسبوعي", "fa": "هفتگی", "zh": "每周", "ja": "週次", "hi": "साप्ताहिक", "he": "שבועי",
       },
-      "15 Günde 1": {
+      "Bi-weekly": {
         "en": "Every 15 Days", "fr": "Tous les 15 Jours", "it": "Ogni 15 Giorni", "es": "Cada 15 Días",
         "ar": "كل 15 يوم", "fa": "هر 15 روز", "zh": "每15天", "ja": "15日ごと", "hi": "हर 15 दिन", "he": "כל 15 יום",
       },
-      "Aylık": {
+      "Monthly": {
         "en": "Monthly", "fr": "Mensuel", "it": "Mensile", "es": "Mensual",
         "ar": "شهري", "fa": "ماهانه", "zh": "每月", "ja": "月次", "hi": "मासिक", "he": "חודשי",
       },
-      "Var": {
+      "Yes": {
         "en": "Yes", "fr": "Oui", "it": "Sì", "es": "Sí",
         "ar": "نعم", "fa": "بله", "zh": "有", "ja": "あり", "hi": "हाँ", "he": "כן",
       },
-      "Kısmen": {
+      "Partial": {
         "en": "Partially", "fr": "Partiellement", "it": "Parzialmente", "es": "Parcialmente",
         "ar": "جزئياً", "fa": "تا حدودی", "zh": "部分", "ja": "部分的", "hi": "आंशिक रूप से", "he": "חלקית",
       },
-      "Yok": {
+      "None": {
         "en": "No", "fr": "Non", "it": "No", "es": "No",
         "ar": "لا", "fa": "خیر", "zh": "无", "ja": "なし", "hi": "नहीं", "he": "לא",
       },
@@ -2913,31 +2912,31 @@ export function PriceOfferPage() {
         "en": "Plaza", "fr": "Place", "it": "Piazza", "es": "Plaza",
         "ar": "ساحة", "fa": "پلازا", "zh": "广场", "ja": "プラザ", "hi": "प्लाजा", "he": "כיכר",
       },
-      "Kumaş": {
+      "Fabric": {
         "en": "Fabric", "fr": "Tissu", "it": "Tessuto", "es": "Tela",
         "ar": "قماش", "fa": "پارچه", "zh": "面料", "ja": "生地", "hi": "कपड़ा", "he": "בד",
       },
-      "Deri": {
+      "Leather": {
         "en": "Leather", "fr": "Cuir", "it": "Pelle", "es": "Cuero",
         "ar": "جلد", "fa": "چرم", "zh": "皮革", "ja": "レザー", "hi": "चमड़ा", "he": "עור",
       },
-      "Süet": {
+      "Suede": {
         "en": "Suede", "fr": "Daim", "it": "Camoscio", "es": "Ante",
         "ar": "جلد ناعم", "fa": "چرم ناپ", "zh": "麂皮", "ja": "スエード", "hi": "सुएड", "he": "סואד",
       },
-      "Kadife": {
+      "Velvet": {
         "en": "Velvet", "fr": "Velours", "it": "Velluto", "es": "Terciopelo",
         "ar": "مخمل", "fa": "مخمل", "zh": "天鹅绒", "ja": "ベルベット", "hi": "मखमल", "he": "קטיפה",
       },
-      "Mikrofiber": {
+      "Microfiber": {
         "en": "Microfiber", "fr": "Microfibre", "it": "Microfibra", "es": "Microfibra",
         "ar": "ألياف دقيقة", "fa": "میکروفایبر", "zh": "超细纤维", "ja": "マイクロファイバー", "hi": "माइक्रोफाइबर", "he": "מיקרו-סיב",
       },
-      "Makine": {
+      "Machine": {
         "en": "Machine", "fr": "Machine", "it": "Macchina", "es": "Máquina",
         "ar": "آلة", "fa": "ماشین", "zh": "机器", "ja": "機械", "hi": "मशीन", "he": "מכונה",
       },
-      "El Dokuması": {
+      "Hand-woven": {
         "en": "Handwoven", "fr": "Tissé à la Main", "it": "Tessuto a Mano", "es": "Tejido a Mano",
         "ar": "منسوج يدوياً", "fa": "دست‌باف", "zh": "手工编织", "ja": "手織り", "hi": "हाथ से बुना", "he": "ארוג ביד",
       },
@@ -2945,23 +2944,23 @@ export function PriceOfferPage() {
         "en": "Shaggy", "fr": "Épais", "it": "Peloso", "es": "Peludo",
         "ar": "شاغي", "fa": "شگی", "zh": "长毛", "ja": "シャギー", "hi": "शैगी", "he": "שאגי",
       },
-      "Yün": {
+      "Wool": {
         "en": "Wool", "fr": "Laine", "it": "Lana", "es": "Lana",
         "ar": "صوف", "fa": "پشم", "zh": "羊毛", "ja": "ウール", "hi": "ऊन", "he": "צמר",
       },
-      "Adresten Alıp Getirme": {
+      "Pickup & Delivery": {
         "en": "Pickup and Return", "fr": "Ramassage et Retour", "it": "Ritiro e Consegna", "es": "Recogida y Entrega",
         "ar": "الاستلام والتسليم", "fa": "تحویل و بازگشت", "zh": "取送", "ja": "回収と返却", "hi": "पिकअप और वापसी", "he": "איסוף והחזרה",
       },
-      "Yerinde": {
+      "On-site": {
         "en": "On Site", "fr": "Sur Place", "it": "In Locale", "es": "En el Lugar",
         "ar": "في الموقع", "fa": "در محل", "zh": "现场", "ja": "現地", "hi": "साइट पर", "he": "במקום",
       },
-      "Tek": {
+      "Single": {
         "en": "Single", "fr": "Simple", "it": "Singolo", "es": "Individual",
         "ar": "مفرد", "fa": "تک", "zh": "单人", "ja": "シングル", "hi": "सिंगल", "he": "יחיד",
       },
-      "Çift": {
+      "Double": {
         "en": "Double", "fr": "Double", "it": "Doppio", "es": "Doble",
         "ar": "مزدوج", "fa": "دو نفره", "zh": "双人", "ja": "ダブル", "hi": "डबल", "he": "זוגי",
       },
@@ -2973,75 +2972,75 @@ export function PriceOfferPage() {
         "en": "King", "fr": "King", "it": "King", "es": "King",
         "ar": "كينغ", "fa": "کینگ", "zh": "King", "ja": "キング", "hi": "किंग", "he": "קינג",
       },
-      "Bebek": {
+      "Baby": {
         "en": "Baby", "fr": "Bébé", "it": "Bambino", "es": "Bebé",
         "ar": "طفل", "fa": "نوزاد", "zh": "婴儿", "ja": "ベビー", "hi": "बेबी", "he": "תינוק",
       },
-      "İçten": {
+      "From Inside": {
         "en": "From Inside", "fr": "De l'Intérieur", "it": "Dall'Interno", "es": "Desde el Interior",
         "ar": "من الداخل", "fa": "از داخل", "zh": "从内部", "ja": "内側から", "hi": "अंदर से", "he": "מבפנים",
       },
-      "Merdiven": {
+      "Ladder": {
         "en": "Ladder", "fr": "Échelle", "it": "Scala", "es": "Escalera",
         "ar": "سلم", "fa": "نردبان", "zh": "梯子", "ja": "はしご", "hi": "सीढ़ी", "he": "סולם",
       },
-      "İskele": {
+      "Scaffold": {
         "en": "Scaffold", "fr": "Échafaudage", "it": "Impalcatura", "es": "Andamio",
         "ar": "سقالة", "fa": "داربست", "zh": "脚手架", "ja": "足場", "hi": "मचान", "he": "פיגום",
       },
-      "Vinç / Sepet": {
+      "Crane / Basket": {
         "en": "Crane / Basket", "fr": "Grue / Panier", "it": "Gru / Cestello", "es": "Grúa / Canasta",
         "ar": "رافعة / سلة", "fa": "جرثقیل / سبد", "zh": "起重机/吊篮", "ja": "クレーン/バスケット", "hi": "क्रेन/टोकरी", "he": "מנוף/סל",
       },
-      "Balkon": {
+      "Balcony": {
         "en": "Balcony", "fr": "Balcon", "it": "Balcone", "es": "Balcón",
         "ar": "شرفة", "fa": "بالکن", "zh": "阳台", "ja": "バルコニー", "hi": "बालकनी", "he": "מרפסת",
       },
-      "Mermer": {
+      "Marble": {
         "en": "Marble", "fr": "Marbre", "it": "Marmo", "es": "Mármol",
         "ar": "رخام", "fa": "مرمر", "zh": "大理石", "ja": "大理石", "hi": "संगमरमर", "he": "שיש",
       },
-      "Granit": {
-        "en": "Granite", "fr": "Granit", "it": "Granito", "es": "Granito",
+      "Granite": {
+        "en": "Granite", "fr": "Granite", "it": "Granito", "es": "Granito",
         "ar": "جرانيت", "fa": "گرانیت", "zh": "花岗岩", "ja": "花崗岩", "hi": "ग्रेनाइट", "he": "גרניט",
       },
-      "Traverten": {
+      "Travertine": {
         "en": "Travertine", "fr": "Travertin", "it": "Travertino", "es": "Travertino",
         "ar": "ترافرتين", "fa": "تراورتن", "zh": "石灰华", "ja": "トラバーチン", "hi": "ट्रैवर्टाइन", "he": "טרוורטין",
       },
-      "Cilalama": {
+      "Polishing": {
         "en": "Polishing", "fr": "Polissage", "it": "Lucidatura", "es": "Pulido",
         "ar": "تلميع", "fa": "صیقل", "zh": "抛光", "ja": "研磨", "hi": "पॉलिशिंग", "he": "ליטוש",
       },
-      "Silim": {
+      "Grinding": {
         "en": "Grinding", "fr": "Meulage", "it": "Smerigliatura", "es": "Molienda",
         "ar": "طحن", "fa": "سایش", "zh": "打磨", "ja": "研削", "hi": "ग्राइंडिंग", "he": "שחיקה",
       },
-      "Parlatma": {
+      "Buffing": {
         "en": "Shining", "fr": "Brillant", "it": "Lucidatura", "es": "Brillante",
         "ar": "تلميع", "fa": "براق", "zh": "抛光", "ja": "光沢", "hi": "चमकाना", "he": "הברקה",
       },
-      "Kristalize": {
+      "Crystallization": {
         "en": "Crystallization", "fr": "Cristallisation", "it": "Cristallizzazione", "es": "Cristalización",
         "ar": "تبلور", "fa": "کریستالیزاسیون", "zh": "结晶", "ja": "結晶化", "hi": "क्रिस्टलीकरण", "he": "גביש",
       },
-      "Mat": {
-        "en": "Matte", "fr": "Mat", "it": "Opaco", "es": "Mate",
+      "Matte": {
+        "en": "Matte", "fr": "Matte", "it": "Opaco", "es": "Mate",
         "ar": "غير لامع", "fa": "مات", "zh": "哑光", "ja": "マット", "hi": "मैट", "he": "מט",
       },
-      "Yarı Parlak": {
+      "Semi-gloss": {
         "en": "Semi-Gloss", "fr": "Semi-Brillant", "it": "Semi-Lucido", "es": "Semi-Brillante",
         "ar": "نصف لامع", "fa": "نیمه براق", "zh": "半光泽", "ja": "セミグロス", "hi": "सेमी-ग्लॉस", "he": "חצי מבריק",
       },
-      "Parlak": {
+      "Glossy": {
         "en": "Glossy", "fr": "Brillant", "it": "Lucido", "es": "Brillante",
         "ar": "لامع", "fa": "براق", "zh": "光泽", "ja": "光沢", "hi": "चमकदार", "he": "מבריק",
       },
-      "Beton": {
+      "Concrete": {
         "en": "Concrete", "fr": "Béton", "it": "Calcestruzzo", "es": "Hormigón",
         "ar": "خرسانة", "fa": "بتن", "zh": "混凝土", "ja": "コンクリート", "hi": "कंक्रीट", "he": "בטון",
       },
-      "Plastik": {
+      "Plastic": {
         "en": "Plastic", "fr": "Plastique", "it": "Plastica", "es": "Plástico",
         "ar": "بلاستيك", "fa": "پلاستیک", "zh": "塑料", "ja": "プラスチック", "hi": "प्लास्टिक", "he": "פלסטיק",
       },
@@ -3049,31 +3048,31 @@ export function PriceOfferPage() {
         "en": "Metal", "fr": "Métal", "it": "Metallo", "es": "Metal",
         "ar": "معدن", "fa": "فلز", "zh": "金属", "ja": "金属", "hi": "धातु", "he": "מתכת",
       },
-      "Cam Fiber": {
+      "Fiberglass": {
         "en": "Fiberglass", "fr": "Fibre de Verre", "it": "Vetroresina", "es": "Fibra de Vidrio",
         "ar": "ألياف زجاجية", "fa": "فیبرگلاس", "zh": "玻璃纤维", "ja": "ガラス繊維", "hi": "फाइबरग्लास", "he": "פיברגלס",
       },
-      "Dış Yıkama": {
+      "Exterior Wash": {
         "en": "Exterior Wash", "fr": "Lavage Extérieur", "it": "Lavaggio Esterno", "es": "Lavado Exterior",
         "ar": "غسيل خارجي", "fa": "شستشوی بیرونی", "zh": "外部清洗", "ja": "外側洗車", "hi": "बाहरी धुलाई", "he": "שטיפה חיצונית",
       },
-      "İç Detay": {
+      "Interior Detail": {
         "en": "Interior Detail", "fr": "Détail Intérieur", "it": "Dettaglio Interno", "es": "Detalle Interior",
         "ar": "تفاصيل داخلية", "fa": "جزئیات داخلی", "zh": "内部细节", "ja": "内装詳細", "hi": "आंतरिक विवरण", "he": "פרט פנימי",
       },
-      "Motor Temizliği": {
+      "Engine Cleaning": {
         "en": "Engine Cleaning", "fr": "Nettoyage du Moteur", "it": "Pulizia Motore", "es": "Limpieza del Motor",
         "ar": "تنظيف المحرك", "fa": "تمیزکاری موتور", "zh": "发动机清洁", "ja": "エンジン清掃", "hi": "इंजन सफाई", "he": "ניקיון מנוע",
       },
-      "Pasta Cila": {
+      "Wax Polish": {
         "en": "Wax Polish", "fr": "Cire", "it": "Cera", "es": "Cera",
         "ar": "تلميع بالشمع", "fa": "واکس", "zh": "打蜡", "ja": "ワックス", "hi": "वैक्स पॉलिश", "he": "שעווה",
       },
-      "Seramik Koruma": {
+      "Ceramic Coating": {
         "en": "Ceramic Coating", "fr": "Revêtement Céramique", "it": "Rivestimento Ceramico", "es": "Revestimiento Cerámico",
         "ar": "طلاء سيراميكي", "fa": "پوشش سرامیک", "zh": "陶瓷涂层", "ja": "セラミックコーティング", "hi": "सिरेमिक कोटिंग", "he": "ציפוי קרמי",
       },
-      "Binek": {
+      "Passenger Car": {
         "en": "Sedan", "fr": "Berline", "it": "Berlina", "es": "Sedán",
         "ar": "سيدان", "fa": "سدان", "zh": "轿车", "ja": "セダン", "hi": "सेडान", "he": "סדאן",
       },
@@ -3085,55 +3084,55 @@ export function PriceOfferPage() {
         "en": "Minivan", "fr": "Monospace", "it": "Monovolume", "es": "Monovolumen",
         "ar": "ميني فان", "fa": "مینی‌ون", "zh": "小型货车", "ja": "ミニバン", "hi": "मिनीवैन", "he": "מיניבוס",
       },
-      "Motosiklet": {
+      "Motorcycle": {
         "en": "Motorcycle", "fr": "Moto", "it": "Motocicletta", "es": "Motocicleta",
         "ar": "دراجة نارية", "fa": "موتورسیکل", "zh": "摩托车", "ja": "オートバイ", "hi": "मोटरसाइकिल", "he": "אופנוע",
       },
-      "1 Gün": {
+      "1 Day": {
         "en": "1 Day", "fr": "1 Jour", "it": "1 Giorno", "es": "1 Día",
         "ar": "يوم واحد", "fa": "1 روز", "zh": "1天", "ja": "1日", "hi": "1 दिन", "he": "יום אחד",
       },
-      "3 Gün": {
+      "3 Days": {
         "en": "3 Days", "fr": "3 Jours", "it": "3 Giorni", "es": "3 Días",
         "ar": "3 أيام", "fa": "3 روز", "zh": "3天", "ja": "3日", "hi": "3 दिन", "he": "3 ימים",
       },
-      "1 Hafta": {
+      "1 Week": {
         "en": "1 Week", "fr": "1 Semaine", "it": "1 Settimana", "es": "1 Semana",
         "ar": "أسبوع واحد", "fa": "1 هفته", "zh": "1周", "ja": "1週間", "hi": "1 सप्ताह", "he": "שבוע אחד",
       },
-      "Daha uzun": {
+      "Longer": {
         "en": "Longer", "fr": "Plus Long", "it": "Più Lungo", "es": "Más Largo",
         "ar": "أطول", "fa": "طولانی‌تر", "zh": "更长", "ja": "それ以上", "hi": "अधिक लंबा", "he": "ארוך יותר",
       },
-      "Adrese Teslim": {
+      "Home Delivery": {
         "en": "Home Delivery", "fr": "Livraison à Domicile", "it": "Consegna a Domicilio", "es": "Entrega a Domicilio",
         "ar": "تسليم منزلي", "fa": "تحویل در منزل", "zh": "送货上门", "ja": "宅配", "hi": "घर पर डिलीवरी", "he": "משלוח הביתה",
       },
-      "Şubeden Teslim": {
+      "Pickup from Branch": {
         "en": "Branch Pickup", "fr": "Retrait en Agence", "it": "Ritiro in Filiale", "es": "Recogida en Sucursal",
         "ar": "استلام من الفرع", "fa": "تحویل از شعبه", "zh": "门店自提", "ja": "店舗受取", "hi": "शाखा से पिकअप", "he": "איסוף מסניף",
       },
-      "Takım Elbise": {
+      "Suit": {
         "en": "Suit", "fr": "Costume", "it": "Abito", "es": "Traje",
         "ar": "بدلة", "fa": "کت و شلوار", "zh": "西装", "ja": "スーツ", "hi": "सूट", "he": "חליפה",
       },
-      "Gelinlik": {
+      "Wedding Dress": {
         "en": "Wedding Dress", "fr": "Robe de Mariée", "it": "Abito da Sposa", "es": "Vestido de Novia",
         "ar": "فستان زفاف", "fa": "لباس عروس", "zh": "婚纱", "ja": "ウェディングドレス", "hi": "शादी की पोशाक", "he": "שמלת כלה",
       },
-      "Perde": {
+      "Curtain": {
         "en": "Curtain", "fr": "Rideau", "it": "Tenda", "es": "Cortina",
         "ar": "ستارة", "fa": "پرده", "zh": "窗帘", "ja": "カーテン", "hi": "पर्दा", "he": "וילון",
       },
-      "Mont": {
+      "Coat": {
         "en": "Coat", "fr": "Manteau", "it": "Cappotto", "es": "Abrigo",
         "ar": "معطف", "fa": "کت", "zh": "外套", "ja": "コート", "hi": "कोट", "he": "מעיל",
       },
-      "Şubeye Teslim": {
+      "Delivery to Branch": {
         "en": "Deliver to Branch", "fr": "Livrer à l'Agence", "it": "Consegnare alla Filiale", "es": "Entregar en Sucursal",
         "ar": "تسليم للفرع", "fa": "تحویل به شعبه", "zh": "送至门店", "ja": "店舗へ配送", "hi": "शाखा में डिलीवरी", "he": "משלוח לסניף",
       },
-      "Adresten Alış": {
+      "Pickup from Address": {
         "en": "Pickup from Address", "fr": "Ramassage à l'Adresse", "it": "Ritiro dall'Indirizzo", "es": "Recogida en Dirección",
         "ar": "استلام من العنوان", "fa": "تحویل از آدرس", "zh": "上门取件", "ja": "住所から回収", "hi": "पते से पिकअप", "he": "איסוף מהכתובת",
       },
@@ -3181,7 +3180,7 @@ export function PriceOfferPage() {
         "en": "Flexible", "fr": "Flexible", "it": "Flessibile", "es": "Flexible",
         "ar": "مرن", "fa": "انعطاف‌پذیر", "zh": "灵活", "ja": "柔軟", "hi": "लचीला", "he": "גמיש",
       },
-      "Tuğla": {
+      "Brick": {
         "en": "Brick", "fr": "Brique", "it": "Mattone", "es": "Ladrillo",
         "ar": "طوب", "fa": "آجر", "zh": "砖", "ja": "レンガ", "hi": "ईंट", "he": "לבנה",
       },
@@ -3205,15 +3204,15 @@ export function PriceOfferPage() {
         "en": "Landscape", "fr": "Paysage", "it": "Paesaggio", "es": "Paisaje",
         "ar": "منظر طبيعي", "fa": "منظر", "zh": "景观", "ja": "ランドスケープ", "hi": "लैंडस्केप", "he": "נוף",
       },
-      "Şehir İçi": {
+      "Within City": {
         "en": "In-City", "fr": "Intra-ville", "it": "In Città", "es": "Intra-ciudad",
         "ar": "داخل المدينة", "fa": "درون شهری", "zh": "市内", "ja": "市内", "hi": "शहर के अंदर", "he": "בתוך העיר",
       },
-      "Havaalanı": {
+      "Airport": {
         "en": "Airport", "fr": "Aéroport", "it": "Aeroporto", "es": "Aeropuerto",
         "ar": "مطار", "fa": "فرودگاه", "zh": "机场", "ja": "空港", "hi": "हवाई अड्डा", "he": "שדה תעופה",
       },
-      "Etkinlik": {
+      "Event": {
         "en": "Event", "fr": "Événement", "it": "Evento", "es": "Evento",
         "ar": "حدث", "fa": "رویداد", "zh": "活动", "ja": "イベント", "hi": "कार्यक्रम", "he": "אירוע",
       },
@@ -3233,7 +3232,7 @@ export function PriceOfferPage() {
         "en": "Decorative", "fr": "Décoratif", "it": "Decorativo", "es": "Decorativo",
         "ar": "زخرفي", "fa": "تزئینی", "zh": "装饰", "ja": "装飾", "hi": "सजावटी", "he": "דקורטיבי",
       },
-      "Mobilya": {
+      "Furniture": {
         "en": "Furniture", "fr": "Mobilier", "it": "Mobili", "es": "Muebles",
         "ar": "أثاث", "fa": "مبلمان", "zh": "家具", "ja": "家具", "hi": "फर्नीचर", "he": "ריהוט",
       },
@@ -3249,19 +3248,19 @@ export function PriceOfferPage() {
         "en": "Epoxy", "fr": "Époxy", "it": "Epossidico", "es": "Epoxi",
         "ar": "إيبوكسي", "fa": "اپوکسی", "zh": "环氧", "ja": "エポキシ", "hi": "एपॉक्सी", "he": "אפוקסי",
       },
-      "Montaj": {
+      "Installation": {
         "en": "Assembly", "fr": "Assemblage", "it": "Montaggio", "es": "Ensamblaje",
         "ar": "التجميع", "fa": "مونتاژ", "zh": "组装", "ja": "組み立て", "hi": "असेंबली", "he": "הרכבה",
       },
-      "Tamir": {
+      "Repair": {
         "en": "Repair", "fr": "Réparation", "it": "Riparazione", "es": "Reparación",
         "ar": "الإصلاح", "fa": "تعمیر", "zh": "维修", "ja": "修理", "hi": "मरम्मत", "he": "תיקון",
       },
-      "Kilit": {
+      "Lock": {
         "en": "Lock", "fr": "Serrure", "it": "Serratura", "es": "Cerradura",
         "ar": "القفل", "fa": "قفل", "zh": "锁", "ja": "ロック", "hi": "ताला", "he": "מנעול",
       },
-      "Ayarlama": {
+      "Adjustment": {
         "en": "Adjustment", "fr": "Réglage", "it": "Regolazione", "es": "Ajuste",
         "ar": "التعديل", "fa": "تنظیم", "zh": "调整", "ja": "調整", "hi": "समायोजन", "he": "התאמה",
       },
@@ -3273,7 +3272,7 @@ export function PriceOfferPage() {
         "en": "48 Hours", "fr": "48 Heures", "it": "48 Ore", "es": "48 Horas",
         "ar": "48 ساعة", "fa": "48 ساعت", "zh": "48小时", "ja": "48時間", "hi": "48 घंटे", "he": "48 שעות",
       },
-      "Planlanabilir": {
+      "Schedulable": {
         "en": "Plannable", "fr": "Planifiable", "it": "Pianificabile", "es": "Planificable",
         "ar": "قابل للتخطيط", "fa": "قابل برنامه‌ریزی", "zh": "可计划", "ja": "計画可能", "hi": "योजनाबद्ध", "he": "ניתן לתכנן",
       },
@@ -3285,7 +3284,148 @@ export function PriceOfferPage() {
     return translations[option]?.[lang] || option;
   };
 
+  // Backend'den gelen fieldsSchema'daki Türkçe metinleri çeviren fonksiyon
+  const translateBackendSchema = (schema: FieldDefinition[]): FieldDefinition[] => {
+    const turkishToEnglish: Record<string, string> = {
+      // Seviye seçenekleri
+      "Acemi": "Beginner",
+      "Başlangıç": "Beginner",
+      "Yeni Başlayan": "Beginner",
+      "Orta": "Intermediate",
+      "İleri": "Advanced",
+      "Uzman": "Professional",
+      "Uzman (Expert)": "Expert",
+      "Sınav Hazırlık": "Exam Preparation",
+      // Label'lar
+      "Seviye": "Level",
+      "Yaş Grubu": "Age Group",
+      "Ders Sıklığı": "Lesson Frequency",
+      "Seans Süresi": "Session Duration",
+      "Ders Lokasyonu": "Lesson Location",
+      "Öğrenci Evi": "Student's Home",
+      "Eğitmen Adresi": "Instructor's Address",
+      "Kurs Merkezi": "Course Center",
+      "Uygun Ortak Nokta": "Suitable Common Point",
+      "Tercih Edilen Platform": "Preferred Platform",
+      "Ek Notlar": "Additional Notes",
+      // Sıklık seçenekleri
+      "Haftada 2": "2 Times per Week",
+      "Yoğun Program": "Intensive Program",
+      "Tek Seferlik": "One-time",
+      // Süre seçenekleri
+      "45 dk": "45 min",
+      "60 dk": "60 min",
+      "90 dk": "90 min",
+      "120 dk": "120 min",
+      "30 dk": "30 min",
+      "75 dk": "75 min",
+      // Para transferi seçenekleri
+      "Banka Havalesi": "Bank Transfer",
+      "Banka Havalesi (SWIFT)": "Bank Transfer (SWIFT)",
+      "Ekonomik": "Economy",
+      "Ekonomik (1-3 gün)": "Economy (1-3 days)",
+      "Gönderen": "Sender",
+      "Alıcı": "Receiver",
+      // İş ilanları seçenekleri
+      "Tam Zamanlı": "Full-Time",
+      "Yarı Zamanlı": "Part-Time",
+      "Proje Bazlı": "Project-Based",
+      "Dönemsel": "Seasonal",
+      "Günlük": "Daily",
+      "Serbest": "Freelance",
+      // Deneyim seviyeleri
+      "Tecrübeli": "Experienced",
+      // Vardiya seçenekleri
+      "Gündüz": "Daytime",
+      "Gece": "Night",
+      "Vardiyalı": "Shift",
+      "Esnek": "Flexible",
+      "Esnek (Flexible)": "Flexible",
+      // Araç seçenekleri
+      "Sedan": "Sedan",
+      "Araç Sahibi": "Vehicle Owner",
+      "Kendi Aracı Var": "Own Vehicle",
+      "Araç Gerekli": "Vehicle Required",
+      // Paket seçenekleri
+      "Döküman": "Document",
+      "Paket": "Package",
+      "Kargo": "Cargo",
+      // Teslimat aciliyeti
+      "Hemen": "Immediately",
+      "Acil": "Urgent",
+      "Normal": "Normal",
+      // Deneyim yılları
+      "1-3 Yıl": "1-3 Years",
+      "3-5 Yıl": "3-5 Years",
+      "5+ Yıl": "5+ Years",
+      "Yıl": "Years",
+      // Vardiya seçenekleri (ek - yazım hatası düzeltmesi)
+      "Houseening": "Daytime",
+      // Araç tipleri (ek)
+      "Minivan": "Minivan",
+      "SUV": "SUV",
+      "Pickup": "Pickup",
+      "Van": "Van",
+      // Paket tipleri (ek)
+      "Zarf": "Envelope",
+      // Hasta durumu
+      "Ayakta": "Ambulatory",
+      "Yatakta": "Non-Ambulatory",
+      "Tekerlekli Sandalye": "Wheelchair",
+      // Ekipman ihtiyaçları
+      "Kaldırma / Lift": "Lift / Lifting",
+      "Oksijen": "Oxygen",
+      "Tıbbi Ekipman": "Medical Equipment",
+    };
+
+    return schema.map((field) => {
+      const translated: FieldDefinition = { ...field };
+      
+      // Label'ı çevir (case-insensitive ve kısmi eşleşme)
+      if (field.label) {
+        const labelLower = field.label.trim();
+        // Tam eşleşme kontrolü
+        if (turkishToEnglish[labelLower]) {
+          translated.label = turkishToEnglish[labelLower];
+        } else {
+          // Kısmi eşleşme kontrolü (içinde geçiyorsa)
+          for (const [turkish, english] of Object.entries(turkishToEnglish)) {
+            if (labelLower.includes(turkish) || turkish.includes(labelLower)) {
+              translated.label = english;
+              break;
+            }
+          }
+        }
+      }
+      
+      // Options'ı çevir (case-insensitive ve kısmi eşleşme)
+      if (field.options && Array.isArray(field.options)) {
+        translated.options = field.options.map((opt) => {
+          if (typeof opt === 'string') {
+            const optTrimmed = opt.trim();
+            // Tam eşleşme kontrolü
+            if (turkishToEnglish[optTrimmed]) {
+              return turkishToEnglish[optTrimmed];
+            }
+            // Kısmi eşleşme kontrolü (parantez içindeki metinleri de kontrol et)
+            for (const [turkish, english] of Object.entries(turkishToEnglish)) {
+              if (optTrimmed.includes(turkish)) {
+                // Parantez içindeki metni de çevir
+                return optTrimmed.replace(turkish, english);
+              }
+            }
+          }
+          return opt;
+        });
+      }
+      
+      return translated;
+    });
+  };
+
   const fieldDefinitions = useMemo(() => {
+    let template: FieldDefinition[] | null = null;
+    
     // ÖNCE backend'den gelen fieldsSchema'yı kontrol et
     if (selectedServiceDefinition?.fieldsSchema) {
       try {
@@ -3297,29 +3437,73 @@ export function PriceOfferPage() {
           parsedSchema = selectedServiceDefinition.fieldsSchema as FieldDefinition[];
         }
         
-        // Eğer geçerli bir array ise, onu kullan
+        // Eğer geçerli bir array ise, onu kullan ve Türkçe metinleri çevir
         if (parsedSchema && Array.isArray(parsedSchema) && parsedSchema.length > 0) {
-          return parsedSchema;
+          template = translateBackendSchema(parsedSchema);
         }
       } catch (error) {
-        console.error("❌ Backend fieldsSchema parse hatası:", error);
+        console.error("❌ Backend fieldsSchema parse error:", error);
         // Hata varsa fallback'e geç
       }
     }
     
+    // Backend'den schema yoksa, frontend template'lerini kullan
+    if (!template) {
     // Henüz hizmet seçilmemişse
     if (!selectedServiceSlug) {
-      return getDefaultTemplate(language);
+        template = getDefaultTemplate(language);
+      } else if (selectedCategory === "reklam-dagitim") {
+        // Reklam Dağıtım kategorisindeki tüm hizmetler için özel şablon
+        template = getReklamDagitimTemplate(language);
+      } else {
+        // Diğerleri için slug bazlı şablon, yoksa varsayılan
+        template = SERVICE_TEMPLATES[selectedServiceSlug] ?? getDefaultTemplate(language);
+      }
     }
-
-    // Reklam Dağıtım kategorisindeki tüm hizmetler için özel şablon
-    if (selectedCategory === "reklam-dagitim") {
-      return getReklamDagitimTemplate(language);
+    
+    // TEMİZLİK hizmetleri için, eğer relatedServices veya extraServices yoksa ekle
+    if (template && selectedCategory === "temizlik" && selectedServiceSlug) {
+      const hasRelatedServices = template.some(f => f.key === "relatedServices" || f.key === "extraServices");
+      if (!hasRelatedServices) {
+        // Temizlik hizmetine özel ek hizmetler listesi
+        const cleaningRelatedServices: FieldDefinition = {
+          key: "relatedServices",
+          label: "Additional Related Services",
+          type: "chips",
+          options: [
+            "Window Cleaning",
+            "Carpet Cleaning",
+            "Sofa Cleaning",
+            "Mattress Cleaning",
+            "Deep Cleaning",
+            "Disinfection",
+            "Marble Polishing",
+            "Pest Control",
+          ],
+        };
+        template = [...template, cleaningRelatedServices];
+      }
     }
-
-    // Diğerleri için slug bazlı şablon, yoksa varsayılan
-    return SERVICE_TEMPLATES[selectedServiceSlug] ?? getDefaultTemplate(language);
+    
+    return template;
   }, [selectedCategory, selectedServiceSlug, language, selectedServiceDefinition]);
+
+  // Hizmet değiştiğinde form state'ini temizle ve yeni hizmet için default değerleri ayarla
+  useEffect(() => {
+    // Yeni hizmet için default değerleri ayarla
+    const newValues: DynamicValues = {};
+    
+    // Eğer fieldDefinitions varsa, default değerleri ayarla
+    if (fieldDefinitions && fieldDefinitions.length > 0) {
+      fieldDefinitions.forEach((field) => {
+        if (field.defaultValue !== undefined) {
+          newValues[field.key] = field.defaultValue;
+        }
+      });
+    }
+    
+    setDynamicValues(newValues);
+  }, [selectedServiceSlug, fieldDefinitions]);
  
   // Para transferi için kur bilgisi
   useEffect(() => {
@@ -4040,15 +4224,15 @@ export function PriceOfferPage() {
     <div className="price-offer-page">
       <header className="price-offer-header" style={{ position: "relative" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 20px", backgroundColor: "#fff", borderBottom: "1px solid #e2e8f0" }}>
-          <LanguageSelector reverse={true} />
-          <LanguageSelector />
-        </div>
-        <nav className="price-offer-nav">
-          <a href="/" className="logo">
+          <div className="language-selector--mobile-compact">
+            <LanguageSelector reverse={true} />
+          </div>
+          <a href="/" className="logo" style={{ position: "absolute", left: "50%", transform: "translateX(-44%)", display: "flex", alignItems: "center", gap: "12px" }}>
             <img 
               src="/images/canada-flag.png" 
               alt="Kanada Bayrağı" 
               className="logo-flag"
+              style={{ marginRight: "0" }}
               onError={(e) => {
                 const target = e.currentTarget;
                 target.style.display = 'none';
@@ -4058,8 +4242,25 @@ export function PriceOfferPage() {
                 target.parentNode?.insertBefore(emoji, target);
               }}
             />
-            CanadaWork
+            <span style={{ margin: "0 8px" }}>CanadaWork</span>
+            <img 
+              src="/images/canada-flag.png" 
+              alt="Kanada Bayrağı" 
+              className="logo-flag logo-flag-right"
+              style={{ marginLeft: "0" }}
+              onError={(e) => {
+                const target = e.currentTarget;
+                target.style.display = 'none';
+                const emoji = document.createElement('span');
+                emoji.textContent = '🇨🇦';
+                emoji.className = 'logo-flag logo-flag-right';
+                target.parentNode?.insertBefore(emoji, target);
+              }}
+            />
           </a>
+          <LanguageSelector />
+        </div>
+        <nav className="price-offer-nav">
           <ul className="nav-categories" aria-label={t("categoryPage.serviceCategories")}>
             {topCategoryLinks.map((item) => {
               const iconKey = pathToServiceIconKey[item.href];
@@ -4112,13 +4313,10 @@ export function PriceOfferPage() {
               </a>
             ) : null}
           </div>
-          <button type="button" className="mobile-menu-btn" aria-label={t("common.openMenu")}>
-            ☰
-          </button>
         </nav>
       </header>
       {isAuthenticated ? (
-        <div className="price-offer-columns">
+        <div key="price-offer-authenticated" className="price-offer-columns">
           <aside className="column column--menu">
             <nav>
               <ul>
@@ -4141,7 +4339,7 @@ export function PriceOfferPage() {
           </aside>
 
           <section className="column column--services">
-            <h2>{t("common.service")}</h2>
+            <h2 key="services-heading">{language === "tr" ? "Hizmet" : "Service"}</h2>
             <div className="service-list">
               {servicesForCategory.map((service) => {
                 const translatedName = translateServiceName(service.name, language);
@@ -4160,9 +4358,9 @@ export function PriceOfferPage() {
             </div>
           </section>
 
-        <section className="column column--form">
+        <section key={`price-offer-form-section-${isAuthenticated ? 'auth' : 'guest'}`} className="column column--form">
           {/* Servis Arama Motoru */}
-          <div className="service-search-wrapper">
+          <div key={`price-offer-search-wrapper-${isAuthenticated ? 'auth' : 'guest'}`} className="service-search-wrapper">
             <div className="service-search-bar">
               <input
                 type="text"
@@ -4213,7 +4411,7 @@ export function PriceOfferPage() {
           </div>
           
           {selectedServiceDefinition ? (
-            <form className="offer-form" onSubmit={handleSubmit}>
+            <form key={`price-offer-form-${isAuthenticated ? 'auth' : 'guest'}`} className="offer-form" onSubmit={handleSubmit}>
               <section className="form-section general-info">
                 <h3>{t("forms.generalInformation")}</h3>
                 <div className="grid">
@@ -4495,12 +4693,19 @@ export function PriceOfferPage() {
                 )}
               </section>
 
-              <section className="form-section">
+              <section key={`price-offer-contact-section-${isAuthenticated ? 'auth' : 'guest'}`} className="form-section">
                 <h3>{t("forms.contactAndQuote")}</h3>
-                <div className="grid">
-                  <div className="field span-4">
+                <div key={`price-offer-contact-grid-${isAuthenticated ? 'auth' : 'guest'}`} className="grid">
+                  <div key={`price-offer-fullname-field-${isAuthenticated ? 'auth' : 'guest'}`} className="field span-4">
                     <label>{t("forms.fullName")}</label>
                 <input
+                      key={`price-offer-fullname-input-${isAuthenticated ? 'auth' : 'guest'}`}
+                      id={`price-offer-fullname-input-${isAuthenticated ? 'auth' : 'guest'}`}
+                      name="fullName"
+                      data-component="form-input"
+                      data-field="fullName"
+                      data-page="price-offer"
+                      data-auth={isAuthenticated ? 'true' : 'false'}
                       value={formState.fullName}
                       onChange={(event) => handleFormChange("fullName", event.target.value)}
                   required
@@ -4984,7 +5189,9 @@ export function PriceOfferPage() {
       </section>
       
       <footer className="price-offer-page__footer">
-        © 2025 <a href="https://www.canadawork.ca" target="_blank" rel="noopener noreferrer">CanadaWork.ca</a> {t("common.allRightsReserved")} <span className="footer-emblem" aria-hidden="true">🦁 {t("landing.design")}</span>
+        © 2025 <a href="https://www.canadawork.ca" target="_blank" rel="noopener noreferrer">CanadaWork.ca</a> {t("common.allRightsReserved")} <span className="footer-emblem" aria-hidden="true">
+            <img src="/images/logo-small.png.png" alt="Design" style={{ width: "24px", height: "24px", verticalAlign: "middle" }} />
+          </span>
       </footer>
       
       {/* Seçili metin çeviri popup'ı */}
@@ -5537,292 +5744,958 @@ const CLEANING_TEMPLATES: Record<string, FieldDefinition[]> = (() => {
     assign(names.map((name) => slugify(name)), fields);
   };
 
-  const generalCleaning: FieldDefinition[] = [
+  // Home Cleaning - Özel form
+  const homeCleaning: FieldDefinition[] = [
     {
       key: "propertyType",
-      label: "Mekan Türü",
+      label: "Property Type",
       type: "select",
-      options: ["Daire", "Müstakil Ev", "Ofis", "Dükkan", "Villa"],
+      options: ["Apartment", "Detached House", "Villa", "Townhouse"],
+      required: true,
     },
-    { key: "floorArea", label: "Alan (m²)", type: "number", min: 20, required: true },
-    { key: "roomCount", label: "Oda Sayısı", type: "number", min: 1 },
-    { key: "bathroomCount", label: "Banyo / WC Sayısı", type: "number", min: 1 },
+    { key: "floorArea", label: "Area (m²)", type: "number", min: 30, max: 1000, required: true },
+    { key: "roomCount", label: "Number of Rooms", type: "number", min: 1, max: 15 },
+    { key: "bathroomCount", label: "Number of Bathrooms", type: "number", min: 1, max: 6 },
+    { key: "bedroomCount", label: "Number of Bedrooms", type: "number", min: 0, max: 10 },
     {
       key: "serviceScope",
-      label: "Temizlik Detayı",
+      label: "Cleaning Details",
       type: "chips",
-      options: ["Genel", "Derin Temizlik", "Taşınma Öncesi", "Taşınma Sonrası", "Dezenfeksiyon"],
+      options: ["General Cleaning", "Deep Cleaning", "Kitchen Deep Clean", "Bathroom Deep Clean", "Pre-Move", "Post-Move", "Disinfection"],
+      required: true,
+    },
+    {
+      key: "includeAreas",
+      label: "Areas to Clean",
+      type: "chips",
+      options: ["Kitchen", "Bathrooms", "Bedrooms", "Living Room", "Basement", "Attic", "Garage", "Balcony", "Windows Inside", "Inside Cabinets"],
+    },
+    {
+      key: "occupancy",
+      label: "Occupancy Status",
+      type: "select",
+      options: ["Occupied", "Vacant", "Moving In", "Moving Out"],
+    },
+    {
+      key: "petPresence",
+      label: "Has Pets",
+      type: "checkbox",
+      defaultValue: false,
     },
     {
       key: "frequency",
-      label: "Tekrar Sıklığı",
+      label: "Service Frequency",
       type: "select",
-      options: ["Tek Sefer", "Haftalık", "15 Günde 1", "Aylık"],
+      options: ["One-time", "Weekly", "Bi-weekly", "Monthly"],
     },
-    { key: "preferredDate", label: "Tercih Edilen Tarih", type: "text" },
-    { key: "notes", label: "Özel Notlar", type: "text" },
+    {
+      key: "materialPreference",
+      label: "Cleaning Material",
+      type: "select",
+      options: ["Materials from Professional", "Materials from Client", "Eco-Friendly Products"],
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Window Cleaning",
+        "Carpet Cleaning",
+        "Sofa Cleaning",
+        "Mattress Cleaning",
+        "Curtain Cleaning",
+        "Oven Deep Clean",
+        "Refrigerator Clean",
+        "Disinfection",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Shop Cleaning - Özel form
+  const shopCleaning: FieldDefinition[] = [
+    {
+      key: "shopType",
+      label: "Shop Type",
+      type: "select",
+      options: ["Retail Store", "Restaurant", "Cafe", "Boutique", "Market", "Other"],
+      required: true,
+    },
+    { key: "floorArea", label: "Shop Area (m²)", type: "number", min: 20, max: 2000, required: true },
+    { key: "displayCount", label: "Number of Display Cases / Shelves", type: "number", min: 0 },
+    {
+      key: "serviceScope",
+      label: "Cleaning Details",
+      type: "chips",
+      options: ["General Cleaning", "Deep Cleaning", "Window Cleaning", "Display Case Cleaning", "Floor Polishing", "Bathroom Cleaning", "Disinfection"],
+      required: true,
+    },
+    {
+      key: "includeAreas",
+      label: "Areas to Clean",
+      type: "chips",
+      options: ["Sales Floor", "Storage Area", "Bathroom", "Kitchen/Prep Area", "Window Display", "Ceiling/Vents", "Entrance Area"],
+    },
+    {
+      key: "floorType",
+      label: "Floor Type",
+      type: "select",
+      options: ["Tile", "Marble", "Carpet", "Vinyl", "Concrete", "Wood", "Other"],
+    },
+    {
+      key: "operatingHours",
+      label: "Operating Hours",
+      type: "select",
+      options: ["Before Opening", "After Closing", "During Business (Quiet Areas)", "Full Day Closure"],
+    },
+    {
+      key: "frequency",
+      label: "Service Frequency",
+      type: "select",
+      options: ["One-time", "Daily", "Weekly", "Bi-weekly", "Monthly"],
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Window Cleaning",
+        "Sign Cleaning",
+        "Floor Polishing",
+        "Disinfection",
+        "Pest Control",
+        "Pressure Washing",
+        "Upholstery Cleaning",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
+  ];
+
+  // Office Cleaning - Özel form
+  const officeCleaning: FieldDefinition[] = [
+    {
+      key: "officeType",
+      label: "Office Type",
+      type: "select",
+      options: ["Corporate Office", "Co-working Space", "Medical Office", "Dental Office", "Law Office", "Other"],
+      required: true,
+    },
+    { key: "floorArea", label: "Office Area (m²)", type: "number", min: 50, max: 5000, required: true },
+    { key: "deskCount", label: "Number of Desks", type: "number", min: 1, max: 500 },
+    { key: "meetingRoomCount", label: "Number of Meeting Rooms", type: "number", min: 0, max: 50 },
+    {
+      key: "serviceScope",
+      label: "Cleaning Details",
+      type: "chips",
+      options: ["General Cleaning", "Deep Cleaning", "Desk Cleaning", "Window Cleaning", "Carpet Cleaning", "Disinfection", "Sanitization"],
+      required: true,
+    },
+    {
+      key: "includeAreas",
+      label: "Areas to Clean",
+      type: "chips",
+      options: ["Workstations", "Meeting Rooms", "Kitchen/Break Room", "Bathrooms", "Reception", "Hallways", "Elevators", "Parking Area"],
+    },
+    {
+      key: "carpetArea",
+      label: "Carpet Area (m²)",
+      type: "number",
+      min: 0,
+    },
+    {
+      key: "cleaningTime",
+      label: "Preferred Cleaning Time",
+      type: "select",
+      options: ["Before Business Hours", "After Business Hours", "Weekend", "Night Shift"],
+    },
+    {
+      key: "frequency",
+      label: "Service Frequency",
+      type: "select",
+      options: ["One-time", "Daily", "Weekly", "Bi-weekly", "Monthly"],
+    },
+    {
+      key: "materialPreference",
+      label: "Cleaning Material",
+      type: "select",
+      options: ["Eco-Friendly Only", "Standard Products", "Hypoallergenic"],
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Carpet Cleaning",
+        "Window Cleaning",
+        "Upholstery Cleaning",
+        "Disinfection",
+        "Air Vent Cleaning",
+        "Refrigerator Clean",
+        "Coffee Machine Clean",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
+  ];
+
+  // Stairway Cleaning - Özel form
+  const stairwayCleaning: FieldDefinition[] = [
+    {
+      key: "buildingType",
+      label: "Building Type",
+      type: "select",
+      options: ["Apartment Building", "Office Building", "Shopping Mall", "School", "Hospital", "Other"],
+      required: true,
+    },
+    { key: "floorCount", label: "Number of Floors", type: "number", min: 2, max: 100, required: true },
+    { key: "staircaseCount", label: "Number of Staircases", type: "number", min: 1, max: 20, required: true },
+    { key: "stepCount", label: "Total Number of Steps", type: "number", min: 10, max: 2000 },
+    {
+      key: "stairMaterial",
+      label: "Stair Material",
+      type: "select",
+      options: ["Marble", "Granite", "Ceramic", "Concrete", "Wood", "Carpet", "Metal", "Other"],
+    },
+    {
+      key: "hasHandrail",
+      label: "Has Handrail",
+      type: "checkbox",
+      defaultValue: true,
+    },
+    {
+      key: "hasElevator",
+      label: "Has Elevator",
+      type: "checkbox",
+      defaultValue: false,
+    },
+    {
+      key: "serviceScope",
+      label: "Cleaning Details",
+      type: "chips",
+      options: ["Step Cleaning", "Handrail Polish", "Landing Cleaning", "Wall Cleaning", "Window Cleaning", "Deep Cleaning", "Disinfection"],
+      required: true,
+    },
+    {
+      key: "includeAreas",
+      label: "Areas to Clean",
+      type: "chips",
+      options: ["Steps", "Landings", "Handrails", "Walls", "Windows", "Doors", "Light Fixtures", "Corners"],
+    },
+    {
+      key: "frequency",
+      label: "Service Frequency",
+      type: "select",
+      options: ["One-time", "Daily", "Weekly", "Bi-weekly", "Monthly"],
+      required: true,
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Handrail Polishing",
+        "Wall Washing",
+        "Window Cleaning",
+        "Deep Cleaning",
+        "Disinfection",
+        "Pressure Washing",
+        "Marble Polishing",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
+  ];
+
+  // Steam Home Cleaning - Özel form
+  const steamHomeCleaning: FieldDefinition[] = [
+    {
+      key: "propertyType",
+      label: "Property Type",
+      type: "select",
+      options: ["Apartment", "Detached House", "Villa"],
+      required: true,
+    },
+    { key: "floorArea", label: "Area (m²)", type: "number", min: 30, max: 1000, required: true },
+    { key: "roomCount", label: "Number of Rooms", type: "number", min: 1, max: 15 },
+    {
+      key: "serviceScope",
+      label: "Steam Cleaning Details",
+      type: "chips",
+      options: ["Full Home Steam Clean", "Bathroom Steam Clean", "Kitchen Steam Clean", "Floor Steam Clean", "Tile/Grout Steam Clean"],
+      required: true,
+    },
+    {
+      key: "includeAreas",
+      label: "Areas for Steam Cleaning",
+      type: "chips",
+      options: ["Bathrooms", "Kitchen", "Floors", "Tiles", "Grout Lines", "Shower Enclosures", "Sinks", "Appliances"],
+    },
+    {
+      key: "floorType",
+      label: "Floor Type",
+      type: "select",
+      options: ["Tile", "Marble", "Granite", "Vinyl", "Laminate", "Other"],
+    },
+    {
+      key: "hasMold",
+      label: "Mold/Mildew Issues",
+      type: "checkbox",
+      defaultValue: false,
+    },
+    {
+      key: "hasStains",
+      label: "Stubborn Stains",
+      type: "checkbox",
+      defaultValue: false,
+    },
+    {
+      key: "frequency",
+      label: "Service Frequency",
+      type: "select",
+      options: ["One-time", "Monthly", "Quarterly", "Seasonal"],
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Disinfection",
+        "Grout Sealing",
+        "Tile Restoration",
+        "Deep Cleaning",
+        "Window Cleaning",
+        "Sanitization",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
+  ];
+
+  // Post-Construction Cleaning - Özel form
   const postConstructionCleaning: FieldDefinition[] = [
-    ...generalCleaning,
+    {
+      key: "propertyType",
+      label: "Property Type",
+      type: "select",
+      options: ["Apartment", "Detached House", "Office", "Shop", "Villa", "Commercial Building"],
+      required: true,
+    },
+    { key: "floorArea", label: "Area (m²)", type: "number", min: 30, max: 5000, required: true },
+    { key: "roomCount", label: "Number of Rooms", type: "number", min: 1, max: 50 },
+    { key: "bathroomCount", label: "Number of Bathrooms", type: "number", min: 1, max: 20 },
+    {
+      key: "constructionType",
+      label: "Construction Type",
+      type: "select",
+      options: ["New Construction", "Renovation", "Partial Renovation", "Extension"],
+    },
     {
       key: "debrisStatus",
-      label: "İnşaat Artıkları Durumu",
+      label: "Debris Status",
       type: "select",
-      options: ["Yok", "Az", "Orta", "Yoğun"],
+      options: ["None", "Low", "Medium", "High", "Very High"],
+      required: true,
     },
-    { key: "glassCleaning", label: "Cam Temizliği Dahil", type: "checkbox", defaultValue: true },
+    {
+      key: "debrisType",
+      label: "Debris Type",
+      type: "chips",
+      options: ["Dust", "Paint Residue", "Plaster", "Tile Adhesive", "Wood Shavings", "Metal Shavings", "Other"],
+    },
+    { key: "glassCleaning", label: "Window Cleaning Included", type: "checkbox", defaultValue: true },
     {
       key: "utilityAccess",
-      label: "Elektrik / Su Erişimi",
+      label: "Electricity / Water Access",
       type: "select",
-      options: ["Var", "Kısmen", "Yok"],
+      options: ["Yes", "Partial", "None"],
+      required: true,
     },
+    {
+      key: "serviceScope",
+      label: "Cleaning Details",
+      type: "chips",
+      options: [
+        "Debris Removal",
+        "Deep Cleaning",
+        "Window Cleaning",
+        "Floor Cleaning",
+        "Wall Cleaning",
+        "Ceiling Cleaning",
+        "Disinfection",
+        "Pressure Washing",
+      ],
+      required: true,
+    },
+    {
+      key: "includeAreas",
+      label: "Areas to Clean",
+      type: "chips",
+      options: [
+        "All Rooms",
+        "Kitchen",
+        "Bathrooms",
+        "Bedrooms",
+        "Living Areas",
+        "Windows",
+        "Floors",
+        "Walls",
+        "Ceilings",
+        "Cabinets",
+        "Appliances",
+      ],
+    },
+    {
+      key: "floorType",
+      label: "Floor Type",
+      type: "select",
+      options: ["Tile", "Marble", "Granite", "Wood", "Laminate", "Concrete", "Other"],
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Debris Removal",
+        "Window Cleaning",
+        "Deep Cleaning",
+        "Disinfection",
+        "Pressure Washing",
+        "Marble Polishing",
+        "Paint Touch-up Cleaning",
+        "Grout Cleaning",
+        "Tile Restoration",
+      ],
+    },
+    {
+      key: "frequency",
+      label: "Service Frequency",
+      type: "select",
+      options: ["One-time", "Weekly", "Bi-weekly", "Monthly"],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
   const windowCleaning: FieldDefinition[] = [
     {
       key: "propertyType",
-      label: "Mekan Türü",
+      label: "Property Type",
       type: "select",
-      options: ["Daire", "Ofis", "Mağaza", "Villa", "Plaza"],
+      options: ["Apartment", "Office", "Store", "Villa", "Plaza"],
     },
-    { key: "windowCount", label: "Pencere / Kanat Sayısı", type: "number", min: 2, required: true },
-    { key: "floorLevel", label: "Bulunduğu Kat", type: "number", min: 0 },
+    { key: "windowCount", label: "Number of Windows / Panels", type: "number", min: 2, required: true },
+    { key: "floorLevel", label: "Floor Level", type: "number", min: 0 },
     {
       key: "accessMethod",
-      label: "Erişim Yöntemi",
+      label: "Access Method",
       type: "select",
-      options: ["İçten", "Merdiven", "İskele", "Vinç / Sepet", "Balkon"],
+      options: ["From Inside", "Ladder", "Scaffold", "Crane / Basket", "Balcony"],
     },
-    { key: "preferredDate", label: "Tercih Edilen Tarih", type: "text" },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Facade Cleaning",
+        "Frame Cleaning",
+        "Screen Cleaning",
+        "Blind Cleaning",
+        "Deep Cleaning",
+        "Regular Maintenance",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
   ];
 
   const sofaCleaning: FieldDefinition[] = [
-    { key: "sofaCount", label: "Koltuk / Kanepe Sayısı", type: "number", min: 1, required: true },
+    { key: "sofaCount", label: "Number of Sofas / Couches", type: "number", min: 1, required: true },
     {
       key: "fabricType",
-      label: "Kumaş Türü",
+      label: "Fabric Type",
       type: "select",
-      options: ["Kumaş", "Deri", "Süet", "Kadife", "Mikrofiber"],
+      options: ["Fabric", "Leather", "Suede", "Velvet", "Microfiber"],
     },
     {
       key: "stainLevel",
-      label: "Leke Durumu",
+      label: "Stain Level",
       type: "select",
-      options: ["Yok", "Az", "Orta", "Yoğun"],
+      options: ["None", "Low", "Medium", "High"],
     },
-    { key: "includesArmchair", label: "Berjer / Sandalye Dahil", type: "checkbox" },
-    { key: "homeService", label: "Evde Hizmet İstiyorum", type: "checkbox", defaultValue: true },
-    { key: "preferredDate", label: "Tercih Edilen Tarih", type: "text" },
+    { key: "includesArmchair", label: "Armchair / Chair Included", type: "checkbox" },
+    { key: "homeService", label: "I Want Service at Home", type: "checkbox", defaultValue: true },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Carpet Cleaning",
+        "Mattress Cleaning",
+        "Upholstery Protection",
+        "Odor Removal",
+        "Stain Protection Treatment",
+        "Deep Cleaning",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
   ];
 
   const carpetCleaning: FieldDefinition[] = [
-    { key: "carpetCount", label: "Halı Sayısı", type: "number", min: 1, required: true },
+    { key: "carpetCount", label: "Number of Carpets", type: "number", min: 1, required: true },
     {
       key: "carpetType",
-      label: "Halı Türü",
+      label: "Carpet Type",
       type: "select",
-      options: ["Makine", "El Dokuması", "Shaggy", "Yün", "Diğer"],
+      options: ["Machine", "Hand-woven", "Shaggy", "Wool", "Other"],
     },
-    { key: "carpetSize", label: "Ölçü / m²", type: "text" },
+    { key: "carpetSize", label: "Size / m²", type: "text" },
     {
       key: "stainLevel",
-      label: "Leke Durumu",
+      label: "Stain Level",
       type: "select",
-      options: ["Yok", "Az", "Orta", "Yoğun"],
+      options: ["None", "Low", "Medium", "High"],
     },
     {
       key: "serviceMode",
-      label: "Hizmet Şekli",
+      label: "Service Mode",
       type: "select",
-      options: ["Adresten Alıp Getirme", "Yerinde"],
+      options: ["Pickup & Delivery", "On-site"],
     },
-    { key: "preferredDate", label: "Teslim / Servis Tarihi", type: "text" },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Sofa Cleaning",
+        "Mattress Cleaning",
+        "Carpet Protection Treatment",
+        "Odor Removal",
+        "Stain Removal",
+        "Rug Cleaning",
+      ],
+    },
+    { key: "preferredDate", label: "Delivery / Service Date", type: "text" },
   ];
 
   const mattressCleaning: FieldDefinition[] = [
-    { key: "mattressCount", label: "Yatak Sayısı", type: "number", min: 1, required: true },
+    { key: "mattressCount", label: "Number of Beds", type: "number", min: 1, required: true },
     {
       key: "mattressSize",
-      label: "Yatak Ölçüsü",
+      label: "Bed Size",
       type: "select",
-      options: ["Tek", "Çift", "Queen", "King", "Bebek"],
+      options: ["Single", "Double", "Queen", "King", "Baby"],
     },
     {
       key: "stainLevel",
-      label: "Leke Durumu",
+      label: "Stain Level",
       type: "select",
-      options: ["Yok", "Az", "Orta", "Yoğun"],
+      options: ["None", "Low", "Medium", "High"],
     },
-    { key: "odorIssue", label: "Koku Giderimi İstiyorum", type: "checkbox" },
-    { key: "preferredDate", label: "Tercih Edilen Tarih", type: "text" },
+    { key: "odorIssue", label: "I Want Odor Removal", type: "checkbox" },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Bed Frame Cleaning",
+        "Pillow Cleaning",
+        "Bedding Cleaning",
+        "Deep Cleaning",
+        "Disinfection",
+        "Allergen Removal",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
   ];
 
   const pestControl: FieldDefinition[] = [
     {
       key: "propertyType",
-      label: "Mekan Türü",
+      label: "Property Type",
       type: "select",
-      options: ["Daire", "Müstakil", "Ofis", "Depo", "Restoran"],
+      options: ["Apartment", "Detached", "Office", "Warehouse", "Restaurant"],
     },
     {
       key: "problemType",
-      label: "Sorun Türü",
+      label: "Problem Type",
       type: "chips",
-      options: ["Hamamböceği", "Karınca", "Tahta Kurusu", "Fare / Kemirgen", "Diğer"],
+      options: ["Cockroach", "Ant", "Bedbug", "Mouse / Rodent", "Other"],
     },
     {
       key: "infestationLevel",
-      label: "Yoğunluk",
+      label: "Intensity",
       type: "select",
-      options: ["Az", "Orta", "Yoğun"],
+      options: ["Low", "Medium", "High"],
     },
-    { key: "hasPets", label: "Evcil Hayvan Var", type: "checkbox" },
-    { key: "preferredDate", label: "Tercih Edilen Tarih", type: "text" },
-    { key: "serviceNotes", label: "Özel Notlar", type: "text" },
+    { key: "hasPets", label: "Has Pets", type: "checkbox" },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Preventive Treatment",
+        "Regular Maintenance",
+        "Deep Cleaning",
+        "Disinfection",
+        "Sealant Application",
+        "Follow-up Inspection",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "serviceNotes", label: "Additional Notes", type: "text" },
   ];
 
   const marbleCare: FieldDefinition[] = [
-    { key: "surfaceArea", label: "Alan (m²)", type: "number", min: 20, required: true },
+    { key: "surfaceArea", label: "Area (m²)", type: "number", min: 20, required: true },
     {
       key: "stoneType",
-      label: "Taş Türü",
+      label: "Stone Type",
       type: "select",
-      options: ["Mermer", "Granit", "Traverten", "Diğer"],
+      options: ["Marble", "Granite", "Travertine", "Other"],
     },
     {
       key: "serviceType",
-      label: "İşlem",
+      label: "Process",
       type: "select",
-      options: ["Cilalama", "Silim", "Parlatma", "Kristalize"],
+      options: ["Polishing", "Grinding", "Buffing", "Crystallization"],
     },
     {
       key: "preferredFinish",
-      label: "Parlaklık Tercihi",
+      label: "Finish Preference",
       type: "select",
-      options: ["Mat", "Yarı Parlak", "Parlak"],
+      options: ["Matte", "Semi-gloss", "Glossy"],
     },
-    { key: "preferredDate", label: "Tercih Edilen Tarih", type: "text" },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Sealing Treatment",
+        "Stain Removal",
+        "Regular Maintenance",
+        "Deep Cleaning",
+        "Protection Coating",
+        "Restoration",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
   ];
 
   const waterTankCleaning: FieldDefinition[] = [
     {
       key: "tankMaterial",
-      label: "Depo Malzemesi",
+      label: "Tank Material",
       type: "select",
-      options: ["Beton", "Plastik", "Metal", "Cam Fiber"],
+      options: ["Concrete", "Plastic", "Metal", "Fiberglass"],
     },
-    { key: "tankVolume", label: "Depo Hacmi (m³)", type: "number", min: 1, required: true },
-    { key: "accessInfo", label: "Erişim / Çalışma Detayı", type: "text" },
-    { key: "disinfection", label: "Dezenfeksiyon Talebi", type: "checkbox", defaultValue: true },
-    { key: "preferredDate", label: "Tercih Edilen Tarih", type: "text" },
+    { key: "tankVolume", label: "Tank Volume (m³)", type: "number", min: 1, required: true },
+    { key: "accessInfo", label: "Access / Work Details", type: "text" },
+    { key: "disinfection", label: "Disinfection Request", type: "checkbox", defaultValue: true },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
   ];
 
   const vehicleDetailing: FieldDefinition[] = [
     {
       key: "serviceScope",
-      label: "Hizmet İçeriği",
+      label: "Service Content",
       type: "chips",
-      options: ["Dış Yıkama", "İç Detay", "Motor Temizliği", "Pasta Cila", "Seramik Koruma"],
+      options: ["Exterior Wash", "Interior Detail", "Engine Cleaning", "Wax Polish", "Ceramic Coating"],
     },
     {
       key: "vehicleType",
-      label: "Araç Türü",
+      label: "Vehicle Type",
       type: "select",
-      options: ["Binek", "SUV", "Minivan", "Ticari", "Motosiklet"],
+      options: ["Passenger Car", "SUV", "Minivan", "Commercial", "Motorcycle"],
     },
-    { key: "location", label: "Hizmet Adresi", type: "text", required: true },
+    { key: "location", label: "Service Address", type: "text", required: true },
     {
       key: "powerAccess",
-      label: "Elektrik / Su Erişimi",
+      label: "Electricity / Water Access",
       type: "select",
-      options: ["Var", "Kısmen", "Yok"],
+      options: ["Yes", "Partial", "None"],
     },
-    { key: "preferredDate", label: "Tercih Edilen Tarih", type: "text" },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Headlight Restoration",
+        "Tire Cleaning & Shine",
+        "Paint Correction",
+        "Interior Protection",
+        "Leather Treatment",
+        "Regular Maintenance",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
   ];
 
   const machineRental: FieldDefinition[] = [
     {
       key: "rentalDuration",
-      label: "Kiralama Süresi",
+      label: "Rental Duration",
       type: "select",
-      options: ["1 Gün", "3 Gün", "1 Hafta", "Daha uzun"],
+      options: ["1 Day", "3 Days", "1 Week", "Longer"],
     },
     {
       key: "deliveryOption",
-      label: "Teslimat Tercihi",
+      label: "Delivery Preference",
       type: "select",
-      options: ["Adrese Teslim", "Şubeden Teslim"],
+      options: ["Home Delivery", "Pickup from Branch"],
     },
     {
       key: "usageArea",
-      label: "Kullanım Alanı",
+      label: "Usage Area",
       type: "chips",
-      options: ["Halı", "Koltuk", "Araç", "Ofis"],
+      options: ["Carpet", "Sofa", "Vehicle", "Office"],
     },
-    { key: "deposit", label: "Depozito Bilgisi", type: "checkbox", defaultValue: false },
-    { key: "preferredDate", label: "Başlangıç Tarihi", type: "text" },
+    { key: "deposit", label: "Deposit Information", type: "checkbox", defaultValue: false },
+    { key: "preferredDate", label: "Start Date", type: "text" },
   ];
 
   const dryCleaning: FieldDefinition[] = [
     {
       key: "itemType",
-      label: "Ürün Türü",
+      label: "Item Type",
       type: "chips",
-      options: ["Takım Elbise", "Gelinlik", "Perde", "Mont", "Diğer"],
+      options: ["Suit", "Wedding Dress", "Curtain", "Coat", "Other"],
     },
-    { key: "itemCount", label: "Adet", type: "number", min: 1, required: true },
-    { key: "stainNotes", label: "Leke / Özel Not", type: "text" },
+    { key: "itemCount", label: "Quantity", type: "number", min: 1, required: true },
+    { key: "stainNotes", label: "Stain / Special Note", type: "text" },
     {
       key: "deliveryPreference",
-      label: "Teslim Tercihi",
+      label: "Delivery Preference",
       type: "select",
-      options: ["Şubeye Teslim", "Adresten Alış"],
+      options: ["Delivery to Branch", "Pickup from Address"],
     },
-    { key: "preferredDate", label: "Teslim Tarihi", type: "text" },
+    { key: "preferredDate", label: "Delivery Date", type: "text" },
+  ];
+
+  // Apartment Cleaning - Özel detaylı form
+  const apartmentCleaning: FieldDefinition[] = [
+    {
+      key: "buildingType",
+      label: "Building Type",
+      type: "select",
+      options: ["Apartment Building", "Residential Complex", "Mixed Use", "Other"],
+      required: true,
+    },
+    {
+      key: "unitCount",
+      label: "Number of Units",
+      type: "number",
+      min: 2,
+      max: 500,
+      required: true,
+    },
+    {
+      key: "floorCount",
+      label: "Number of Floors",
+      type: "number",
+      min: 1,
+      max: 100,
+      required: true,
+    },
+    {
+      key: "hasBasement",
+      label: "Has Basement",
+      type: "checkbox",
+      defaultValue: false,
+    },
+    {
+      key: "hasElevator",
+      label: "Has Elevator",
+      type: "checkbox",
+      defaultValue: true,
+    },
+    {
+      key: "hasParking",
+      label: "Has Parking Area",
+      type: "checkbox",
+      defaultValue: false,
+    },
+    {
+      key: "hasGarden",
+      label: "Has Garden / Terrace",
+      type: "checkbox",
+      defaultValue: false,
+    },
+    {
+      key: "cleaningScope",
+      label: "Cleaning Scope",
+      type: "chips",
+      options: [
+        "Stairs & Landing",
+        "Entrance Hall",
+        "Elevator Interior",
+        "Windows",
+        "Garbage Area",
+        "Parking",
+        "Basement",
+        "Garden / Terrace",
+        "Exterior Areas",
+        "Storage / Shelter",
+      ],
+      required: true,
+    },
+    {
+      key: "floorMaterial",
+      label: "Floor Type",
+      type: "select",
+      options: ["Marble", "Ceramic", "Granite", "Epoxy", "Concrete", "Other"],
+    },
+    {
+      key: "windowCount",
+      label: "Number of Windows (Approximate)",
+      type: "number",
+      min: 0,
+    },
+    {
+      key: "stairCount",
+      label: "Number of Staircases",
+      type: "number",
+      min: 1,
+      max: 10,
+    },
+    {
+      key: "frequency",
+      label: "Service Frequency",
+      type: "select",
+      options: ["One-time", "Weekly", "Bi-weekly", "Monthly"],
+      required: true,
+    },
+    {
+      key: "materialPreference",
+      label: "Cleaning Material",
+      type: "select",
+      options: [
+        "Materials from Professional",
+        "Materials from Client",
+        "Ecological Products",
+      ],
+    },
+    {
+      key: "extraServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Deep Cleaning",
+        "Disinfection",
+        "Pressure Washing",
+        "Handrail Polishing",
+        "Window Cleaning",
+        "Carpet Cleaning",
+        "Sofa Cleaning",
+        "Marble Polishing",
+        "Pest Control",
+        "Water Tank Cleaning",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
+  ];
+
+  // Her hizmet için özel formlar
+  assign(["home-cleaning"], homeCleaning);
+  assignByName(["Home Cleaning"], homeCleaning);
+
+  assign(["shop-cleaning", "dukkan-temizligi"], shopCleaning);
+  assignByName(["Shop Cleaning", "Dükkan Temizliği"], shopCleaning);
+
+  assign(["office-cleaning"], officeCleaning);
+  assignByName(["Office Cleaning", "Ofis Temizliği"], officeCleaning);
+
+  assign(["stairway-cleaning", "merdiven-temizligi"], stairwayCleaning);
+  assignByName(["Stairway Cleaning", "Merdiven Temizliği"], stairwayCleaning);
+
+  assign(["steam-home-cleaning", "buharli-ev-temizligi"], steamHomeCleaning);
+  assignByName(["Steam Home Cleaning", "Buharlı Ev Temizliği"], steamHomeCleaning);
+
+  // Apartment Cleaning için özel form - slug'ı da ekle
+  assign(["apartment-cleaning"], apartmentCleaning);
+  assignByName(["Apartment Cleaning"], apartmentCleaning);
+
+  assignByName(["Post-Construction Cleaning"], postConstructionCleaning);
+
+  // Window Cleaning - Mağaza camı için ayrı form oluştur
+  const shopWindowCleaning: FieldDefinition[] = [
+    {
+      key: "shopType",
+      label: "Shop Type",
+      type: "select",
+      options: ["Retail Store", "Restaurant", "Cafe", "Boutique", "Shopping Mall", "Other"],
+      required: true,
+    },
+    { key: "windowCount", label: "Number of Windows / Display Windows", type: "number", min: 1, max: 100, required: true },
+    { key: "displayWindowCount", label: "Number of Display Windows", type: "number", min: 0, max: 50 },
+    { key: "floorLevel", label: "Floor Level", type: "number", min: 0 },
+    {
+      key: "windowType",
+      label: "Window Type",
+      type: "select",
+      options: ["Regular Windows", "Display Windows", "Sliding Glass", "French Doors", "Storefront Glass"],
+    },
+    {
+      key: "accessMethod",
+      label: "Access Method",
+      type: "select",
+      options: ["From Inside", "Ladder", "Scaffold", "Crane / Basket", "Platform Lift"],
+      required: true,
+    },
+    {
+      key: "serviceScope",
+      label: "Cleaning Details",
+      type: "chips",
+      options: ["Interior Only", "Exterior Only", "Both Sides", "Display Window", "Frame Cleaning", "Tracks Cleaning"],
+      required: true,
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Display Case Cleaning",
+        "Sign Cleaning",
+        "Entrance Door Cleaning",
+        "Frame Polishing",
+        "Regular Maintenance",
+        "Deep Cleaning",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
   assignByName(
-    [
-      "Ev Temizliği",
-      "Apartman Temizliği",
-      "Dükkan Temizliği",
-      "Ofis Temizliği",
-      "Mağaza Cam Temizliği",
-      "Merdiven Temizliği",
-      "Buharlı Ev Temizliği",
-    ],
-    generalCleaning,
-  );
-
-  assignByName(["İnşaat Sonrası Temizlik"], postConstructionCleaning);
-
-  assignByName(
-    ["Cam Silme", "Dış Cephe Cam Silme", "Ev Cam Silme", "Mağaza Cam Temizliği"],
+    ["Window Cleaning", "Exterior Facade Window Cleaning", "Home Window Cleaning"],
     windowCleaning,
   );
 
-  assignByName(["Koltuk Yıkama", "Evde Koltuk Yıkama"], sofaCleaning);
+  // Shop Window Cleaning için özel form
+  assign(["shop-window-cleaning", "magaza-cam-temizligi"], shopWindowCleaning);
+  assignByName(["Shop Window Cleaning", "Mağaza Cam Temizliği"], shopWindowCleaning);
 
-  assignByName(["Halı Yıkama", "Ofis Halı Yıkama"], carpetCleaning);
+  assignByName(["Sofa Cleaning", "Home Sofa Cleaning"], sofaCleaning);
 
-  assignByName(["Yatak Yıkama"], mattressCleaning);
+  assignByName(["Carpet Cleaning", "Office Carpet Cleaning"], carpetCleaning);
 
-  assignByName(["Halı Yıkama Makinesi Kiralama"], machineRental);
+  assignByName(["Mattress Cleaning"], mattressCleaning);
+
+  assignByName(["Carpet Cleaning Machine Rental"], machineRental);
 
   assignByName(
-    ["Böcek İlaçlama", "Ev İlaçlama", "İlaçlama", "Tahta Kurusu İlaçlama"],
+    ["Pest Control", "Home Pest Control", "Pest Control", "Bedbug Treatment"],
     pestControl,
   );
 
-  assignByName(["Mermer Cilalama", "Mermer Silim"], marbleCare);
+  assignByName(["Marble Polishing", "Marble Grinding"], marbleCare);
 
-  assignByName(["Su Deposu Temizliği"], waterTankCleaning);
+  assignByName(["Water Tank Cleaning"], waterTankCleaning);
 
-  assignByName(["Yerinde Araç Yıkama"], vehicleDetailing);
+  assignByName(["On-Site Vehicle Washing"], vehicleDetailing);
 
-  assignByName(["Kuru Temizleme"], dryCleaning);
+  assignByName(["Dry Cleaning"], dryCleaning);
 
   return templates;
 })();
@@ -5835,221 +6708,762 @@ const MOVING_TEMPLATES: Record<string, FieldDefinition[]> = (() => {
     });
   };
 
+  // House Moving - Özel detaylı form
   const houseMoving: FieldDefinition[] = [
-    { key: "moveDate", label: "Taşınma Tarihi", type: "text", required: true },
-    { key: "originAddress", label: "Çıkış Adresi", type: "text", required: true },
-    { key: "originFloor", label: "Çıkış Katı", type: "number", min: 0 },
-    { key: "originElevator", label: "Çıkışta Asansör", type: "select", options: ["Var", "Yok", "Taşınabilir Asansör"] },
-    { key: "destinationAddress", label: "Varış Adresi", type: "text", required: true },
-    { key: "destFloor", label: "Varış Katı", type: "number", min: 0 },
-    { key: "destElevator", label: "Varışta Asansör", type: "select", options: ["Var", "Yok", "Taşınabilir Asansör"] },
+    { key: "moveDate", label: "Moving Date", type: "text", required: true },
+    { key: "originAddress", label: "Origin Address", type: "text", required: true },
+    {
+      key: "originFloor",
+      label: "Origin Floor",
+      type: "number",
+      min: 0,
+      max: 100,
+    },
+    {
+      key: "originElevator",
+      label: "Elevator at Origin",
+      type: "select",
+      options: ["Yes", "None", "Portable Elevator"],
+      required: true,
+    },
+    { key: "destinationAddress", label: "Destination Address", type: "text", required: true },
+    {
+      key: "destFloor",
+      label: "Destination Floor",
+      type: "number",
+      min: 0,
+      max: 100,
+    },
+    {
+      key: "destElevator",
+      label: "Elevator at Destination",
+      type: "select",
+      options: ["Yes", "None", "Portable Elevator"],
+      required: true,
+    },
+    {
+      key: "propertyTypeOrigin",
+      label: "Origin Property Type",
+      type: "select",
+      options: ["Apartment", "Detached House", "Villa", "Townhouse", "Other"],
+    },
+    {
+      key: "propertyTypeDestination",
+      label: "Destination Property Type",
+      type: "select",
+      options: ["Apartment", "Detached House", "Villa", "Townhouse", "Other"],
+    },
+    {
+      key: "roomCount",
+      label: "Number of Rooms",
+      type: "number",
+      min: 1,
+      max: 20,
+    },
     {
       key: "packingPreference",
-      label: "Paketleme Tercihi",
+      label: "Packing Preference",
       type: "select",
-      options: ["Ben paketledim", "Uzman paketlesin", "Kısmen"],
+      options: ["I Packed", "Expert Packs", "Partial"],
+      required: true,
     },
     {
       key: "largeItems",
-      label: "Büyük Eşyalar",
+      label: "Large Items to Move",
       type: "chips",
-      options: ["Buzdolabı", "Çamaşır Makinesi", "Gardırop", "Piyano", "Kaslı Dolap", "Antika"],
+      options: ["Refrigerator", "Washing Machine", "Dishwasher", "Wardrobe", "Piano", "Safe", "Antique Furniture", "TV / Entertainment Center", "Large Mirror", "Large Artwork"],
+    },
+    {
+      key: "fragileItems",
+      label: "Fragile Items",
+      type: "chips",
+      options: ["Glass Items", "China / Porcelain", "Artwork", "Electronics", "Musical Instruments", "Antiques"],
+    },
+    {
+      key: "specialHandling",
+      label: "Special Handling Required",
+      type: "chips",
+      options: ["Piano", "Grand Piano", "Safe", "Pool Table", "Heavy Equipment", "Art Collection"],
     },
     {
       key: "extraServices",
-      label: "Ek Hizmetler",
+      label: "Additional Related Services",
       type: "chips",
-      options: ["Mobilya Montaj", "Temizlik", "Depolama", "Sigorta"],
+      options: [
+        "Furniture Assembly",
+        "Furniture Disassembly",
+        "Cleaning Service",
+        "Storage Service",
+        "Insurance",
+        "Packing Materials Supply",
+        "White Glove Service",
+        "Piano Tuning (after move)",
+      ],
     },
+    {
+      key: "distanceKm",
+      label: "Distance (km)",
+      type: "number",
+      min: 1,
+    },
+    {
+      key: "estimatedVolume",
+      label: "Estimated Volume (m³)",
+      type: "number",
+      min: 1,
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
   const elevatorMoving: FieldDefinition[] = [
     ...houseMoving,
-    { key: "externalLiftRequired", label: "Dış Asansör Kiralansın", type: "checkbox", defaultValue: true },
-    { key: "facadeAccess", label: "Cephe / Balkon Erişimi", type: "text" },
+    { key: "externalLiftRequired", label: "Rent External Elevator", type: "checkbox", defaultValue: true },
+    { key: "facadeAccess", label: "Facade / Balcony Access", type: "text" },
   ];
 
   const longDistanceMoving: FieldDefinition[] = [
     ...houseMoving,
-    { key: "distanceKm", label: "Mesafe (km)", type: "number", min: 10 },
-    { key: "multipleStops", label: "Ara Nokta Var", type: "checkbox" },
-    { key: "insuranceNeeded", label: "Sigorta Talebi", type: "checkbox" },
+    { key: "distanceKm", label: "Distance (km)", type: "number", min: 10 },
+    { key: "multipleStops", label: "Has Stopover", type: "checkbox" },
+    { key: "insuranceNeeded", label: "Insurance Request", type: "checkbox" },
   ];
 
   const internationalMoving: FieldDefinition[] = [
     ...longDistanceMoving,
-    { key: "destinationCountry", label: "Varış Ülkesi", type: "text", required: true },
-    { key: "customsDocuments", label: "Gümrük Evrakları Hazır", type: "checkbox" },
+    { key: "destinationCountry", label: "Destination Country", type: "text", required: true },
+    { key: "customsDocuments", label: "Customs Documents Ready", type: "checkbox" },
   ];
 
+  // Single Item Moving - Özel form (Buzdolabı, Çamaşır Makinesi, vb.)
   const singleItemMoving: FieldDefinition[] = [
-    { key: "itemDescription", label: "Taşınacak Eşya", type: "text", required: true },
-    { key: "quantity", label: "Adet", type: "number", min: 1, required: true },
-    { key: "pickupAddress", label: "Alım Adresi", type: "text", required: true },
-    { key: "dropoffAddress", label: "Teslim Adresi", type: "text", required: true },
+    {
+      key: "itemType",
+      label: "Item Type",
+      type: "select",
+      options: ["Refrigerator", "Washing Machine", "Dishwasher", "Sofa", "Bed", "Piano", "Safe", "TV", "Other"],
+      required: true,
+    },
+    { key: "itemDescription", label: "Item Description / Brand & Model", type: "text" },
+    { key: "quantity", label: "Quantity", type: "number", min: 1, max: 10, required: true },
+    {
+      key: "itemDimensions",
+      label: "Item Dimensions (L x W x H in cm)",
+      type: "text",
+    },
+    {
+      key: "itemWeight",
+      label: "Item Weight (kg)",
+      type: "number",
+      min: 1,
+      max: 5000,
+    },
+    { key: "pickupAddress", label: "Pickup Address", type: "text", required: true },
+    {
+      key: "pickupFloor",
+      label: "Pickup Floor",
+      type: "number",
+      min: 0,
+      max: 100,
+    },
+    { key: "dropoffAddress", label: "Delivery Address", type: "text", required: true },
+    {
+      key: "dropoffFloor",
+      label: "Delivery Floor",
+      type: "number",
+      min: 0,
+      max: 100,
+    },
     {
       key: "accessDetails",
-      label: "Asansör / Taşıma Detayı",
+      label: "Elevator / Moving Details",
       type: "select",
-      options: ["Her iki yerde asansör var", "Sadece çıkışta var", "Sadece varışta var", "Asansör yok"],
+      options: ["Elevator at Both", "Elevator at Origin Only", "Elevator at Destination Only", "No Elevator", "Stairs Only"],
+      required: true,
     },
-    { key: "needsPackaging", label: "Paketleme Gerekli", type: "checkbox" },
-    { key: "preferredDate", label: "Tercih Edilen Tarih", type: "text" },
+    {
+      key: "needsPackaging",
+      label: "Packing / Protection Required",
+      type: "checkbox",
+      defaultValue: true,
+    },
+    {
+      key: "needsDisassembly",
+      label: "Disassembly Required",
+      type: "checkbox",
+    },
+    {
+      key: "needsReassembly",
+      label: "Reassembly Required at Destination",
+      type: "checkbox",
+    },
+    {
+      key: "fragile",
+      label: "Fragile Item",
+      type: "checkbox",
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Installation Service",
+        "Connection Service (Water/Electric)",
+        "Removal Service (Old Item)",
+        "Cleaning Service",
+        "Insurance",
+        "White Glove Service",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "preferredTime", label: "Preferred Time", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Box Moving - Özel form
   const boxMoving: FieldDefinition[] = [
-    { key: "boxCount", label: "Koli Sayısı", type: "number", min: 1, required: true },
-    { key: "boxSize", label: "Koli Boyutu", type: "select", options: ["Küçük", "Orta", "Büyük", "Karışık"] },
-    { key: "pickupAddress", label: "Alım Adresi", type: "text", required: true },
-    { key: "dropoffAddress", label: "Teslim Adresi", type: "text", required: true },
-    { key: "stairsAccess", label: "Merdiven / Asansör Bilgisi", type: "text" },
-    { key: "preferredDate", label: "Teslim Tarihi", type: "text" },
+    { key: "boxCount", label: "Number of Boxes", type: "number", min: 1, max: 500, required: true },
+    {
+      key: "boxSize",
+      label: "Box Size Distribution",
+      type: "select",
+      options: ["All Small", "All Medium", "All Large", "Mixed Sizes"],
+      required: true,
+    },
+    {
+      key: "smallBoxCount",
+      label: "Number of Small Boxes",
+      type: "number",
+      min: 0,
+    },
+    {
+      key: "mediumBoxCount",
+      label: "Number of Medium Boxes",
+      type: "number",
+      min: 0,
+    },
+    {
+      key: "largeBoxCount",
+      label: "Number of Large Boxes",
+      type: "number",
+      min: 0,
+    },
+    {
+      key: "boxContents",
+      label: "Box Contents",
+      type: "chips",
+      options: ["Books", "Clothes", "Kitchen Items", "Fragile Items", "Electronics", "Documents", "Mixed"],
+    },
+    { key: "pickupAddress", label: "Pickup Address", type: "text", required: true },
+    {
+      key: "pickupFloor",
+      label: "Pickup Floor",
+      type: "number",
+      min: 0,
+    },
+    { key: "dropoffAddress", label: "Delivery Address", type: "text", required: true },
+    {
+      key: "dropoffFloor",
+      label: "Delivery Floor",
+      type: "number",
+      min: 0,
+    },
+    {
+      key: "stairsAccess",
+      label: "Stairs / Elevator Information",
+      type: "select",
+      options: ["Elevator Available Both Sides", "Elevator Only at Pickup", "Elevator Only at Delivery", "Stairs Only", "Both Stairs and Elevator"],
+    },
+    {
+      key: "weightEstimate",
+      label: "Estimated Total Weight (kg)",
+      type: "number",
+      min: 1,
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Packing Service",
+        "Unpacking Service",
+        "Box Labeling",
+        "Inventory List",
+        "Fragile Handling",
+        "Storage Option",
+      ],
+    },
+    { key: "preferredDate", label: "Delivery Date", type: "text" },
+    { key: "preferredTime", label: "Preferred Time", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Storage Template - Özel form
   const storageTemplate: FieldDefinition[] = [
-    { key: "storageDuration", label: "Depolama Süresi", type: "select", options: ["1 Ay", "3 Ay", "6 Ay", "12 Ay", "Belirsiz"] },
-    { key: "spaceSize", label: "Alan İhtiyacı (m²)", type: "number", min: 5, required: true },
-    { key: "climateControl", label: "İklimlendirme Gerekli", type: "checkbox" },
-    { key: "accessFrequency", label: "Depoya Erişim Sıklığı", type: "select", options: ["Seyrek", "Ayda 1", "Haftada 1", "İsteğe Bağlı"] },
-    { key: "insurance", label: "Sigorta Talebi", type: "checkbox" },
-    { key: "pickupService", label: "Eşyalar Depoya Taşınsın", type: "checkbox" },
+    {
+      key: "storageDuration",
+      label: "Storage Duration",
+      type: "select",
+      options: ["1 Month", "3 Months", "6 Months", "12 Months", "24 Months", "Unspecified"],
+      required: true,
+    },
+    { key: "spaceSize", label: "Space Needed (m²)", type: "number", min: 5, max: 500, required: true },
+    {
+      key: "itemType",
+      label: "Type of Items to Store",
+      type: "chips",
+      options: ["Furniture", "Appliances", "Electronics", "Boxes", "Vehicles", "Documents", "Seasonal Items", "Mixed"],
+      required: true,
+    },
+    {
+      key: "estimatedVolume",
+      label: "Estimated Volume (m³)",
+      type: "number",
+      min: 1,
+    },
+    {
+      key: "itemCount",
+      label: "Estimated Number of Items",
+      type: "number",
+      min: 1,
+    },
+    {
+      key: "climateControl",
+      label: "Climate Control Required",
+      type: "checkbox",
+      defaultValue: false,
+    },
+    {
+      key: "securityLevel",
+      label: "Security Level Required",
+      type: "select",
+      options: ["Standard", "Enhanced", "High Security"],
+    },
+    {
+      key: "accessFrequency",
+      label: "Storage Access Frequency",
+      type: "select",
+      options: ["Rare (Once a Month or Less)", "Monthly", "Weekly", "As Needed", "24/7 Access"],
+    },
+    {
+      key: "insurance",
+      label: "Insurance Coverage Required",
+      type: "checkbox",
+      defaultValue: false,
+    },
+    {
+      key: "pickupService",
+      label: "Need Pickup Service",
+      type: "checkbox",
+      defaultValue: false,
+    },
+    {
+      key: "deliveryService",
+      label: "Need Delivery Service When Retrieving",
+      type: "checkbox",
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Packing for Storage",
+        "Inventory Management",
+        "Photo Documentation",
+        "Cleaning Before Storage",
+        "Protective Wrapping",
+        "Regular Inspection",
+      ],
+    },
+    { key: "storageStartDate", label: "Storage Start Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Disposal Template - Özel form
   const disposalTemplate: FieldDefinition[] = [
-    { key: "wasteType", label: "Atık Türü", type: "select", options: ["Mobilya", "Beyaz Eşya", "İnşaat Atığı", "Bahçe Atığı", "Diğer"] },
-    { key: "volume", label: "Tahmini Hacim (m³)", type: "number", min: 1 },
-    { key: "pickupAddress", label: "Alım Adresi", type: "text", required: true },
-    { key: "dropoffAddress", label: "Teslim / Bertaraf Noktası", type: "text" },
-    { key: "needsDisassembly", label: "Söküm Gerekli", type: "checkbox" },
-    { key: "preferredDate", label: "Alım Tarihi", type: "text" },
+    {
+      key: "wasteType",
+      label: "Waste Type",
+      type: "select",
+      options: ["Furniture", "Appliances", "Electronics", "Construction Waste", "Garden Waste", "Hazardous Waste", "Mixed Waste", "Other"],
+      required: true,
+    },
+    {
+      key: "wasteItems",
+      label: "Waste Items Details",
+      type: "chips",
+      options: ["Old Furniture", "Broken Appliances", "Electronic Waste", "Construction Materials", "Yard Waste", "Clothes", "Other"],
+    },
+    {
+      key: "volume",
+      label: "Estimated Volume (m³)",
+      type: "number",
+      min: 1,
+      max: 100,
+    },
+    {
+      key: "weight",
+      label: "Estimated Weight (kg)",
+      type: "number",
+      min: 1,
+    },
+    {
+      key: "itemCount",
+      label: "Number of Items",
+      type: "number",
+      min: 1,
+      max: 500,
+    },
+    { key: "pickupAddress", label: "Pickup Address", type: "text", required: true },
+    {
+      key: "pickupFloor",
+      label: "Pickup Floor",
+      type: "number",
+      min: 0,
+    },
+    {
+      key: "dropoffAddress",
+      label: "Delivery / Disposal Point (Optional)",
+      type: "text",
+    },
+    {
+      key: "disposalMethod",
+      label: "Disposal Method",
+      type: "select",
+      options: ["Recycling", "Donation", "Landfill", "Professional Disposal", "Not Specified"],
+    },
+    {
+      key: "needsDisassembly",
+      label: "Disassembly Required Before Pickup",
+      type: "checkbox",
+    },
+    {
+      key: "needsDismantling",
+      label: "Dismantling / Cutting Required",
+      type: "checkbox",
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Disassembly Service",
+        "Dismantling Service",
+        "Cutting Service",
+        "Hauling Service",
+        "Dumpster Rental",
+        "Recycling Service",
+      ],
+    },
+    { key: "preferredDate", label: "Pickup Date", type: "text" },
+    { key: "preferredTime", label: "Preferred Time", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Freight Template - Özel form
   const freightTemplate: FieldDefinition[] = [
-    { key: "goodsType", label: "Yük Türü", type: "text", required: true },
-    { key: "weight", label: "Toplam Ağırlık (kg)", type: "number", min: 1 },
-    { key: "pickupAddress", label: "Alım Noktası", type: "text", required: true },
-    { key: "dropoffAddress", label: "Teslim Noktası", type: "text", required: true },
+    {
+      key: "goodsType",
+      label: "Freight Type / Description (e.g., Machinery, Equipment, Materials, etc.)",
+      type: "text",
+      required: true,
+    },
+    {
+      key: "goodsCategory",
+      label: "Goods Category",
+      type: "select",
+      options: ["Machinery", "Equipment", "Raw Materials", "Finished Products", "Furniture", "Construction Materials", "Other"],
+    },
+    {
+      key: "packaging",
+      label: "Packaging Type",
+      type: "select",
+      options: ["Palletized", "Boxed", "Crated", "Loose Items", "Wrapped", "On Skids", "Containerized"],
+    },
+    {
+      key: "weight",
+      label: "Total Weight (kg)",
+      type: "number",
+      min: 1,
+      max: 50000,
+      required: true,
+    },
+    {
+      key: "volume",
+      label: "Total Volume (m³)",
+      type: "number",
+      min: 0.1,
+    },
+    {
+      key: "dimensions",
+      label: "Largest Item Dimensions (L x W x H in cm, e.g., 300 x 200 x 150)",
+      type: "text",
+    },
+    {
+      key: "itemCount",
+      label: "Number of Items / Pallets",
+      type: "number",
+      min: 1,
+    },
+    { key: "pickupAddress", label: "Pickup Point", type: "text", required: true },
+    {
+      key: "pickupType",
+      label: "Pickup Location Type",
+      type: "select",
+      options: ["Warehouse", "Business", "Residential", "Dock", "Port", "Other"],
+    },
+    { key: "dropoffAddress", label: "Delivery Point", type: "text", required: true },
+    {
+      key: "deliveryType",
+      label: "Delivery Location Type",
+      type: "select",
+      options: ["Warehouse", "Business", "Residential", "Dock", "Port", "Other"],
+    },
     {
       key: "loadingHelp",
-      label: "Yükleme / Boşaltma",
+      label: "Loading / Unloading",
       type: "select",
-      options: ["Gönderen sağlar", "Alıcı sağlar", "Uzman getirsin"],
+      options: ["Sender Provides", "Receiver Provides", "Expert Brings", "Both Sides Handle"],
+      required: true,
     },
-    { key: "preferredDate", label: "Teslim Tarihi", type: "text" },
+    {
+      key: "specialHandling",
+      label: "Special Handling Required",
+      type: "chips",
+      options: ["Fragile", "Hazardous", "Temperature Controlled", "Liftgate Required", "Inside Delivery", "Appointment Required"],
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Packaging Service",
+        "Palletizing Service",
+        "Warehousing",
+        "Insurance",
+        "Tracking Service",
+        "Loading Equipment Rental",
+      ],
+    },
+    { key: "preferredDate", label: "Delivery Date", type: "text" },
+    { key: "preferredTime", label: "Preferred Time Window", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
   const longDistanceFreight: FieldDefinition[] = [
     ...freightTemplate,
-    { key: "distanceKm", label: "Mesafe (km)", type: "number", min: 20 },
-    { key: "deliveryWindow", label: "Teslim Süresi", type: "select", options: ["1-2 Gün", "3-5 Gün", "1 Hafta", "Belirsiz"] },
+    { key: "distanceKm", label: "Distance (km)", type: "number", min: 20 },
+    { key: "deliveryWindow", label: "Delivery Time", type: "select", options: ["1-2 Days", "3-5 Days", "1 Week", "Unspecified"] },
   ];
 
   const internationalFreight: FieldDefinition[] = [
     ...freightTemplate,
-    { key: "destinationCountry", label: "Varış Ülkesi", type: "text", required: true },
-    { key: "customsDocuments", label: "Gümrük Evrakları Hazır", type: "checkbox" },
-    { key: "incoterm", label: "Incoterm / Teslim Şekli", type: "text" },
+    { key: "destinationCountry", label: "Destination Country", type: "text", required: true },
+    { key: "customsDocuments", label: "Customs Documents Ready", type: "checkbox" },
+    { key: "incoterm", label: "Incoterm / Delivery Terms", type: "text" },
   ];
 
+  // Vehicle Transport - Özel form
   const vehicleTransport: FieldDefinition[] = [
     {
       key: "vehicleType",
-      label: "Taşınacak Araç",
+      label: "Vehicle Type",
       type: "select",
-      options: ["Otomobil", "SUV", "Motosiklet", "Karavan", "Tekne", "Diğer"],
+      options: ["Car", "SUV", "Truck", "Van", "Motorcycle", "RV", "Boat", "ATV", "Other"],
       required: true,
     },
-    { key: "isOperational", label: "Araç Çalışır Durumda", type: "checkbox" },
-    { key: "pickupLocation", label: "Alım Lokasyonu", type: "text", required: true },
-    { key: "dropoffLocation", label: "Teslim Lokasyonu", type: "text", required: true },
-    { key: "preferredDate", label: "Tercih Edilen Tarih", type: "text" },
-    { key: "insurance", label: "Sigorta Talebi", type: "checkbox" },
+    {
+      key: "vehicleMake",
+      label: "Vehicle Make / Brand",
+      type: "text",
+    },
+    {
+      key: "vehicleModel",
+      label: "Vehicle Model / Year",
+      type: "text",
+    },
+    {
+      key: "vehicleCondition",
+      label: "Vehicle Condition",
+      type: "select",
+      options: ["Operational", "Non-Operational", "Runs but not driveable", "Total Loss"],
+      required: true,
+    },
+    {
+      key: "isOperational",
+      label: "Vehicle is Operational / Driveable",
+      type: "checkbox",
+      defaultValue: true,
+    },
+    {
+      key: "hasDamage",
+      label: "Has Visible Damage",
+      type: "checkbox",
+    },
+    {
+      key: "hasKeys",
+      label: "Keys Available",
+      type: "checkbox",
+      defaultValue: true,
+    },
+    {
+      key: "vehicleLength",
+      label: "Vehicle Length (ft)",
+      type: "number",
+      min: 1,
+      max: 60,
+    },
+    {
+      key: "vehicleHeight",
+      label: "Vehicle Height (ft)",
+      type: "number",
+      min: 1,
+      max: 15,
+    },
+    {
+      key: "vehicleWeight",
+      label: "Vehicle Weight (lbs)",
+      type: "number",
+      min: 500,
+    },
+    {
+      key: "pickupLocation",
+      label: "Pickup Location",
+      type: "text",
+      required: true,
+    },
+    {
+      key: "pickupLocationType",
+      label: "Pickup Location Type",
+      type: "select",
+      options: ["Residential", "Business", "Dealership", "Garage", "Impound", "Other"],
+    },
+    {
+      key: "dropoffLocation",
+      label: "Delivery Location",
+      type: "text",
+      required: true,
+    },
+    {
+      key: "deliveryLocationType",
+      label: "Delivery Location Type",
+      type: "select",
+      options: ["Residential", "Business", "Dealership", "Garage", "Other"],
+    },
+    {
+      key: "distanceKm",
+      label: "Distance (km)",
+      type: "number",
+      min: 1,
+    },
+    {
+      key: "transportMethod",
+      label: "Transport Method",
+      type: "select",
+      options: ["Open Carrier", "Enclosed Carrier", "Flatbed", "Trailer", "Expert Recommendation"],
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Insurance Coverage",
+        "Door-to-Door Service",
+        "Expedited Shipping",
+        "Vehicle Inspection",
+        "Storage Service",
+        "Towing Service (if needed)",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Pickup Date", type: "text" },
+    { key: "preferredDeliveryDate", label: "Preferred Delivery Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
   const towingTemplate: FieldDefinition[] = [
     {
       key: "vehicleType",
-      label: "Taşınacak Araç",
+      label: "Vehicle to Transport",
       type: "select",
-      options: ["Otomobil", "SUV", "Motosiklet", "Karavan", "Diğer"],
+      options: ["Car", "SUV", "Motorcycle", "RV", "Other"],
       required: true,
     },
-    { key: "issue", label: "Sorun / Durum", type: "text" },
-    { key: "pickupLocation", label: "Bulunduğu Konum", type: "text", required: true },
-    { key: "dropoffLocation", label: "Götürülecek Lokasyon", type: "text", required: true },
-    { key: "urgency", label: "Aciliyet", type: "select", options: ["Hemen", "Aynı Gün", "Planlanabilir"] },
+    { key: "issue", label: "Problem / Condition", type: "text" },
+    { key: "pickupLocation", label: "Current Location", type: "text", required: true },
+    { key: "dropoffLocation", label: "Destination Location", type: "text", required: true },
+    { key: "urgency", label: "Urgency", type: "select", options: ["Immediately", "Same Day", "Schedulable"] },
   ];
 
   const passengerShuttle: FieldDefinition[] = [
-    { key: "passengerCount", label: "Yolcu Sayısı", type: "number", min: 1, required: true },
-    { key: "routeDetails", label: "Güzergah / Lokasyonlar", type: "text", required: true },
-    { key: "pickupTime", label: "Başlangıç Tarih & Saat", type: "text", required: true },
-    { key: "returnTrip", label: "Dönüş Servisi Gerekli", type: "checkbox" },
-    { key: "vehicleClass", label: "Araç Sınıfı", type: "select", options: ["Ekonomik", "Konfor", "Lüks", "VIP"] },
-    { key: "specialRequests", label: "Özel Talepler", type: "text" },
+    { key: "passengerCount", label: "Number of Passengers", type: "number", min: 1, required: true },
+    { key: "routeDetails", label: "Route / Locations", type: "text", required: true },
+    { key: "pickupTime", label: "Start Date & Time", type: "text", required: true },
+    { key: "returnTrip", label: "Return Service Required", type: "checkbox" },
+    { key: "vehicleClass", label: "Vehicle Class", type: "select", options: ["Economy", "Comfort", "Luxury", "VIP"] },
+    { key: "specialRequests", label: "Special Requests", type: "text" },
   ];
 
   const rentalVehicle: FieldDefinition[] = [
-    { key: "rentalDuration", label: "Kiralama Süresi", type: "select", options: ["Saatlik", "Günlük", "Haftalık", "Aylık"] },
-    { key: "usagePurpose", label: "Kullanım Amacı", type: "text", required: true },
-    { key: "pickupLocation", label: "Teslim Alınacak Adres", type: "text", required: true },
-    { key: "dropoffLocation", label: "Teslim Edilecek Adres", type: "text" },
-    { key: "needDriver", label: "Şoför Talep Ediyorum", type: "checkbox" },
-    { key: "loadCapacity", label: "Taşıma Kapasitesi (kg)", type: "number", min: 0 },
+    { key: "rentalDuration", label: "Rental Duration", type: "select", options: ["Hourly", "Daily", "Weekly", "Monthly"] },
+    { key: "usagePurpose", label: "Usage Purpose", type: "text", required: true },
+    { key: "pickupLocation", label: "Pickup Address", type: "text", required: true },
+    { key: "dropoffLocation", label: "Delivery Address", type: "text" },
+    { key: "needDriver", label: "I Need Driver", type: "checkbox" },
+    { key: "loadCapacity", label: "Load Capacity (kg)", type: "number", min: 0 },
   ];
 
   const courierService: FieldDefinition[] = [
-    { key: "packageType", label: "Gönderi Türü", type: "select", options: ["Evrak", "Küçük Paket", "Orta Boy Koli", "Büyük Koli", "Özel / Hassas"], required: true },
-    { key: "packageSize", label: "Boyut / Ağırlık", type: "select", options: ["Zarf", "5 kg'a kadar", "15 kg'a kadar", "30 kg'a kadar", "Daha Ağır"] },
-    { key: "pickupAddress", label: "Alım Adresi", type: "text", required: true },
-    { key: "deliveryAddress", label: "Teslim Adresi", type: "text", required: true },
-    { key: "pickupTime", label: "Alım Zamanı", type: "text" },
-    { key: "deliveryUrgency", label: "Teslim Aciliyeti", type: "select", options: ["Hemen", "Aynı Gün", "Ertesi Gün", "Planlı"] },
-    { key: "returnDocument", label: "Evrak/İmza Geri Dönsün", type: "checkbox" },
-    { key: "notes", label: "Özel Notlar", type: "text" },
+    { key: "packageType", label: "Shipment Type", type: "select", options: ["Documents", "Small Package", "Medium Box", "Large Box", "Special / Fragile"], required: true },
+    { key: "packageSize", label: "Size / Weight", type: "select", options: ["Envelope", "Up to 5 kg", "Up to 15 kg", "Up to 30 kg", "Heavier"] },
+    { key: "pickupAddress", label: "Pickup Address", type: "text", required: true },
+    { key: "deliveryAddress", label: "Delivery Address", type: "text", required: true },
+    { key: "pickupTime", label: "Pickup Time", type: "text" },
+    { key: "deliveryUrgency", label: "Delivery Urgency", type: "select", options: ["Immediately", "Same Day", "Next Day", "Planned"] },
+    { key: "returnDocument", label: "Document/Signature Return", type: "checkbox" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
   const vipTransferService: FieldDefinition[] = [
-    { key: "passengerCount", label: "Yolcu Sayısı", type: "number", min: 1, required: true },
-    { key: "transferType", label: "Transfer Türü", type: "select", options: ["Havaalanı", "Şehir İçi", "Uzun Mesafe", "Etkinlik"], required: true },
-    { key: "vehiclePreference", label: "Araç Tercihi", type: "select", options: ["Sedan", "SUV", "Minivan", "Limuzin"] },
-    { key: "pickupAddress", label: "Alım Adresi / Terminal", type: "text", required: true },
-    { key: "dropoffAddress", label: "Teslim Noktası", type: "text", required: true },
-    { key: "pickupTime", label: "Alım Tarih & Saat", type: "text", required: true },
-    { key: "amenities", label: "Ek Hizmetler", type: "chips", options: ["Karşılama Panosu", "İçecek", "Wifi", "Geniş Bagaj"] },
-    { key: "notes", label: "Özel Notlar", type: "text" },
+    { key: "passengerCount", label: "Number of Passengers", type: "number", min: 1, required: true },
+    { key: "transferType", label: "Transfer Type", type: "select", options: ["Airport", "Within City", "Long Distance", "Event"], required: true },
+    { key: "vehiclePreference", label: "Vehicle Preference", type: "select", options: ["Sedan", "SUV", "Minivan", "Limousine"] },
+    { key: "pickupAddress", label: "Pickup Address / Terminal", type: "text", required: true },
+    { key: "dropoffAddress", label: "Delivery Point", type: "text", required: true },
+    { key: "pickupTime", label: "Pickup Date & Time", type: "text", required: true },
+    { key: "amenities", label: "Additional Services", type: "chips", options: ["Welcome Board", "Beverages", "WiFi", "Large Trunk"] },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
   const medicalTransportService: FieldDefinition[] = [
-    { key: "patientCondition", label: "Hasta Durumu", type: "select", options: ["Yatarak", "Ayakta", "Tekerlekli Sandalye", "Yoğun Bakım"] , required: true },
-    { key: "medicalSupport", label: "Tıbbi Destek", type: "chips", options: ["Paramedik", "Hemşire", "Doktor", "Oksijen", "Monitor"] },
-    { key: "pickupFacility", label: "Alım Noktası", type: "text", required: true },
-    { key: "dropoffFacility", label: "Teslim Noktası", type: "text", required: true },
-    { key: "equipmentNeeds", label: "Ekipman İhtiyacı", type: "chips", options: ["Sedye", "Tekerlekli Sandalye", "Lift", "Diğer"] },
-    { key: "transferTime", label: "Transfer Tarih & Saat", type: "text", required: true },
-    { key: "notes", label: "Ek Notlar", type: "text" },
+    { key: "patientCondition", label: "Patient Condition", type: "select", options: ["Lying Down", "Standing", "Wheelchair", "Intensive Care"] , required: true },
+    { key: "medicalSupport", label: "Medical Support", type: "chips", options: ["Paramedic", "Nurse", "Doctor", "Oxygen", "Monitor"] },
+    { key: "pickupFacility", label: "Pickup Point", type: "text", required: true },
+    { key: "dropoffFacility", label: "Delivery Point", type: "text", required: true },
+    { key: "equipmentNeeds", label: "Equipment Needs", type: "chips", options: ["Stretcher", "Wheelchair", "Lift", "Other"] },
+    { key: "transferTime", label: "Transfer Date & Time", type: "text", required: true },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
   const petRelocationService: FieldDefinition[] = [
-    { key: "petType", label: "Pet Türü", type: "select", options: ["Köpek", "Kedi", "Kuş", "Küçük Irk", "Egzotik"], required: true },
-    { key: "petCount", label: "Pet Sayısı", type: "number", min: 1, required: true },
-    { key: "requiresWalking", label: "Yürüyüş / Gezdirme Dahil", type: "checkbox" },
-    { key: "crateRequirement", label: "Kafes / Taşıma Kutusu", type: "select", options: ["Ben Sağlıyorum", "Uzman Sağlasın", "Gerek Yok"] },
-    { key: "pickupAddress", label: "Alım Adresi", type: "text", required: true },
-    { key: "dropoffAddress", label: "Teslim Adresi", type: "text", required: true },
-    { key: "serviceDate", label: "Hizmet Tarihi", type: "text" },
-    { key: "specialNotes", label: "Özel Gereksinimler", type: "text" },
+    { key: "petType", label: "Pet Type", type: "select", options: ["Dog", "Cat", "Bird", "Small Breed", "Exotic"], required: true },
+    { key: "petCount", label: "Number of Pets", type: "number", min: 1, required: true },
+    { key: "requiresWalking", label: "Walking Included", type: "checkbox" },
+    { key: "crateRequirement", label: "Crate / Carrier", type: "select", options: ["I Provide", "Expert Provides", "Not Needed"] },
+    { key: "pickupAddress", label: "Pickup Address", type: "text", required: true },
+    { key: "dropoffAddress", label: "Delivery Address", type: "text", required: true },
+    { key: "serviceDate", label: "Service Date", type: "text" },
+    { key: "specialNotes", label: "Special Requirements", type: "text" },
   ];
 
   const moneyTransferService: FieldDefinition[] = [
-    { key: "transferAmount", label: "Tutar", type: "number", min: 1, required: true },
-    { key: "currency", label: "Para Birimi", type: "select", options: TRANSFER_CURRENCY_OPTIONS, required: true },
-    { key: "originCountry", label: "Gönderici Ülke", type: "text", required: true },
-    { key: "destinationCountry", label: "Alıcı Ülke", type: "text", required: true },
-    { key: "deliveryMethod", label: "Teslim Yöntemi", type: "select", options: ["Banka Havalesi", "Nakit Teslim", "Mobil Cüzdan", "Kapıda Teslim"] },
-    { key: "transferPurpose", label: "Transfer Amacı", type: "select", options: ["Bireysel", "Aile Desteği", "Ticari", "Eğitim", "Sağlık"] },
-    { key: "urgency", label: "Aciliyet", type: "select", options: ["Standart", "Hızlı", "Aynı Gün"] },
-    { key: "notes", label: "Ek Notlar", type: "text" },
+    { key: "transferAmount", label: "Amount", type: "number", min: 1, required: true },
+    { key: "currency", label: "Currency", type: "select", options: TRANSFER_CURRENCY_OPTIONS, required: true },
+    { key: "originCountry", label: "Sender Country", type: "text", required: true },
+    { key: "destinationCountry", label: "Receiver Country", type: "text", required: true },
+    { key: "deliveryMethod", label: "Delivery Method", type: "select", options: ["Bank Transfer", "Cash Delivery", "Mobile Wallet", "Door Delivery"] },
+    { key: "transferPurpose", label: "Transfer Purpose", type: "select", options: ["Individual", "Family Support", "Commercial", "Education", "Health"] },
+    { key: "urgency", label: "Urgency", type: "select", options: ["Standard", "Fast", "Same Day"] },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
   assign(
@@ -6146,349 +7560,983 @@ const TAMIR_TEMPLATES: Record<string, FieldDefinition[]> = (() => {
     });
   };
 
+  // Door Service - Özel detaylı form
   const doorService: FieldDefinition[] = [
     {
-      key: "doorMaterial",
-      label: "Kapı Malzemesi",
+      key: "doorType",
+      label: "Door Type",
       type: "select",
-      options: ["Ahşap", "Çelik", "PVC", "Cam", "Diğer"],
+      options: ["Interior Door", "Exterior Door", "Sliding Door", "French Door", "Garage Door", "Gate", "Other"],
+      required: true,
+    },
+    {
+      key: "doorMaterial",
+      label: "Door Material",
+      type: "select",
+      options: ["Wood", "Steel", "PVC", "Aluminum", "Glass", "Composite", "Other"],
       required: true,
     },
     {
       key: "workScope",
-      label: "İşlem Türü",
+      label: "Work Type",
       type: "chips",
-      options: ["Montaj", "Tamir", "Kilit", "Cam", "Ayarlama"],
+      options: ["Installation", "Repair", "Lock Replacement", "Lock Installation", "Glass Replacement", "Hinge Adjustment", "Door Frame Repair", "Door Replacement", "Other"],
+      required: true,
     },
-    { key: "doorWidth", label: "Kapı Genişliği (cm)", type: "number", min: 60 },
-    { key: "doorHeight", label: "Kapı Yüksekliği (cm)", type: "number", min: 180 },
-    { key: "supplyHardware", label: "Donanım / Kilit Sağlansın", type: "checkbox" },
-    { key: "urgency", label: "Aciliyet", type: "select", options: ["Acil", "48 Saat", "Planlanabilir"] },
-    { key: "notes", label: "Ek Notlar", type: "text" },
+    {
+      key: "doorWidth",
+      label: "Door Width (cm)",
+      type: "number",
+      min: 60,
+      max: 250,
+    },
+    {
+      key: "doorHeight",
+      label: "Door Height (cm)",
+      type: "number",
+      min: 180,
+      max: 300,
+    },
+    {
+      key: "doorThickness",
+      label: "Door Thickness (cm)",
+      type: "number",
+      min: 1,
+      max: 10,
+    },
+    {
+      key: "supplyHardware",
+      label: "Hardware / Lock Provided",
+      type: "checkbox",
+      defaultValue: false,
+    },
+    {
+      key: "needsFrame",
+      label: "Door Frame Needed",
+      type: "checkbox",
+    },
+    {
+      key: "frameMaterial",
+      label: "Frame Material",
+      type: "select",
+      options: ["Wood", "Steel", "PVC", "Aluminum", "Existing Frame"],
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Lock Installation",
+        "Peephole Installation",
+        "Doorbell Installation",
+        "Weather Stripping",
+        "Door Handle Installation",
+        "Door Closer Installation",
+        "Paint / Finish",
+      ],
+    },
+    {
+      key: "urgency",
+      label: "Urgency",
+      type: "select",
+      options: ["Emergency", "Within 48 Hours", "Within 1 Week", "Schedulable"],
+      required: true,
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Alarm Security - Özel detaylı form
   const alarmSecurity: FieldDefinition[] = [
-    { key: "propertyType", label: "Mülk Türü", type: "select", options: ["Daire", "Müstakil", "Ofis", "Mağaza", "Depo", "Diğer"], required: true },
-    { key: "coverageArea", label: "Korunacak Alan (m²)", type: "number", min: 10 },
+    {
+      key: "propertyType",
+      label: "Property Type",
+      type: "select",
+      options: ["Apartment", "Detached House", "Office", "Store", "Warehouse", "Factory", "Other"],
+      required: true,
+    },
+    {
+      key: "propertySize",
+      label: "Property Size (m²)",
+      type: "number",
+      min: 10,
+      max: 10000,
+    },
+    {
+      key: "numberOfRooms",
+      label: "Number of Rooms / Areas",
+      type: "number",
+      min: 1,
+      max: 100,
+    },
+    {
+      key: "numberOfEntryPoints",
+      label: "Number of Entry Points (Doors, Windows)",
+      type: "number",
+      min: 1,
+      max: 50,
+    },
+    {
+      key: "coverageArea",
+      label: "Area to Protect (m²)",
+      type: "number",
+      min: 10,
+      max: 10000,
+      required: true,
+    },
+    {
+      key: "systemType",
+      label: "System Type",
+      type: "select",
+      options: ["Wired", "Wireless", "Hybrid", "Smart Home Integration", "Professional Recommendation"],
+    },
     {
       key: "components",
-      label: "İstenilen Bileşenler",
+      label: "Desired Components",
       type: "chips",
-      options: ["Alarm Paneli", "Kapı Kontağı", "Hareket Sensörü", "Kamera", "Yangın Sensörü", "Uzaktan İzleme"],
+      options: [
+        "Alarm Panel",
+        "Door Contact Sensors",
+        "Window Contact Sensors",
+        "Motion Sensors",
+        "Glass Break Sensors",
+        "Security Cameras",
+        "Fire Sensors",
+        "Smoke Detectors",
+        "Carbon Monoxide Detectors",
+        "Siren / Alarm",
+        "Keypad",
+        "Remote Key Fob",
+        "Mobile App Control",
+      ],
+      required: true,
     },
-    { key: "existingSystem", label: "Mevcut Sistem Durumu", type: "select", options: ["Yok", "Güncellenecek", "Arızalı"] },
-    { key: "remoteMonitoring", label: "Uzaktan İzleme Talebi", type: "checkbox" },
-    { key: "notes", label: "Ek Notlar", type: "text" },
+    {
+      key: "existingSystem",
+      label: "Existing System Status",
+      type: "select",
+      options: ["None", "To Be Replaced", "To Be Updated", "Faulty / Not Working", "Working but Needs Expansion"],
+    },
+    {
+      key: "monitoringService",
+      label: "Monitoring Service",
+      type: "select",
+      options: ["Self-Monitoring", "Professional Monitoring", "Remote Monitoring", "Mobile App Notifications"],
+    },
+    {
+      key: "remoteMonitoring",
+      label: "Remote Monitoring / Mobile App Request",
+      type: "checkbox",
+      defaultValue: false,
+    },
+    {
+      key: "integration",
+      label: "Smart Home Integration",
+      type: "chips",
+      options: ["Google Home", "Amazon Alexa", "Apple HomeKit", "Zigbee", "Z-Wave", "Not Needed"],
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "CCTV Installation",
+        "Access Control System",
+        "Intercom System",
+        "Smart Locks",
+        "Window Sensors",
+        "Garage Door Sensor",
+        "Flood Sensors",
+        "System Maintenance",
+      ],
+    },
+    {
+      key: "urgency",
+      label: "Urgency",
+      type: "select",
+      options: ["Emergency", "Within 1 Week", "Within 2 Weeks", "Schedulable"],
+    },
+    { key: "preferredDate", label: "Preferred Installation Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Elevator Template - Özel form
   const elevatorTemplate: FieldDefinition[] = [
-    { key: "buildingType", label: "Bina Türü", type: "select", options: ["Apartman", "Site", "Ticari", "Otel", "Diğer"] },
-    { key: "stopCount", label: "Durak Sayısı", type: "number", min: 1, required: true },
-    { key: "capacityKg", label: "Kapasite (kg)", type: "number", min: 100 },
-    { key: "lastMaintenance", label: "Son Bakım Tarihi", type: "text" },
-    { key: "issueDescription", label: "Sorun Tanımı", type: "text" },
-    { key: "emergencyService", label: "Acil Müdahale Talebi", type: "checkbox" },
+    {
+      key: "buildingType",
+      label: "Building Type",
+      type: "select",
+      options: ["Apartment", "Residential Complex", "Commercial", "Hotel", "Office Building", "Hospital", "Other"],
+      required: true,
+    },
+    {
+      key: "stopCount",
+      label: "Number of Stops",
+      type: "number",
+      min: 1,
+      max: 50,
+      required: true,
+    },
+    {
+      key: "capacityKg",
+      label: "Capacity (kg)",
+      type: "number",
+      min: 100,
+      max: 5000,
+    },
+    {
+      key: "elevatorType",
+      label: "Elevator Type",
+      type: "select",
+      options: ["Passenger", "Freight", "Service", "Residential", "Commercial"],
+    },
+    {
+      key: "lastMaintenance",
+      label: "Last Maintenance Date",
+      type: "text",
+    },
+    {
+      key: "issueDescription",
+      label: "Problem Description",
+      type: "text",
+      required: true,
+    },
+    {
+      key: "issueType",
+      label: "Issue Type",
+      type: "chips",
+      options: [
+        "Not Working / Stuck",
+        "Stopping Issues",
+        "Door Problems",
+        "Noise / Vibration",
+        "Emergency Button",
+        "Electrical Issues",
+        "Mechanical Issues",
+        "Regular Maintenance",
+      ],
+    },
+    {
+      key: "emergencyService",
+      label: "Emergency Service Request",
+      type: "checkbox",
+      defaultValue: false,
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Preventive Maintenance",
+        "Annual Inspection",
+        "24/7 Emergency Service",
+        "Modernization / Upgrade",
+        "Door Replacement",
+        "Cable Replacement",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Service Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Lighting Template - Özel form
   const lightingTemplate: FieldDefinition[] = [
-    { key: "fixtureCount", label: "Montaj Adedi", type: "number", min: 1, required: true },
-    { key: "ceilingHeight", label: "Tavan Yüksekliği (m)", type: "number", min: 2 },
-    { key: "wiringReady", label: "Elektrik Tesisatı Hazır", type: "checkbox", defaultValue: true },
-    { key: "needsLadder", label: "Merdiven / İskele Uzman Sağlasın", type: "checkbox" },
-    { key: "preferredTime", label: "Randevu Zamanı", type: "text" },
+    {
+      key: "fixtureCount",
+      label: "Number of Fixtures to Install",
+      type: "number",
+      min: 1,
+      max: 100,
+      required: true,
+    },
+    {
+      key: "lightingType",
+      label: "Lighting Type",
+      type: "select",
+      options: ["Chandelier", "Pendant Light", "Recessed Lighting", "Track Lighting", "Wall Sconce", "Ceiling Light", "LED Strips", "Other"],
+      required: true,
+    },
+    {
+      key: "ceilingHeight",
+      label: "Ceiling Height (m)",
+      type: "number",
+      min: 2,
+      max: 10,
+    },
+    {
+      key: "ceilingType",
+      label: "Ceiling Type",
+      type: "select",
+      options: ["Concrete", "Drywall", "Drop Ceiling", "Wood", "Other"],
+    },
+    {
+      key: "wiringReady",
+      label: "Electrical Installation Ready",
+      type: "checkbox",
+      defaultValue: true,
+    },
+    {
+      key: "existingWiring",
+      label: "Existing Wiring Status",
+      type: "select",
+      options: ["No Wiring", "Old Wiring Needs Update", "Wiring Ready", "Need New Wiring"],
+    },
+    {
+      key: "needsLadder",
+      label: "Ladder / Scaffold Provided",
+      type: "checkbox",
+      defaultValue: false,
+    },
+    {
+      key: "dimmerSwitch",
+      label: "Dimmer Switch Installation",
+      type: "checkbox",
+    },
+    {
+      key: "smartControl",
+      label: "Smart Control / Home Automation",
+      type: "checkbox",
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Electrical Wiring",
+        "Switch Installation",
+        "Dimmer Installation",
+        "Smart Home Integration",
+        "Lighting Design Consultation",
+        "Removal of Old Fixtures",
+      ],
+    },
+    { key: "preferredTime", label: "Appointment Time", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Furniture Assembly - Özel form
   const furnitureAssembly: FieldDefinition[] = [
-    { key: "itemType", label: "Mobilya Türü", type: "select", required: true, options: ["Dolap", "Gardrop", "Raf", "Yatak / Baza", "Modüler", "Diğer"] },
-    { key: "brand", label: "Marka / Seri", type: "text" },
-    { key: "hasManual", label: "Kurulum Kılavuzu Var", type: "checkbox" },
-    { key: "packagingState", label: "Ürün Durumu", type: "select", options: ["Yeni Paketli", "Sökülmüş", "Kısmen Paketli"] },
-    { key: "roomLocation", label: "Kurulacağı Oda", type: "text" },
-    { key: "notes", label: "Ek Notlar", type: "text" },
+    {
+      key: "itemType",
+      label: "Furniture Type",
+      type: "select",
+      required: true,
+      options: ["Wardrobe", "Dresser", "Bookshelf", "Bed / Base", "Modular Furniture", "Desk", "Table", "TV Stand", "Cabinet", "Other"],
+    },
+    {
+      key: "brand",
+      label: "Brand / Series",
+      type: "text",
+    },
+    {
+      key: "itemCount",
+      label: "Number of Items",
+      type: "number",
+      min: 1,
+      max: 20,
+    },
+    {
+      key: "hasManual",
+      label: "Has Installation Manual",
+      type: "checkbox",
+      defaultValue: true,
+    },
+    {
+      key: "packagingState",
+      label: "Product Status",
+      type: "select",
+      options: ["New Packaged", "Disassembled", "Partially Packed", "Already Opened"],
+      required: true,
+    },
+    {
+      key: "roomLocation",
+      label: "Room Location",
+      type: "text",
+    },
+    {
+      key: "floorLevel",
+      label: "Floor Level",
+      type: "select",
+      options: ["Ground Floor", "2nd Floor", "3rd+ Floor", "Basement"],
+    },
+    {
+      key: "hasElevator",
+      label: "Elevator Available",
+      type: "checkbox",
+      defaultValue: false,
+    },
+    {
+      key: "disassemblyNeeded",
+      label: "Old Furniture Removal / Disassembly Needed",
+      type: "checkbox",
+    },
+    {
+      key: "wallMounting",
+      label: "Wall Mounting Required",
+      type: "checkbox",
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Old Furniture Removal",
+        "Old Furniture Disassembly",
+        "Wall Mounting",
+        "Drilling for Wall Mounts",
+        "Furniture Moving / Positioning",
+        "Protective Covering",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
   const bedRepair: FieldDefinition[] = [
-    { key: "bedType", label: "Baza / Yatak Türü", type: "select", options: ["Baza", "Karyola", "Motorlu", "Çekmeceli", "Diğer"], required: true },
-    { key: "issueType", label: "Sorun", type: "chips", options: ["Amortisör", "Menteşe", "Gıcırtı", "Çökme", "Kapak", "Diğer"] },
-    { key: "age", label: "Ürün Yaşı (yıl)", type: "number", min: 0 },
-    { key: "hasParts", label: "Yedek Parça Mevcut", type: "checkbox" },
-    { key: "notes", label: "Ek Notlar", type: "text" },
+    { key: "bedType", label: "Base / Bed Type", type: "select", options: ["Baza", "Bed Frame", "Motorized", "With Drawers", "Other"], required: true },
+    { key: "issueType", label: "Problem", type: "chips", options: ["Shock Absorber", "Hinge", "Squeak", "Sagging", "Cover", "Other"] },
+    { key: "age", label: "Product Age (years)", type: "number", min: 0 },
+    { key: "hasParts", label: "Spare Parts Available", type: "checkbox" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
   const createApplianceTemplate = (issueOptions: string[]): FieldDefinition[] => [
-    { key: "brandModel", label: "Marka / Model", type: "text", required: true },
-    { key: "issueType", label: "Sorun Tanımı", type: "select", options: issueOptions, required: true },
-    { key: "age", label: "Cihaz Yaşı (yıl)", type: "number", min: 0 },
-    { key: "warrantyStatus", label: "Garanti Durumu", type: "select", options: ["Devam", "Bitti", "Bilinmiyor"] },
-    { key: "onsiteService", label: "Yerinde Servis Talebi", type: "checkbox", defaultValue: true },
-    { key: "notes", label: "Ek Notlar", type: "text" },
+    { key: "brandModel", label: "Brand / Model", type: "text", required: true },
+    { key: "issueType", label: "Problem Description", type: "select", options: issueOptions, required: true },
+    { key: "age", label: "Device Age (years)", type: "number", min: 0 },
+    { key: "warrantyStatus", label: "Warranty Status", type: "select", options: ["Active", "Expired", "Unknown"] },
+    { key: "onsiteService", label: "On-site Service Request", type: "checkbox", defaultValue: true },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Computer Repair - Özel form
   const computerRepair: FieldDefinition[] = [
-    { key: "deviceType", label: "Cihaz Türü", type: "select", options: ["Masaüstü", "Laptop", "Sunucu", "Diğer"], required: true },
-    { key: "brandModel", label: "Marka / Model", type: "text" },
+    {
+      key: "deviceType",
+      label: "Device Type",
+      type: "select",
+      options: ["Desktop PC", "Laptop", "All-in-One PC", "Server", "Workstation", "Other"],
+      required: true,
+    },
+    {
+      key: "brandModel",
+      label: "Brand / Model",
+      type: "text",
+    },
+    {
+      key: "operatingSystem",
+      label: "Operating System",
+      type: "select",
+      options: ["Windows", "Mac OS", "Linux", "Other / Unknown"],
+    },
     {
       key: "issueType",
-      label: "Sorun Tanımı",
+      label: "Problem Description",
       type: "chips",
-      options: ["Açılmıyor", "Yavaş", "Donanım Arıza", "Veri Kurtarma", "Temizlik", "Diğer"],
+      options: [
+        "Won't Start / Boot",
+        "Slow Performance",
+        "Hardware Failure",
+        "Data Recovery",
+        "Virus / Malware",
+        "Screen Issues",
+        "Keyboard / Mouse Issues",
+        "Battery Issues (Laptop)",
+        "Overheating",
+        "Fan Cleaning",
+        "Software Installation",
+        "OS Reinstall",
+        "Other",
+      ],
+      required: true,
     },
-    { key: "dataBackup", label: "Veri Yedeği Alındı", type: "checkbox" },
-    { key: "urgent", label: "Acil Servis", type: "checkbox" },
-    { key: "notes", label: "Ek Notlar", type: "text" },
+    {
+      key: "dataBackup",
+      label: "Data Backup Taken",
+      type: "checkbox",
+      defaultValue: false,
+    },
+    {
+      key: "dataRecovery",
+      label: "Data Recovery Needed",
+      type: "checkbox",
+    },
+    {
+      key: "onsiteService",
+      label: "On-site Service Request",
+      type: "checkbox",
+      defaultValue: false,
+    },
+    {
+      key: "urgent",
+      label: "Emergency / Urgent Service",
+      type: "checkbox",
+      defaultValue: false,
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Data Backup Service",
+        "Data Recovery Service",
+        "Virus Removal",
+        "OS Reinstallation",
+        "Hardware Upgrade",
+        "Thermal Paste Replacement",
+        "Fan Cleaning / Replacement",
+        "Software Installation",
+        "System Optimization",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Phone Repair - Özel form
   const phoneRepair: FieldDefinition[] = [
-    { key: "brandModel", label: "Marka / Model", type: "text", required: true },
+    {
+      key: "brandModel",
+      label: "Brand / Model (e.g., iPhone 13, Samsung Galaxy S21, etc.)",
+      type: "text",
+      required: true,
+    },
+    {
+      key: "deviceColor",
+      label: "Device Color",
+      type: "text",
+    },
     {
       key: "issueType",
-      label: "Sorun",
+      label: "Problem",
       type: "chips",
-      options: ["Ekran", "Pil", "Şarj Soketi", "Su Teması", "Yazılım", "Diğer"],
+      options: [
+        "Screen Broken / Cracked",
+        "Screen Replacement",
+        "Battery Issues",
+        "Battery Replacement",
+        "Charging Port Issues",
+        "Water Damage",
+        "Software Issues",
+        "Not Turning On",
+        "Camera Issues",
+        "Speaker / Microphone Issues",
+        "Button Issues",
+        "Back Glass Replacement",
+        "Other",
+      ],
+      required: true,
     },
-    { key: "warrantyStatus", label: "Garanti Durumu", type: "select", options: ["Devam", "Bitti", "Bilinmiyor"] },
-    { key: "dataConsent", label: "Veri Yedeği Alındı", type: "checkbox" },
-    { key: "notes", label: "Ek Notlar", type: "text" },
+    {
+      key: "screenProtection",
+      label: "Screen Protector Needed",
+      type: "checkbox",
+    },
+    {
+      key: "warrantyStatus",
+      label: "Warranty Status",
+      type: "select",
+      options: ["Active Warranty", "Expired", "No Warranty", "Unknown"],
+    },
+    {
+      key: "dataConsent",
+      label: "Data Backup Taken / Data Recovery Needed",
+      type: "checkbox",
+      defaultValue: false,
+    },
+    {
+      key: "passcodeKnown",
+      label: "Passcode / Lock Known",
+      type: "checkbox",
+      defaultValue: true,
+    },
+    {
+      key: "onsiteService",
+      label: "On-site Service Request",
+      type: "checkbox",
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Data Backup Service",
+        "Data Recovery Service",
+        "Screen Protector Installation",
+        "Case Installation",
+        "Software Update",
+        "Battery Calibration",
+        "Phone Unlocking",
+      ],
+    },
+    {
+      key: "urgency",
+      label: "Urgency",
+      type: "select",
+      options: ["Emergency (Same Day)", "Within 24 Hours", "Within 3 Days", "Schedulable"],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
   const networkSetup: FieldDefinition[] = [
-    { key: "serviceType", label: "Hizmet Türü", type: "select", options: ["Modem", "Router", "Wi-Fi Güçlendirme", "Fiber Çekimi", "Motorlu Perde", "Diğer"], required: true },
-    { key: "propertyType", label: "Alan", type: "select", options: ["Daire", "Müstakil", "Ofis", "Ticari"] },
-    { key: "floorCount", label: "Kat / Oda Sayısı", type: "number", min: 1 },
-    { key: "cableLength", label: "Tahmini Kablo Uzunluğu (m)", type: "number", min: 0 },
-    { key: "existingEquipment", label: "Mevcut Ekipmanlar", type: "text" },
-    { key: "preferredTime", label: "Randevu Tarihi", type: "text" },
+    { key: "serviceType", label: "Service Type", type: "select", options: ["Modem", "Router", "Wi-Fi Booster", "Fiber Installation", "Motorized Blind", "Other"], required: true },
+    { key: "propertyType", label: "Area", type: "select", options: ["Apartment", "Detached", "Office", "Commercial"] },
+    { key: "floorCount", label: "Number of Floors / Rooms", type: "number", min: 1 },
+    { key: "cableLength", label: "Estimated Cable Length (m)", type: "number", min: 0 },
+    { key: "existingEquipment", label: "Existing Equipment", type: "text" },
+    { key: "preferredTime", label: "Appointment Date", type: "text" },
   ];
 
   const electricalInfrastructure: FieldDefinition[] = [
     {
       key: "serviceScope",
-      label: "Tesisat Kapsamı",
+      label: "Installation Scope",
       type: "chips",
-      options: ["Yeni Çekim", "Yenileme", "Arıza Giderme", "Proje Uygulama", "Diğer"],
+      options: ["Yeni Çekim", "Yenileme", "Arıza Giderme", "Proje Uygulama", "Other"],
       required: true,
     },
-    { key: "propertyType", label: "Mülk Türü", type: "select", options: ["Apartman", "Villa", "Ofis", "Ticari", "Sanayi"], required: true },
-    { key: "floorCount", label: "Kat Sayısı", type: "number", min: 1 },
-    { key: "powerCapacity", label: "Talep Edilen Güç (kVA)", type: "number", min: 1 },
-    { key: "projectAvailable", label: "Proje / Şema Mevcut", type: "checkbox" },
-    { key: "notes", label: "Ek Notlar", type: "text" },
+    { key: "propertyType", label: "Property Type", type: "select", options: ["Apartman", "Villa", "Office", "Commercial", "Sanayi"], required: true },
+    { key: "floorCount", label: "Number of Floors", type: "number", min: 1 },
+    { key: "powerCapacity", label: "Requested Power (kVA)", type: "number", min: 1 },
+    { key: "projectAvailable", label: "Project / Plan Available", type: "checkbox" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
   const hvacTemplate: FieldDefinition[] = [
-    { key: "systemType", label: "Sistem Türü", type: "select", options: ["Klima", "VRF", "Havalandırma", "Fan-Coil", "Diğer"], required: true },
-    { key: "areaSize", label: "Alan (m²)", type: "number", min: 10 },
-    { key: "serviceScope", label: "Hizmet", type: "select", options: ["Montaj", "Bakım", "Arıza", "Dengeleme"] },
-    { key: "floorCount", label: "Kat Sayısı", type: "number", min: 1 },
-    { key: "maintenanceContract", label: "Periyodik Bakım Talebi", type: "checkbox" },
-    { key: "notes", label: "Ek Notlar", type: "text" },
+    { key: "systemType", label: "System Type", type: "select", options: ["Air Conditioning", "VRF", "Ventilation", "Fan-Coil", "Other"], required: true },
+    { key: "areaSize", label: "Area (m²)", type: "number", min: 10 },
+    { key: "serviceScope", label: "Service", type: "select", options: ["Installation", "Maintenance", "Breakdown", "Balancing"] },
+    { key: "floorCount", label: "Number of Floors", type: "number", min: 1 },
+    { key: "maintenanceContract", label: "Periodic Maintenance Request", type: "checkbox" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
   const automationTemplate: FieldDefinition[] = [
-    { key: "systemScope", label: "Otomasyon Kapsamı", type: "chips", options: ["Aydınlatma", "HVAC", "Güvenlik", "Enerji İzleme", "Diğer"] },
-    { key: "propertyType", label: "Alan", type: "select", options: ["Daire", "Site", "Ofis", "Tesis"], required: true },
-    { key: "brandPreference", label: "Marka / Platform", type: "text" },
-    { key: "integration", label: "Mevcut Sistem Entegrasyonu", type: "checkbox" },
-    { key: "timeline", label: "Hedef Uygulama Tarihi", type: "text" },
-    { key: "notes", label: "Ek Notlar", type: "text" },
+    { key: "systemScope", label: "Automation Scope", type: "chips", options: ["Lighting", "HVAC", "Security", "Energy Monitoring", "Other"] },
+    { key: "propertyType", label: "Area", type: "select", options: ["Apartment", "Site", "Office", "Facility"], required: true },
+    { key: "brandPreference", label: "Brand / Platform", type: "text" },
+    { key: "integration", label: "Existing System Integration", type: "checkbox" },
+    { key: "timeline", label: "Target Implementation Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Electrical Repair - Özel form
   const electricalRepair: FieldDefinition[] = [
     {
       key: "issueType",
-      label: "Sorun",
+      label: "Problem",
       type: "chips",
-      options: ["Kısa Devre", "Sigorta", "Priz / Anahtar", "Aydınlatma", "Şalter", "Diğer"],
+      options: [
+        "Short Circuit",
+        "Fuse Blown",
+        "Outlet / Switch Not Working",
+        "Lighting Issues",
+        "Circuit Breaker Tripping",
+        "Power Outage",
+        "Electrical Panel Issues",
+        "Wiring Problems",
+        "GFCI Issues",
+        "Voltage Problems",
+        "Sparkling / Burning Smell",
+        "Other",
+      ],
       required: true,
     },
-    { key: "affectedArea", label: "Etki Alanı", type: "select", options: ["Tüm Bina", "Daire", "Oda", "Dış Alan", "Diğer"] },
-    { key: "powerOutage", label: "Elektrik Kesintisi Var", type: "checkbox" },
-    { key: "urgency", label: "Aciliyet", type: "select", options: ["Acil", "24 Saat", "Planlanabilir"] },
-    { key: "safetyRisk", label: "Güvenlik Riski Var", type: "checkbox" },
-    { key: "notes", label: "Ek Notlar", type: "text" },
+    {
+      key: "affectedArea",
+      label: "Affected Area",
+      type: "select",
+      options: ["Entire Building", "Entire Apartment / Unit", "Specific Room", "Outdoor", "Kitchen", "Bathroom", "Bedroom", "Living Room", "Other"],
+      required: true,
+    },
+    {
+      key: "powerOutage",
+      label: "Complete Power Outage",
+      type: "checkbox",
+      defaultValue: false,
+    },
+    {
+      key: "safetyRisk",
+      label: "Safety Risk / Fire Hazard Present",
+      type: "checkbox",
+      defaultValue: false,
+    },
+    {
+      key: "numberOfOutlets",
+      label: "Number of Outlets / Switches Affected",
+      type: "number",
+      min: 1,
+      max: 50,
+    },
+    {
+      key: "ageOfWiring",
+      label: "Age of Electrical System",
+      type: "select",
+      options: ["New (0-5 years)", "Recent (6-15 years)", "Older (16-30 years)", "Very Old (30+ years)", "Unknown"],
+    },
+    {
+      key: "urgency",
+      label: "Urgency",
+      type: "select",
+      options: ["Emergency (Immediate)", "Within 24 Hours", "Within 3 Days", "Schedulable"],
+      required: true,
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Electrical Inspection",
+        "Wiring Upgrade",
+        "Panel Upgrade",
+        "Outlet Installation",
+        "GFCI Installation",
+        "Safety Inspection",
+        "Code Compliance Check",
+        "Emergency Service",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
   const plumbingInfrastructure: FieldDefinition[] = [
-    { key: "serviceScope", label: "Tesisat Kapsamı", type: "chips", options: ["Sıcak/Soğuk Su", "Atık Su", "Isıtma", "Yangın", "Diğer"] },
-    { key: "propertyType", label: "Mülk Türü", type: "select", options: ["Apartman", "Villa", "Ofis", "Ticari", "Sanayi"], required: true },
-    { key: "floorCount", label: "Kat Sayısı", type: "number", min: 1 },
-    { key: "materialPreference", label: "Malzeme Tercihi", type: "select", options: ["PPRC", "PEX", "Bakır", "Çelik", "Belirsiz"] },
-    { key: "existingRemoval", label: "Eski Tesisat Sökülsün", type: "checkbox" },
-    { key: "notes", label: "Ek Notlar", type: "text" },
+    { key: "serviceScope", label: "Installation Scope", type: "chips", options: ["Hot/Cold Water", "Waste Water", "Heating", "Fire", "Other"] },
+    { key: "propertyType", label: "Property Type", type: "select", options: ["Apartman", "Villa", "Office", "Commercial", "Sanayi"], required: true },
+    { key: "floorCount", label: "Number of Floors", type: "number", min: 1 },
+    { key: "materialPreference", label: "Material Preference", type: "select", options: ["PPRC", "PEX", "Copper", "Steel", "Unspecified"] },
+    { key: "existingRemoval", label: "Remove Old Installation", type: "checkbox" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Drainage Template - Özel form
   const drainageTemplate: FieldDefinition[] = [
-    { key: "drainLocation", label: "Boru / Gider Lokasyonu", type: "select", options: ["Mutfak", "Banyo", "Ana Hat", "Rögar", "Diğer"], required: true },
-    { key: "blockageLevel", label: "Tıkanıklık Seviyesi", type: "select", options: ["Kısmi", "Tamamen", "Sık Tekrarlayan"] },
-    { key: "cleaningMethod", label: "Tercih Edilen Yöntem", type: "select", options: ["Makine", "Kimyasal", "Kamera", "Uzman Önerisi"] },
-    { key: "inspectionNeeded", label: "Kamera ile Kontrol", type: "checkbox" },
-    { key: "notes", label: "Ek Notlar", type: "text" },
+    {
+      key: "drainLocation",
+      label: "Pipe / Drain Location",
+      type: "select",
+      options: ["Kitchen Sink", "Bathroom Sink", "Bathtub / Shower", "Toilet", "Floor Drain", "Main Sewer Line", "Manhole", "Outdoor Drain", "Other"],
+      required: true,
+    },
+    {
+      key: "blockageLevel",
+      label: "Blockage Level",
+      type: "select",
+      options: ["Partial Blockage", "Complete Blockage", "Slow Drain", "Frequent Recurrence", "Backing Up"],
+      required: true,
+    },
+    {
+      key: "symptoms",
+      label: "Symptoms",
+      type: "chips",
+      options: ["Water Not Draining", "Slow Drainage", "Bad Odor", "Gurgling Sounds", "Water Backing Up", "Multiple Drains Affected"],
+    },
+    {
+      key: "cleaningMethod",
+      label: "Preferred Method",
+      type: "select",
+      options: ["Drain Snake / Auger", "High Pressure Water Jetting", "Chemical Cleaning", "Camera Inspection First", "Expert Recommendation"],
+    },
+    {
+      key: "inspectionNeeded",
+      label: "Camera Inspection Request",
+      type: "checkbox",
+      defaultValue: false,
+    },
+    {
+      key: "rootInfiltration",
+      label: "Suspected Root Infiltration",
+      type: "checkbox",
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Camera Inspection",
+        "Root Removal",
+        "Pipe Repair",
+        "Pipe Replacement",
+        "Preventive Maintenance",
+        "Chemical Treatment",
+        "Regular Cleaning Service",
+      ],
+    },
+    {
+      key: "urgency",
+      label: "Urgency",
+      type: "select",
+      options: ["Emergency (Immediate)", "Within 24 Hours", "Within 3 Days", "Schedulable"],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
   const locksmithTemplate: FieldDefinition[] = [
-    { key: "doorType", label: "Kapı Türü", type: "select", options: ["Ahşap", "Çelik", "PVC", "Diğer"], required: true },
-    { key: "lockSituation", label: "Durum", type: "select", options: ["Anahtar İçeride", "Anahtar Kayıp", "Kilidi Değiştir", "Takılı Kaldı"] },
-    { key: "emergency", label: "Acil Servis", type: "checkbox", defaultValue: true },
-    { key: "timeWindow", label: "Ulaşılabilir Saat", type: "text" },
-    { key: "notes", label: "Ek Notlar", type: "text" },
+    { key: "doorType", label: "Door Type", type: "select", options: ["Wood", "Steel", "PVC", "Other"], required: true },
+    { key: "lockSituation", label: "Status", type: "select", options: ["Key Inside", "Key Lost", "Change Lock", "Stuck"] },
+    { key: "emergency", label: "Emergency Service", type: "checkbox", defaultValue: true },
+    { key: "timeWindow", label: "Available Time", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
   const antennaTemplate: FieldDefinition[] = [
-    { key: "propertyType", label: "Kurulum Alanı", type: "select", options: ["Çatı", "Balkon", "Bahçe", "Duvar"] },
-    { key: "serviceType", label: "Çanak İşlemi", type: "select", options: ["Yeni Kurulum", "Yön Ayarı", "Taşıma", "Bakım"] },
-    { key: "cableLength", label: "Kablo Uzunluğu (m)", type: "number", min: 0 },
-    { key: "signalDevices", label: "Bağlanacak Cihaz Sayısı", type: "number", min: 1 },
-    { key: "notes", label: "Ek Notlar", type: "text" },
+    { key: "propertyType", label: "Installation Area", type: "select", options: ["Roof", "Balcony", "Garden", "Wall"] },
+    { key: "serviceType", label: "Dish Service", type: "select", options: ["New Installation", "Direction Adjustment", "Moving", "Maintenance"] },
+    { key: "cableLength", label: "Cable Length (m)", type: "number", min: 0 },
+    { key: "signalDevices", label: "Number of Devices", type: "number", min: 1 },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
   const ovenCutTemplate: FieldDefinition[] = [
-    { key: "counterMaterial", label: "Tezgah Malzemesi", type: "select", options: ["Granit", "Mermer", "Kuvars", "Seramik", "Diğer"], required: true },
-    { key: "applianceModel", label: "Ankastre Modeli / Ölçü", type: "text", required: true },
-    { key: "currentOpening", label: "Mevcut Açıklık (cm)", type: "text" },
-    { key: "installation", label: "Montaj da Yapılsın", type: "checkbox", defaultValue: true },
-    { key: "debrisCleanup", label: "Kesim Sonrası Temizlik", type: "checkbox" },
-    { key: "notes", label: "Ek Notlar", type: "text" },
+    { key: "counterMaterial", label: "Counter Material", type: "select", options: ["Granite", "Marble", "Quartz", "Ceramic", "Other"], required: true },
+    { key: "applianceModel", label: "Built-in Model / Size", type: "text", required: true },
+    { key: "currentOpening", label: "Current Opening (cm)", type: "text" },
+    { key: "installation", label: "Installation Included", type: "checkbox", defaultValue: true },
+    { key: "debrisCleanup", label: "Cleanup After Cutting", type: "checkbox" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
   const tvInstall: FieldDefinition[] = [
-    { key: "serviceType", label: "Hizmet", type: "select", options: ["Kurulum", "Tamir", "Askı Montajı", "Kablo Gizleme"], required: true },
-    { key: "screenSize", label: "Ekran Boyutu (inç)", type: "number", min: 20 },
-    { key: "wallType", label: "Duvar Türü", type: "select", options: ["Beton", "Tuğla", "Alçıpan", "Diğer"] },
-    { key: "mountProvided", label: "Askı Aparatı Mevcut", type: "checkbox" },
-    { key: "deviceCount", label: "Bağlanacak Cihazlar", type: "text" },
-    { key: "notes", label: "Ek Notlar", type: "text" },
+    { key: "serviceType", label: "Service", type: "select", options: ["Installation", "Repair", "Mount Installation", "Cable Concealment"], required: true },
+    { key: "screenSize", label: "Screen Size (inches)", type: "number", min: 20 },
+    { key: "wallType", label: "Duvar Türü", type: "select", options: ["Concrete", "Brick", "Drywall", "Other"] },
+    { key: "mountProvided", label: "Mount Available", type: "checkbox" },
+    { key: "deviceCount", label: "Devices to Connect", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
   const dataRecovery: FieldDefinition[] = [
-    { key: "deviceType", label: "Depolama Türü", type: "select", options: ["HDD", "SSD", "Sunucu", "RAID", "Diğer"], required: true },
-    { key: "failureType", label: "Arıza Tipi", type: "chips", options: ["Silme", "Biçimlendirme", "Mekanik", "Elektriksel", "Su Hasarı"] },
-    { key: "capacity", label: "Kapasite (GB)", type: "number", min: 1 },
-    { key: "requiresReport", label: "Rapor / Teslim Tutanağı", type: "checkbox" },
-    { key: "urgent", label: "Acil İş", type: "checkbox" },
-    { key: "notes", label: "Ek Notlar", type: "text" },
+    { key: "deviceType", label: "Storage Type", type: "select", options: ["HDD", "SSD", "Server", "RAID", "Other"], required: true },
+    { key: "failureType", label: "Failure Type", type: "chips", options: ["Deletion", "Formatting", "Mechanical", "Electrical", "Water Damage"] },
+    { key: "capacity", label: "Capacity (GB)", type: "number", min: 1 },
+    { key: "requiresReport", label: "Report / Delivery Certificate", type: "checkbox" },
+    { key: "urgent", label: "Urgent Job", type: "checkbox" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
   const shadingMotorTemplate: FieldDefinition[] = [
-    { key: "productType", label: "Ürün Türü", type: "select", options: ["Stor Perde", "Panjur", "Pergola", "Diğer"], required: true },
-    { key: "width", label: "Genişlik (cm)", type: "number", min: 40 },
-    { key: "height", label: "Yükseklik (cm)", type: "number", min: 40 },
-    { key: "motorBrand", label: "Motor Markası", type: "text" },
-    { key: "controlType", label: "Kontrol Sistemi", type: "select", options: ["Anahtar", "Uzaktan Kumanda", "Akıllı Ev", "Diğer"] },
-    { key: "needsReplacement", label: "Motor Değişimi Gerekli", type: "checkbox" },
-    { key: "notes", label: "Ek Notlar", type: "text" },
+    { key: "productType", label: "Item Type", type: "select", options: ["Roller Blind", "Shutter", "Pergola", "Other"], required: true },
+    { key: "width", label: "Width (cm)", type: "number", min: 40 },
+    { key: "height", label: "Height (cm)", type: "number", min: 40 },
+    { key: "motorBrand", label: "Motor Brand", type: "text" },
+    { key: "controlType", label: "Control System", type: "select", options: ["Switch", "Remote Control", "Smart Home", "Other"] },
+    { key: "needsReplacement", label: "Motor Replacement Required", type: "checkbox" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
   const tireService: FieldDefinition[] = [
-    { key: "vehicleType", label: "Araç Türü", type: "select", options: ["Binek", "SUV", "Ticari", "Motosiklet"], required: true },
-    { key: "tireSize", label: "Lastik Ölçüsü", type: "text" },
-    { key: "serviceScope", label: "Hizmet Kapsamı", type: "chips", options: ["Değişim", "Balans", "Tamir", "Rot Ayarı", "Depolama"] },
-    { key: "tireSupply", label: "Lastiği Kim Sağlayacak", type: "select", options: ["Ben Temin Ederim", "Servis Sağlasın"] },
-    { key: "preferredDate", label: "Randevu Tarihi", type: "text" },
+    { key: "vehicleType", label: "Vehicle Type", type: "select", options: ["Passenger Car", "SUV", "Commercial", "Motorcycle"], required: true },
+    { key: "tireSize", label: "Tire Size", type: "text" },
+    { key: "serviceScope", label: "Service Scope", type: "chips", options: ["Replacement", "Balance", "Repair", "Alignment", "Storage"] },
+    { key: "tireSupply", label: "Who Provides Tires", type: "select", options: ["I Will Provide", "Service Provides"] },
+    { key: "preferredDate", label: "Appointment Date", type: "text" },
   ];
 
   const brakeService: FieldDefinition[] = [
-    { key: "vehicleType", label: "Araç Türü", type: "select", options: ["Binek", "SUV", "Ticari", "Motosiklet"], required: true },
-    { key: "brakeType", label: "Balata Türü", type: "select", options: ["Ön", "Arka", "Disk", "Kampana"] },
-    { key: "symptoms", label: "Belirtiler", type: "chips", options: ["Ses", "Titreşim", "Fren Mesafesi Uzadı", "Uyarı Lambası"] },
-    { key: "partSupply", label: "Yedek Parça Temini", type: "select", options: ["Ben Sağlarım", "Servis Sağlasın"] },
-    { key: "preferredDate", label: "Randevu Tarihi", type: "text" },
+    { key: "vehicleType", label: "Vehicle Type", type: "select", options: ["Passenger Car", "SUV", "Commercial", "Motorcycle"], required: true },
+    { key: "brakeType", label: "Brake Pad Type", type: "select", options: ["Front", "Rear", "Disk", "Drum"] },
+    { key: "symptoms", label: "Symptoms", type: "chips", options: ["Ses", "Vibration", "Braking Distance Increased", "Warning Light"] },
+    { key: "partSupply", label: "Spare Parts Supply", type: "select", options: ["I Provide", "Service Provides"] },
+    { key: "preferredDate", label: "Appointment Date", type: "text" },
   ];
 
   const engineOilService: FieldDefinition[] = [
-    { key: "vehicleType", label: "Araç Türü", type: "select", options: ["Binek", "SUV", "Ticari"], required: true },
-    { key: "engineType", label: "Motor Türü", type: "select", options: ["Benzin", "Dizel", "Hybrid"], required: true },
-    { key: "kilometer", label: "Kilometre", type: "number", min: 0 },
-    { key: "oilGrade", label: "Tercih Edilen Yağ", type: "text" },
-    { key: "filterChange", label: "Filtre Değişimi Gerekli", type: "checkbox", defaultValue: true },
-    { key: "preferredDate", label: "Randevu Tarihi", type: "text" },
+    { key: "vehicleType", label: "Vehicle Type", type: "select", options: ["Passenger Car", "SUV", "Commercial"], required: true },
+    { key: "engineType", label: "Engine Type", type: "select", options: ["Gasoline", "Diesel", "Hybrid"], required: true },
+    { key: "kilometer", label: "Kilometers", type: "number", min: 0 },
+    { key: "oilGrade", label: "Preferred Oil", type: "text" },
+    { key: "filterChange", label: "Filter Change Required", type: "checkbox", defaultValue: true },
+    { key: "preferredDate", label: "Appointment Date", type: "text" },
   ];
 
   const autoDetailing: FieldDefinition[] = [
-    { key: "serviceFocus", label: "Hizmet İçeriği", type: "chips", options: ["Dış Yıkama", "İç Detay", "Motor Temizliği", "Pasta Cila", "Seramik Koruma"] },
-    { key: "vehicleType", label: "Araç Türü", type: "select", options: ["Hatchback", "Sedan", "SUV", "Ticari"], required: true },
-    { key: "locationType", label: "Hizmet Konumu", type: "select", options: ["Serviste", "Yerinde"], required: true },
-    { key: "timePreference", label: "Randevu Zamanı", type: "text" },
-    { key: "notes", label: "Ek Notlar", type: "text" },
+    { key: "serviceFocus", label: "Service Content", type: "chips", options: ["Exterior Wash", "Interior Detail", "Engine Cleaning", "Wax Polish", "Ceramic Coating"] },
+    { key: "vehicleType", label: "Vehicle Type", type: "select", options: ["Hatchback", "Sedan", "SUV", "Commercial"], required: true },
+    { key: "locationType", label: "Service Location", type: "select", options: ["Serviste", "On-site"], required: true },
+    { key: "timePreference", label: "Appointment Time", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
   const seatCleaning: FieldDefinition[] = [
-    { key: "vehicleType", label: "Araç Türü", type: "select", options: ["Hatchback", "Sedan", "SUV", "Minivan"], required: true },
-    { key: "material", label: "Döşeme Malzemesi", type: "select", options: ["Kumaş", "Deri", "Alcantara", "Karışık"] },
-    { key: "stainLevel", label: "Kirlilik Durumu", type: "select", options: ["Hafif", "Orta", "Yoğun"] },
-    { key: "childSeat", label: "Çocuk Koltuğu Temizlensin", type: "checkbox" },
-    { key: "preferredDate", label: "Randevu Tarihi", type: "text" },
+    { key: "vehicleType", label: "Vehicle Type", type: "select", options: ["Hatchback", "Sedan", "SUV", "Minivan"], required: true },
+    { key: "material", label: "Upholstery Material", type: "select", options: ["Fabric", "Leather", "Alcantara", "Mixed"] },
+    { key: "stainLevel", label: "Dirt Level", type: "select", options: ["Light", "Medium", "High"] },
+    { key: "childSeat", label: "Child Seat Cleaning", type: "checkbox" },
+    { key: "preferredDate", label: "Appointment Date", type: "text" },
   ];
 
   const paintBodyService: FieldDefinition[] = [
-    { key: "vehicleType", label: "Araç Türü", type: "select", options: ["Binek", "SUV", "Ticari"], required: true },
-    { key: "damageArea", label: "Hasar Alanı", type: "text", required: true },
-    { key: "serviceScope", label: "İşlem Türü", type: "chips", options: ["Kaporta", "Lokal Boya", "Tam Boya", "Göçük Düzeltme"] },
-    { key: "colorCode", label: "Renk Kodu", type: "text" },
-    { key: "photosAvailable", label: "Fotoğraf Paylaşacağım", type: "checkbox" },
+    { key: "vehicleType", label: "Vehicle Type", type: "select", options: ["Passenger Car", "SUV", "Commercial"], required: true },
+    { key: "damageArea", label: "Damage Area", type: "text", required: true },
+    { key: "serviceScope", label: "Work Type", type: "chips", options: ["Bodywork", "Spot Paint", "Full Paint", "Dent Repair"] },
+    { key: "colorCode", label: "Color Code", type: "text" },
+    { key: "photosAvailable", label: "I Will Share Photos", type: "checkbox" },
   ];
 
   const filmWrapService: FieldDefinition[] = [
-    { key: "vehicleType", label: "Araç Türü", type: "select", options: ["Binek", "SUV", "Ticari"], required: true },
-    { key: "serviceType", label: "Hizmet Türü", type: "select", options: ["Cam Filmi", "Folyo Kaplama", "PPF", "Kısmi Kaplama"], required: true },
+    { key: "vehicleType", label: "Vehicle Type", type: "select", options: ["Passenger Car", "SUV", "Commercial"], required: true },
+    { key: "serviceType", label: "Service Type", type: "select", options: ["Cam Filmi", "Folyo Kaplama", "PPF", "Kısmi Kaplama"], required: true },
     { key: "coverageArea", label: "Kaplama Alanı", type: "chips", options: ["Tüm Araç", "Ön Cam", "Yan Camlar", "Kaput", "Tampon"] },
-    { key: "shadeLevel", label: "Karartma / Kalınlık", type: "select", options: ["%50", "%35", "%20", "%5", "Belirsiz"] },
-    { key: "preferredDate", label: "Randevu Tarihi", type: "text" },
+    { key: "shadeLevel", label: "Karartma / Kalınlık", type: "select", options: ["%50", "%35", "%20", "%5", "Unspecified"] },
+    { key: "preferredDate", label: "Appointment Date", type: "text" },
   ];
 
   const ceramicCoatingService: FieldDefinition[] = [
-    { key: "vehicleType", label: "Araç Türü", type: "select", options: ["Binek", "SUV", "Ticari"], required: true },
-    { key: "surfaceType", label: "Uygulama Yüzeyi", type: "select", options: ["Dış Boya", "Plastik", "Jant", "İç Trim"], required: true },
-    { key: "coatingLevel", label: "Koruma Süresi", type: "select", options: ["1 Yıl", "2 Yıl", "3+ Yıl", "Belirsiz"] },
+    { key: "vehicleType", label: "Vehicle Type", type: "select", options: ["Passenger Car", "SUV", "Commercial"], required: true },
+    { key: "surfaceType", label: "Uygulama Yüzeyi", type: "select", options: ["Dış Boya", "Plastic", "Jant", "İç Trim"], required: true },
+    { key: "coatingLevel", label: "Koruma Süresi", type: "select", options: ["1 Yıl", "2 Yıl", "3+ Yıl", "Unspecified"] },
     { key: "maintenanceNeeded", label: "Periyodik Bakım İstiyorum", type: "checkbox" },
-    { key: "preferredDate", label: "Randevu Tarihi", type: "text" },
+    { key: "preferredDate", label: "Appointment Date", type: "text" },
   ];
 
   const tuningService: FieldDefinition[] = [
-    { key: "vehicleType", label: "Araç Türü", type: "select", options: ["Binek", "SUV", "Performans"], required: true },
-    { key: "serviceScope", label: "Tuning Türü", type: "chips", options: ["Chip Yazılım", "Egzoz", "Süspansiyon", "Görsel", "Diğer"] },
+    { key: "vehicleType", label: "Vehicle Type", type: "select", options: ["Passenger Car", "SUV", "Performans"], required: true },
+    { key: "serviceScope", label: "Tuning Türü", type: "chips", options: ["Chip Yazılım", "Egzoz", "Süspansiyon", "Görsel", "Other"] },
     { key: "engineDetails", label: "Motor / Model Detayı", type: "text" },
     { key: "inspectionNeeded", label: "Dyno Ölçümü İstiyorum", type: "checkbox" },
-    { key: "preferredDate", label: "Randevu Tarihi", type: "text" },
+    { key: "preferredDate", label: "Appointment Date", type: "text" },
   ];
 
   const autoInspectionService: FieldDefinition[] = [
-    { key: "vehicleType", label: "Araç Türü", type: "select", options: ["Binek", "SUV", "Ticari"], required: true },
+    { key: "vehicleType", label: "Vehicle Type", type: "select", options: ["Passenger Car", "SUV", "Commercial"], required: true },
     { key: "inspectionScope", label: "İnceleme Kapsamı", type: "chips", options: ["Ekspertiz", "Dyno", "Boyakontrol", "Motor", "Elektrik"] },
-    { key: "locationType", label: "Hizmet Konumu", type: "select", options: ["Serviste", "Yerinde"] },
+    { key: "locationType", label: "Service Location", type: "select", options: ["Serviste", "On-site"] },
     { key: "vehicleYear", label: "Araç Model Yılı", type: "number", min: 1990 },
-    { key: "preferredDate", label: "Randevu Tarihi", type: "text" },
+    { key: "preferredDate", label: "Appointment Date", type: "text" },
   ];
 
   const autoElectricalService: FieldDefinition[] = [
-    { key: "vehicleType", label: "Araç Türü", type: "select", options: ["Binek", "SUV", "Ticari"], required: true },
-    { key: "issueType", label: "Sorun", type: "chips", options: ["Marş", "Şarj", "Akü", "Aydınlatma", "Elektronik Kontrol"] },
+    { key: "vehicleType", label: "Vehicle Type", type: "select", options: ["Passenger Car", "SUV", "Commercial"], required: true },
+    { key: "issueType", label: "Problem", type: "chips", options: ["Marş", "Şarj", "Akü", "Lighting", "Elektronik Kontrol"] },
     { key: "warningLights", label: "Uyarı Lambası Var", type: "checkbox" },
     { key: "diagnostics", label: "Diagnostik Yapılsın", type: "checkbox", defaultValue: true },
-    { key: "preferredDate", label: "Randevu Tarihi", type: "text" },
+    { key: "preferredDate", label: "Appointment Date", type: "text" },
   ];
 
   const autoClimateService: FieldDefinition[] = [
-    { key: "vehicleType", label: "Araç Türü", type: "select", options: ["Binek", "SUV", "Ticari"], required: true },
-    { key: "issueType", label: "Sorun", type: "chips", options: ["Soğutmuyor", "Kokuyor", "Ses", "Gaz Eksikliği", "Klima Çalışmıyor"] },
-    { key: "serviceScope", label: "İşlem", type: "select", options: ["Bakım", "Gaz Dolumu", "Tamir", "Temizlik"] },
+    { key: "vehicleType", label: "Vehicle Type", type: "select", options: ["Passenger Car", "SUV", "Commercial"], required: true },
+    { key: "issueType", label: "Problem", type: "chips", options: ["Soğutmuyor", "Kokuyor", "Ses", "Gaz Eksikliği", "Klima Çalışmıyor"] },
+    { key: "serviceScope", label: "Process", type: "select", options: ["Maintenance", "Gaz Dolumu", "Repair", "Cleaning"] },
     { key: "filterChange", label: "Polen Filtresi Değişsin", type: "checkbox" },
-    { key: "preferredDate", label: "Randevu Tarihi", type: "text" },
+    { key: "preferredDate", label: "Appointment Date", type: "text" },
   ];
 
   const generalAutoRepair: FieldDefinition[] = [
-    { key: "vehicleType", label: "Araç Türü", type: "select", options: ["Binek", "SUV", "Ticari"], required: true },
+    { key: "vehicleType", label: "Vehicle Type", type: "select", options: ["Passenger Car", "SUV", "Commercial"], required: true },
     { key: "issueDescription", label: "Sorun Açıklaması", type: "text", required: true },
     { key: "warningLights", label: "Gösterge Uyarısı Var", type: "checkbox" },
     { key: "needsTowing", label: "Çekici Gerekli", type: "checkbox" },
-    { key: "preferredDate", label: "Randevu Tarihi", type: "text" },
+    { key: "preferredDate", label: "Appointment Date", type: "text" },
   ];
 
   const petTransportCare: FieldDefinition[] = [
-    { key: "serviceType", label: "Hizmet", type: "select", options: ["Pet Taksi", "Günlük Bakım", "Veteriner Transfer", "Pansiyon"], required: true },
-    { key: "petType", label: "Pet Türü", type: "select", options: ["Kedi", "Köpek", "Kuş", "Kemirgen", "Diğer"], required: true },
-    { key: "petCount", label: "Pet Sayısı", type: "number", min: 1, required: true },
-    { key: "specialNeeds", label: "Özel Gereksinimler", type: "text" },
-    { key: "serviceDate", label: "Hizmet Tarihi", type: "text", required: true },
+    { key: "serviceType", label: "Service", type: "select", options: ["Pet Taksi", "Günlük Bakım", "Veteriner Transfer", "Pansiyon"], required: true },
+    { key: "petType", label: "Pet Type", type: "select", options: ["Cat", "Dog", "Bird", "Kemirgen", "Other"], required: true },
+    { key: "petCount", label: "Number of Pets", type: "number", min: 1, required: true },
+    { key: "specialNeeds", label: "Special Requirements", type: "text" },
+    { key: "serviceDate", label: "Service Date", type: "text", required: true },
   ];
 
   assign([
@@ -6525,25 +8573,25 @@ const TAMIR_TEMPLATES: Record<string, FieldDefinition[]> = (() => {
 
   assign([
     "bulasik-makinesi-tamiri",
-  ], createApplianceTemplate(["Su Almıyor", "Su Boşaltmıyor", "Çalışmıyor", "Hata Kodu", "Ses Yapıyor", "Diğer"]));
+  ], createApplianceTemplate(["Su Almıyor", "Su Boşaltmıyor", "Çalışmıyor", "Hata Kodu", "Ses Yapıyor", "Other"]));
 
   assign([
     "buzdolabi-gaz-dolumu",
-  ], createApplianceTemplate(["Soğutmuyor", "Gaz Bitti", "Koku", "Devreye Girmiyor", "Diğer"]));
+  ], createApplianceTemplate(["Soğutmuyor", "Gaz Bitti", "Koku", "Devreye Girmiyor", "Other"]));
 
   assign([
     "buzdolabi-motor-degisimi",
-  ], createApplianceTemplate(["Motor Çalışmıyor", "Aşırı Isınma", "Sigorta Attırıyor", "Ses Yapıyor", "Diğer"]));
+  ], createApplianceTemplate(["Motor Çalışmıyor", "Aşırı Isınma", "Sigorta Attırıyor", "Ses Yapıyor", "Other"]));
 
   assign([
     "buzdolabi-servisi",
-  ], createApplianceTemplate(["Soğutmuyor", "Buzlanma", "Su Akıtıyor", "Kapak Sorunu", "Ses", "Diğer"]));
+  ], createApplianceTemplate(["Soğutmuyor", "Buzlanma", "Su Akıtıyor", "Kapak Sorunu", "Ses", "Other"]));
 
   assign([
     "camasir-makinesi-tamiri",
     "camasir-makinesi-su-kaciriyor",
     "camasir-makinesi-kart-tamiri",
-  ], createApplianceTemplate(["Çalışmıyor", "Su Almıyor", "Su Boşaltmıyor", "Titreşim", "Elektronik", "Diğer"]));
+  ], createApplianceTemplate(["Çalışmıyor", "Su Almıyor", "Su Boşaltmıyor", "Vibration", "Elektronik", "Other"]));
 
   assign([
     "firin-tamiri",
@@ -6551,7 +8599,7 @@ const TAMIR_TEMPLATES: Record<string, FieldDefinition[]> = (() => {
     "termosifon-montaji",
     "termosifon-tamiri",
     "beyaz-esya-servisi",
-  ], createApplianceTemplate(["Çalışmıyor", "Isıtmıyor", "Hata Kodu", "Gürültü", "Su Kaçağı", "Diğer"]));
+  ], createApplianceTemplate(["Çalışmıyor", "Isıtmıyor", "Hata Kodu", "Gürültü", "Su Kaçağı", "Other"]));
 
   assign([
     "bilgisayar-tamiri",
@@ -6651,175 +8699,734 @@ const LESSON_TEMPLATES: Record<string, FieldDefinition[]> = (() => {
     extras: FieldDefinition[],
     options?: { frequencyOptions?: string[]; durationOptions?: string[] },
   ): FieldDefinition[] => {
-    const frequencyOptions = options?.frequencyOptions ?? ["Haftada 1", "Haftada 2", "Yoğun Program", "Tek Sefer"];
-    // Çeviri için: "One Time" yerine "Tek Sefer" kullanılmalı
-    const durationOptions = options?.durationOptions ?? ["45 dk", "60 dk", "90 dk", "120 dk"];
+    const frequencyOptions = options?.frequencyOptions ?? ["Weekly", "2 Times per Week", "Intensive Program", "One-time"];
+    const durationOptions = options?.durationOptions ?? ["45 min", "60 min", "90 min", "120 min"];
     const fields: FieldDefinition[] = [
-      { key: "studentLevel", label: "Seviye", type: "select", options: ["Başlangıç", "Orta", "İleri", "Sınav Hazırlık"], required: true },
-      { key: "studentAgeGroup", label: "Yaş Grubu", type: "select", options: ["5-7", "8-12", "13-17", "18+"], required: true },
-      { key: "lessonFrequency", label: "Ders Sıklığı", type: "chips", options: frequencyOptions },
-      { key: "sessionDuration", label: "Seans Süresi", type: "select", options: durationOptions },
+      {
+        key: "studentLevel",
+        label: "Level",
+        type: "select",
+        options: ["Beginner", "Intermediate", "Advanced", "Exam Preparation", "Professional"],
+        required: true,
+      },
+      { key: "studentAgeGroup", label: "Age Group", type: "select", options: ["5-7", "8-12", "13-17", "18+"], required: true },
+      { key: "lessonFrequency", label: "Lesson Frequency", type: "chips", options: frequencyOptions },
+      { key: "sessionDuration", label: "Session Duration", type: "select", options: durationOptions },
     ];
     if (mode !== "online") {
       fields.push({
         key: "locationPreference",
-        label: "Ders Lokasyonu",
+        label: "Lesson Location",
         type: "chips",
-        options: ["Öğrenci Evi", "Eğitmen Adresi", "Kurs Merkezi", "Uygun Ortak Nokta"],
+        options: ["Student's Home", "Instructor's Address", "Course Center", "Suitable Common Point", "Flexible"],
       });
     }
     if (mode !== "inPerson") {
       fields.push({
         key: "onlinePlatform",
-        label: "Tercih Edilen Platform",
+        label: "Preferred Platform",
         type: "chips",
-        options: ["Zoom", "Teams", "Google Meet", "Skype", "Diğer"],
+        options: ["Zoom", "Teams", "Google Meet", "Skype", "Other"],
       });
     }
     fields.push(...extras);
-    fields.push({ key: "notes", label: "Ek Notlar", type: "text" });
+    fields.push({ key: "notes", label: "Additional Notes", type: "text" });
     return fields;
   };
 
+  // Language Lesson Template - Özel form
   const languageLessonTemplate = createLessonTemplate("inPerson", [
-    { key: "skillFocus", label: "Odak Alanı", type: "chips", options: ["Konuşma", "Dinleme", "Yazma", "Gramer", "Sınav Hazırlık"] },
-    { key: "examTarget", label: "Sınav Hedefi", type: "select", options: ["Yok", "ÖSYM", "IELTS / TOEFL", "Goethe / DELF", "Diğer"] },
+    {
+      key: "skillFocus",
+      label: "Focus Area",
+      type: "chips",
+      options: ["Speaking", "Listening", "Writing", "Reading", "Grammar", "Vocabulary", "Pronunciation", "Exam Preparation", "Business Language", "Conversational"],
+      required: true,
+    },
+    {
+      key: "examTarget",
+      label: "Exam Target",
+      type: "select",
+      options: ["None", "IELTS", "TOEFL", "TOEIC", "Cambridge", "Goethe", "DELF", "DELE", "JLPT", "HSK", "Other"],
+    },
+    {
+      key: "currentLevel",
+      label: "Current Level",
+      type: "select",
+      options: ["Beginner (A1)", "Elementary (A2)", "Intermediate (B1)", "Upper Intermediate (B2)", "Advanced (C1)", "Proficient (C2)", "Unknown"],
+    },
+    {
+      key: "targetLevel",
+      label: "Target Level",
+      type: "select",
+      options: ["A1", "A2", "B1", "B2", "C1", "C2", "Not Specified"],
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Exam Practice Tests",
+        "Homework Assistance",
+        "Speaking Practice",
+        "Writing Correction",
+        "Pronunciation Training",
+        "Cultural Context",
+        "Business Language",
+        "Travel Language",
+      ],
+    },
   ]);
 
+  // Online Language Lesson Template - Özel form
   const onlineLanguageLessonTemplate = createLessonTemplate(
     "online",
     [
-      { key: "skillFocus", label: "Odak Alanı", type: "chips", options: ["Konuşma", "Dinleme", "Yazma", "Gramer", "Sınav Hazırlık"] },
-      { key: "timeZone", label: "Saat Dilimi", type: "text" },
+      {
+        key: "skillFocus",
+        label: "Focus Area",
+        type: "chips",
+        options: ["Speaking", "Listening", "Writing", "Reading", "Grammar", "Vocabulary", "Pronunciation", "Exam Preparation", "Business Language", "Conversational"],
+        required: true,
+      },
+      {
+        key: "timeZone",
+        label: "Time Zone",
+        type: "text",
+        required: true,
+      },
+      {
+        key: "examTarget",
+        label: "Exam Target",
+        type: "select",
+        options: ["None", "IELTS", "TOEFL", "TOEIC", "Cambridge", "Goethe", "DELF", "DELE", "JLPT", "HSK", "Other"],
+      },
+      {
+        key: "currentLevel",
+        label: "Current Level",
+        type: "select",
+        options: ["Beginner (A1)", "Elementary (A2)", "Intermediate (B1)", "Upper Intermediate (B2)", "Advanced (C1)", "Proficient (C2)", "Unknown"],
+      },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: [
+          "Online Exam Practice",
+          "Digital Materials",
+          "Homework Assistance",
+          "Speaking Practice via Video",
+          "Writing Correction",
+          "Pronunciation Training",
+          "Recorded Lessons",
+          "Online Chat Support",
+        ],
+      },
     ],
   );
 
+  // Religious Lesson Template - Özel form
   const religiousLessonTemplate = createLessonTemplate("inPerson", [
-    { key: "memorizationFocus", label: "Ezber / Hıfz Hedefi", type: "chips", options: ["Sure Ezberi", "Tecvid", "Meal", "Genel Olarak"] },
-    { key: "readingLevel", label: "Okuma Seviyesi", type: "select", options: ["Hiç Bilmiyor", "Temel", "Akıcı"] },
+    {
+      key: "memorizationFocus",
+      label: "Memorization / Hifz Goal",
+      type: "chips",
+      options: ["Surah Memorization", "Tajweed", "Tafsir", "General", "Quran Reading", "Hadith Study", "Other"],
+      required: true,
+    },
+    {
+      key: "readingLevel",
+      label: "Reading Level",
+      type: "select",
+      options: ["No Knowledge", "Basic", "Fluent", "Advanced", "Expert"],
+      required: true,
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Quran Recitation Practice",
+        "Tajweed Training",
+        "Memorization Support",
+        "Islamic Studies",
+        "Arabic Language",
+        "Exam Preparation",
+      ],
+    },
   ]);
 
+  // Academic Lesson Template - Özel form
   const academicLessonTemplate = createLessonTemplate(
     "inPerson",
     [
-      { key: "curriculum", label: "Müfredat", type: "select", options: ["MEB", "IB", "AP", "Diğer"] },
-      { key: "examFocus", label: "Sınav Hedefi", type: "chips", options: ["LGS", "YKS", "IB", "Bursluluk", "Kariyer"] },
+      {
+        key: "curriculum",
+        label: "Curriculum",
+        type: "select",
+        options: ["Local Curriculum", "IB (International Baccalaureate)", "AP (Advanced Placement)", "British Curriculum", "US Curriculum", "Other"],
+        required: true,
+      },
+      {
+        key: "subjectArea",
+        label: "Subject Area",
+        type: "chips",
+        options: ["Mathematics", "Science", "Physics", "Chemistry", "Biology", "English", "History", "Geography", "Social Studies", "Other"],
+        required: true,
+      },
+      {
+        key: "gradeLevel",
+        label: "Grade Level",
+        type: "select",
+        options: ["Elementary (1-5)", "Middle School (6-8)", "High School (9-12)", "University", "Adult Education"],
+        required: true,
+      },
+      {
+        key: "examFocus",
+        label: "Exam Target",
+        type: "chips",
+        options: ["Entrance Exams", "Standardized Tests", "IB Exams", "AP Exams", "Scholarship Exams", "Career Exams", "Other"],
+      },
+      {
+        key: "homeworkSupport",
+        label: "Homework Support Needed",
+        type: "checkbox",
+        defaultValue: true,
+      },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: [
+          "Exam Preparation",
+          "Homework Help",
+          "Project Assistance",
+          "Study Skills Training",
+          "Test Practice",
+          "Progress Reports",
+          "Parent Consultation",
+        ],
+      },
     ],
   );
 
+  // Online Academic Lesson Template - Özel form
   const onlineAcademicLessonTemplate = createLessonTemplate(
     "online",
     [
-      { key: "curriculum", label: "Müfredat", type: "select", options: ["MEB", "IB", "AP", "Üniversite", "Dil"] },
-      { key: "examFocus", label: "Sınav Hedefi", type: "chips", options: ["LGS", "YKS", "IELTS / TOEFL", "Üniversite Dersleri", "Kariyer"] },
+      {
+        key: "curriculum",
+        label: "Curriculum",
+        type: "select",
+        options: ["Local Curriculum", "IB (International Baccalaureate)", "AP (Advanced Placement)", "University", "Language", "British Curriculum", "US Curriculum", "Other"],
+        required: true,
+      },
+      {
+        key: "subjectArea",
+        label: "Subject Area",
+        type: "chips",
+        options: ["Mathematics", "Science", "Physics", "Chemistry", "Biology", "English", "History", "Geography", "Social Studies", "Other"],
+        required: true,
+      },
+      {
+        key: "gradeLevel",
+        label: "Grade Level",
+        type: "select",
+        options: ["Elementary (1-5)", "Middle School (6-8)", "High School (9-12)", "University", "Adult Education"],
+      },
+      {
+        key: "examFocus",
+        label: "Exam Target",
+        type: "chips",
+        options: ["Entrance Exams", "Standardized Tests", "IB Exams", "AP Exams", "IELTS / TOEFL", "University Courses", "Career Exams", "Other"],
+      },
+      {
+        key: "homeworkSupport",
+        label: "Homework Support Needed",
+        type: "checkbox",
+        defaultValue: true,
+      },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: [
+          "Online Exam Preparation",
+          "Digital Materials",
+          "Homework Help",
+          "Project Assistance",
+          "Study Skills Training",
+          "Test Practice",
+          "Progress Reports",
+          "Parent Consultation",
+        ],
+      },
     ],
   );
 
+  // Instrument Lesson Template - Özel form
   const instrumentLessonTemplate = createLessonTemplate(
     "inPerson",
     [
-      { key: "instrumentExperience", label: "Deneyim", type: "select", options: ["Hiç Yok", "Temel", "Orta", "İleri"] },
-      { key: "instrumentAvailability", label: "Enstrüman Var", type: "checkbox" },
-      { key: "performanceGoal", label: "Performans Hedefi", type: "chips", options: ["Hobi", "Sınav", "Konser", "Okul Destek"] },
+      {
+        key: "instrumentType",
+        label: "Instrument Type",
+        type: "select",
+        options: ["Piano", "Guitar", "Violin", "Drums", "Flute", "Saxophone", "Trumpet", "Cello", "Voice / Singing", "Other"],
+        required: true,
+      },
+      {
+        key: "instrumentExperience",
+        label: "Experience Level",
+        type: "select",
+        options: ["Beginner", "Basic", "Intermediate", "Advanced", "Professional"],
+        required: true,
+      },
+      {
+        key: "instrumentAvailability",
+        label: "I Have the Instrument",
+        type: "checkbox",
+        defaultValue: false,
+      },
+      {
+        key: "needInstrumentRental",
+        label: "Need Instrument Rental / Purchase Assistance",
+        type: "checkbox",
+      },
+      {
+        key: "performanceGoal",
+        label: "Performance Goal",
+        type: "chips",
+        options: ["Hobby", "Exam / Certification", "Concert Performance", "School Support", "Professional Development", "Recording"],
+      },
+      {
+        key: "musicStyle",
+        label: "Music Style Interest",
+        type: "chips",
+        options: ["Classical", "Jazz", "Rock", "Pop", "Folk", "Blues", "Electronic", "Other"],
+      },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: [
+          "Theory Lessons",
+          "Sight Reading Training",
+          "Performance Coaching",
+          "Recording Assistance",
+          "Instrument Maintenance Tips",
+          "Group Practice Sessions",
+          "Exam Preparation",
+        ],
+      },
     ],
   );
 
+  // Online Instrument Lesson Template - Özel form
   const onlineInstrumentLessonTemplate = createLessonTemplate(
     "online",
     [
-      { key: "instrumentExperience", label: "Deneyim", type: "select", options: ["Hiç Yok", "Temel", "Orta", "İleri"] },
-      { key: "instrumentAvailability", label: "Enstrüman Var", type: "checkbox", defaultValue: true },
-      { key: "recordingSupport", label: "Ders Kaydı İstiyorum", type: "checkbox" },
+      {
+        key: "instrumentType",
+        label: "Instrument Type",
+        type: "select",
+        options: ["Piano", "Guitar", "Violin", "Drums", "Flute", "Saxophone", "Trumpet", "Cello", "Voice / Singing", "Other"],
+        required: true,
+      },
+      {
+        key: "instrumentExperience",
+        label: "Experience Level",
+        type: "select",
+        options: ["None", "Basic", "Intermediate", "Advanced", "Professional"],
+        required: true,
+      },
+      { key: "instrumentAvailability", label: "I Have the Instrument", type: "checkbox", defaultValue: false },
+      { key: "recordingSupport", label: "I Want Lesson Recording", type: "checkbox", defaultValue: false },
+      {
+        key: "performanceGoal",
+        label: "Performance Goal",
+        type: "chips",
+        options: ["Hobby", "Exam / Certification", "Concert Performance", "School Support", "Professional Development", "Recording"],
+      },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: [
+          "Online Theory Lessons",
+          "Sight Reading Training",
+          "Performance Coaching",
+          "Recording Assistance",
+          "Instrument Maintenance Tips",
+          "Group Practice Sessions",
+          "Exam Preparation",
+        ],
+      },
     ],
   );
 
+  // Sports Lesson Template - Özel form
   const sportsLessonTemplate = createLessonTemplate(
     "inPerson",
     [
-      { key: "facilityPreference", label: "Antrenman Alanı", type: "chips", options: ["Salon", "Açık Alan", "Spor Merkezi", "Evde"] },
-      { key: "fitnessGoals", label: "Hedef", type: "chips", options: ["Kilo Verme", "Kondisyon", "Performans", "Esneklik"] },
-      { key: "equipmentAvailability", label: "Ekipman Sağlanacak", type: "checkbox" },
+      {
+        key: "sportType",
+        label: "Sport Type",
+        type: "select",
+        options: ["Fitness / Gym", "Swimming", "Tennis", "Basketball", "Soccer", "Martial Arts", "Yoga", "Pilates", "Running", "Cycling", "Other"],
+        required: true,
+      },
+      {
+        key: "facilityPreference",
+        label: "Training Area",
+        type: "chips",
+        options: ["Hall / Gym", "Outdoor Area", "Sports Center", "At Home", "Park", "Beach", "Other"],
+        required: true,
+      },
+      {
+        key: "fitnessGoals",
+        label: "Goal",
+        type: "chips",
+        options: ["Weight Loss", "Fitness", "Performance", "Flexibility", "Strength", "Endurance", "Rehabilitation", "General Health", "Other"],
+        required: true,
+      },
+      { key: "equipmentAvailability", label: "Equipment Will Be Provided", type: "checkbox", defaultValue: false },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: [
+          "Nutrition Consultation",
+          "Fitness Assessment",
+          "Personal Training Plan",
+          "Group Training",
+          "Competition Preparation",
+          "Injury Prevention",
+        ],
+      },
     ],
-    { durationOptions: ["45 dk", "60 dk", "75 dk", "90 dk"] },
+    { durationOptions: ["45 min", "60 min", "75 min", "90 min"] },
   );
 
+  // Online Sports Lesson Template - Özel form
   const onlineSportsLessonTemplate = createLessonTemplate(
     "online",
     [
-      { key: "equipmentAvailability", label: "Evde Ekipman Var", type: "checkbox" },
-      { key: "fitnessGoals", label: "Hedef", type: "chips", options: ["Zayıflama", "Esneklik", "Kuvvet", "Mindfulness"] },
+      {
+        key: "sportType",
+        label: "Sport Type",
+        type: "select",
+        options: ["Fitness / Gym", "Yoga", "Pilates", "Aerobics", "Dance", "Martial Arts", "Stretching", "Other"],
+        required: true,
+      },
+      { key: "equipmentAvailability", label: "I Have Equipment at Home", type: "checkbox", defaultValue: false },
+      {
+        key: "fitnessGoals",
+        label: "Goal",
+        type: "chips",
+        options: ["Weight Loss", "Flexibility", "Strength", "Mindfulness", "Endurance", "Rehabilitation", "General Health", "Other"],
+        required: true,
+      },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: [
+          "Online Nutrition Consultation",
+          "Fitness Assessment",
+          "Personal Training Plan",
+          "Group Training",
+          "Recorded Workouts",
+          "Progress Tracking",
+        ],
+      },
     ],
-    { durationOptions: ["30 dk", "45 dk", "60 dk"] },
+    { durationOptions: ["30 min", "45 min", "60 min"] },
   );
 
+  // Driving Lesson Template - Özel form
   const drivingLessonTemplate = createLessonTemplate(
     "inPerson",
     [
-      { key: "licenseStatus", label: "Ehliyet Durumu", type: "select", options: ["Almadım", "Adayım", "Ehliyet Var"] },
-      { key: "vehicleType", label: "Araç Türü", type: "select", options: ["Manuel", "Otomatik", "Motosiklet", "Ağır Vasıta"] },
-      { key: "examPreparation", label: "Sınav Hazırlık", type: "checkbox", defaultValue: true },
+      {
+        key: "licenseStatus",
+        label: "License Status",
+        type: "select",
+        options: ["I Don't Have", "I'm a Candidate", "I Have License", "License Renewal", "License Upgrade"],
+        required: true,
+      },
+      {
+        key: "vehicleType",
+        label: "Vehicle Type",
+        type: "select",
+        options: ["Manual", "Automatic", "Motorcycle", "Heavy Vehicle", "Commercial Vehicle", "Other"],
+        required: true,
+      },
+      { key: "examPreparation", label: "Exam Preparation", type: "checkbox", defaultValue: true },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: [
+          "Theory Test Preparation",
+          "Road Test Practice",
+          "Defensive Driving",
+          "Highway Driving",
+          "Parking Practice",
+          "Vehicle Rental",
+        ],
+      },
     ],
-    { durationOptions: ["45 dk", "60 dk", "90 dk"] },
+    { durationOptions: ["45 min", "60 min", "90 min"] },
   );
 
+  // Coaching Lesson Template - Özel form
   const coachingLessonTemplate = createLessonTemplate(
     "flex",
     [
-      { key: "supportTopics", label: "Destek Konuları", type: "chips", options: ["Motivasyon", "Planlama", "Sınav Hazırlık", "Alışkanlık"] },
-      { key: "meetingMode", label: "Görüşme Şekli", type: "chips", options: ["Yüz Yüze", "Online", "Telefon"] },
+      {
+        key: "coachingType",
+        label: "Coaching Type",
+        type: "select",
+        options: ["Life Coaching", "Career Coaching", "Academic Coaching", "Business Coaching", "Performance Coaching", "Other"],
+        required: true,
+      },
+      {
+        key: "supportTopics",
+        label: "Support Topics",
+        type: "chips",
+        options: ["Motivation", "Planning", "Exam Preparation", "Habit Formation", "Goal Setting", "Time Management", "Stress Management", "Other"],
+        required: true,
+      },
+      {
+        key: "meetingMode",
+        label: "Meeting Mode",
+        type: "chips",
+        options: ["Face to Face", "Online", "Phone", "Hybrid"],
+        required: true,
+      },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: [
+          "Assessment Tools",
+          "Progress Tracking",
+          "Action Plans",
+          "Accountability Support",
+          "Resource Materials",
+          "Follow-up Sessions",
+        ],
+      },
     ],
   );
 
+  // Childcare Support Lesson Template - Özel form
   const childcareSupportLessonTemplate = createLessonTemplate(
     "flex",
     [
-      { key: "ageFocus", label: "Yaş Grubu", type: "chips", options: ["2-4", "5-7", "8-10", "11-13"] },
-      { key: "activityFocus", label: "Etkinlik Odak", type: "chips", options: ["Ödev", "Oyun", "Sanat", "Dil"] },
-      { key: "careDuration", label: "Günlük Süre (saat)", type: "select", options: ["1", "2", "3", "4+"] },
+      {
+        key: "ageFocus",
+        label: "Age Group",
+        type: "chips",
+        options: ["2-4", "5-7", "8-10", "11-13", "14-17"],
+        required: true,
+      },
+      {
+        key: "activityFocus",
+        label: "Activity Focus",
+        type: "chips",
+        options: ["Homework", "Play", "Art", "Language", "Music", "Sports", "Reading", "STEM Activities", "Other"],
+        required: true,
+      },
+      {
+        key: "careDuration",
+        label: "Daily Duration (hours)",
+        type: "select",
+        options: ["1", "2", "3", "4+", "Full Day"],
+        required: true,
+      },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: [
+          "Educational Support",
+          "Meal Preparation",
+          "Transportation",
+          "Overnight Care",
+          "Weekend Care",
+          "Holiday Care",
+        ],
+      },
     ],
   );
 
+  // Autism Support Template - Özel form
   const autismSupportTemplate = createLessonTemplate(
     "flex",
     [
-      { key: "supportGoals", label: "Destek Hedefleri", type: "chips", options: ["Akademik", "Sosyal Beceri", "Motor Beceri", "Günlük Yaşam"] },
-      { key: "specialistType", label: "Uzman Tercihi", type: "chips", options: ["Özel Eğitim Öğretmeni", "Psikolog", "Ergoterapist", "ABA"] },
-      { key: "familyParticipation", label: "Aile Katılımı İsteniyor", type: "checkbox" },
+      {
+        key: "supportGoals",
+        label: "Support Goals",
+        type: "chips",
+        options: ["Academic", "Social Skills", "Motor Skills", "Daily Life", "Communication", "Behavioral Support", "Sensory Integration", "Other"],
+        required: true,
+      },
+      {
+        key: "specialistType",
+        label: "Specialist Preference",
+        type: "chips",
+        options: ["Special Education Teacher", "Psychologist", "Occupational Therapist", "ABA Therapist", "Speech Therapist", "Behavior Analyst", "Other"],
+        required: true,
+      },
+      { key: "familyParticipation", label: "Family Participation Desired", type: "checkbox", defaultValue: false },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: [
+          "Assessment & Evaluation",
+          "Individualized Education Plan (IEP)",
+          "Parent Training",
+          "Sibling Support",
+          "School Coordination",
+          "Progress Reports",
+        ],
+      },
     ],
   );
 
+  // Professional Skill Template - Özel form
   const professionalSkillTemplate = createLessonTemplate(
     "flex",
     [
-      { key: "softwareFocus", label: "Program / Konu", type: "chips", options: ["Excel", "AutoCAD", "E-Ticaret", "Bilgisayar Temel", "Diğer"] },
-      { key: "projectRequirement", label: "Proje Odaklı", type: "checkbox" },
+      {
+        key: "softwareFocus",
+        label: "Program / Topic",
+        type: "chips",
+        options: ["Excel", "AutoCAD", "E-Commerce", "Computer Basics", "Word", "PowerPoint", "Photoshop", "Illustrator", "Programming", "Web Design", "Other"],
+        required: true,
+      },
+      { key: "projectRequirement", label: "Project Focused", type: "checkbox", defaultValue: false },
+      {
+        key: "skillLevel",
+        label: "Current Skill Level",
+        type: "select",
+        options: ["Beginner", "Intermediate", "Advanced", "Expert"],
+      },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: [
+          "Certification Preparation",
+          "Project-Based Learning",
+          "Portfolio Development",
+          "Job Application Support",
+          "Industry-Specific Training",
+        ],
+      },
     ],
   );
 
+  // Wellness Lesson Template - Özel form
   const wellnessLessonTemplate = createLessonTemplate(
     "flex",
     [
-      { key: "wellnessGoal", label: "Hedef", type: "chips", options: ["Zayıflama", "Sıkılaşma", "Detoks", "Sağlıklı Yaşam"] },
-      { key: "nutritionSupport", label: "Beslenme Desteği", type: "checkbox" },
+      {
+        key: "wellnessType",
+        label: "Wellness Type",
+        type: "select",
+        options: ["Yoga", "Pilates", "Meditation", "Mindfulness", "Nutrition", "Holistic Health", "Other"],
+        required: true,
+      },
+      {
+        key: "wellnessGoal",
+        label: "Goal",
+        type: "chips",
+        options: ["Weight Loss", "Toning", "Detox", "Healthy Living", "Stress Reduction", "Mental Health", "Energy Boost", "Other"],
+        required: true,
+      },
+      { key: "nutritionSupport", label: "Nutrition Support", type: "checkbox", defaultValue: false },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: [
+          "Nutrition Consultation",
+          "Meal Planning",
+          "Wellness Assessment",
+          "Progress Tracking",
+          "Group Sessions",
+          "Home Practice Guidance",
+        ],
+      },
     ],
-    { durationOptions: ["45 dk", "60 dk"] },
+    { durationOptions: ["45 min", "60 min"] },
   );
 
+  // Creative Mixed Lesson Template - Özel form
   const creativeMixedLessonTemplate = createLessonTemplate(
     "flex",
     [
-      { key: "focusArea", label: "Çalışma Alanı", type: "chips", options: ["Müzik", "Spor", "Resim", "Performans"] },
-      { key: "groupOption", label: "Grup Dersine Uygun", type: "checkbox" },
+      {
+        key: "focusArea",
+        label: "Work Area",
+        type: "chips",
+        options: ["Music", "Sports", "Painting", "Performance", "Dance", "Theater", "Writing", "Photography", "Crafts", "Other"],
+        required: true,
+      },
+      { key: "groupOption", label: "Suitable for Group Lessons", type: "checkbox", defaultValue: false },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: [
+          "Portfolio Development",
+          "Exhibition Support",
+          "Performance Opportunities",
+          "Material Supply",
+          "Workshop Organization",
+        ],
+      },
     ],
   );
 
+  // Strategy Lesson Template - Özel form
   const strategyLessonTemplate = createLessonTemplate(
     "flex",
     [
-      { key: "strategyFocus", label: "Odak Alanı", type: "chips", options: ["Temel Kurallar", "Turnuva Hazırlık", "Strateji", "Taktik Analizi"] },
-      { key: "ratingGoal", label: "Hedef Elo / Derece", type: "text" },
+      {
+        key: "gameType",
+        label: "Game Type",
+        type: "select",
+        options: ["Chess", "Go", "Bridge", "Poker", "Other Strategy Games"],
+        required: true,
+      },
+      {
+        key: "strategyFocus",
+        label: "Focus Area",
+        type: "chips",
+        options: ["Basic Rules", "Tournament Preparation", "Strategy", "Tactical Analysis", "Opening Theory", "Endgame", "Time Management", "Other"],
+        required: true,
+      },
+      { key: "ratingGoal", label: "Target Elo / Rating", type: "text" },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: [
+          "Game Analysis",
+          "Tournament Preparation",
+          "Online Practice",
+          "Video Analysis",
+          "Opening Repertoire",
+          "Endgame Training",
+        ],
+      },
     ],
-    { durationOptions: ["45 dk", "60 dk", "90 dk"] },
+    { durationOptions: ["45 min", "60 min", "90 min"] },
   );
 
   assign(["almanca-ozel-ders", "arapca-ozel-ders", "fransizca-ozel-ders", "diksiyon-dersi"], languageLessonTemplate);
@@ -6929,10 +9536,59 @@ const JOB_TEMPLATES: Record<string, FieldDefinition[]> = (() => {
     ];
   };
 
+  // Waiter Job - Özel form
   const waiterJob = createJobTemplate([
-    { key: "serviceEnvironment", label: "Study Area", type: "chips", options: ["Restaurant", "Cafe", "Hotel", "Catering", "Event"] },
-    { key: "languageRequirement", label: "Language Requirement", type: "select", options: ["Not Required", "Basic English", "Fluent English", "Other"] },
-    { key: "uniformProvided", label: "Uniform Will Be Provided", type: "checkbox" },
+    {
+      key: "serviceEnvironment",
+      label: "Work Environment",
+      type: "chips",
+      options: ["Restaurant", "Cafe", "Hotel", "Catering", "Event Venue", "Bar", "Fine Dining", "Fast Food", "Buffet", "Other"],
+      required: true,
+    },
+    {
+      key: "experienceLevel",
+      label: "Required Experience Level",
+      type: "select",
+      options: ["No Experience Needed", "1-2 Years", "3-5 Years", "5+ Years"],
+    },
+    {
+      key: "languageRequirement",
+      label: "Language Requirement",
+      type: "select",
+      options: ["Not Required", "Basic English", "Fluent English", "Bilingual", "Multilingual", "Other"],
+    },
+    {
+      key: "serviceType",
+      label: "Service Type",
+      type: "chips",
+      options: ["Table Service", "Buffet Service", "Bar Service", "Room Service", "Catering Service", "Event Service"],
+    },
+    {
+      key: "uniformProvided",
+      label: "Uniform Will Be Provided",
+      type: "checkbox",
+      defaultValue: false,
+    },
+    {
+      key: "trainingProvided",
+      label: "Training Will Be Provided",
+      type: "checkbox",
+      defaultValue: true,
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services / Benefits",
+      type: "chips",
+      options: [
+        "Tips Included",
+        "Meal Provided",
+        "Transportation Assistance",
+        "Health Insurance",
+        "Flexible Schedule",
+        "Career Advancement Opportunities",
+        "Language Training",
+      ],
+    },
   ]);
 
   const bartenderJob = createJobTemplate([
@@ -7142,11 +9798,36 @@ const JOB_TEMPLATES: Record<string, FieldDefinition[]> = (() => {
     { shiftOptions: ["Daytime", "Evening", "Weekend", "Online"] },
   );
 
+  // Music Teacher Job - Özel form
   const musicTeacherJob = createJobTemplate(
     [
-      { key: "instrumentFocus", label: "Enstrüman", type: "chips", options: ["Piyano", "Gitar", "Keman", "Vokal"] },
-      { key: "lessonFormat", label: "Ders Formatı", type: "select", options: ["Birebir", "Grup", "Online", "Yerinde"] },
-      { key: "conservatoryGraduate", label: "Konservatuvar Mezunu", type: "checkbox" },
+      {
+        key: "instrumentFocus",
+        label: "Instrument",
+        type: "chips",
+        options: ["Piano", "Guitar", "Violin", "Vocal", "Drums", "Flute", "Clarinet", "Saxophone", "Trumpet", "Cello", "Other"],
+        required: true,
+      },
+      {
+        key: "lessonFormat",
+        label: "Lesson Format",
+        type: "select",
+        options: ["One-on-One", "Group", "Online", "On-site", "Hybrid"],
+        required: true,
+      },
+      { key: "conservatoryGraduate", label: "Conservatory Graduate", type: "checkbox", defaultValue: false },
+      {
+        key: "studentLevel",
+        label: "Student Level",
+        type: "select",
+        options: ["Beginner", "Intermediate", "Advanced", "All Levels", "Exam Preparation"],
+      },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: ["Music Theory", "Sight Reading", "Performance Coaching", "Exam Preparation", "Recording Support", "Accompaniment"],
+      },
     ],
     { shiftOptions: ["Daytime", "Evening", "Weekend", "Flexible"] },
   );
@@ -7205,137 +9886,516 @@ const JOB_TEMPLATES: Record<string, FieldDefinition[]> = (() => {
     { shiftOptions: ["Office", "Hybrid", "Remote", "Shift"] },
   );
 
+  // CNC Operator Job - Özel form
   const cncOperatorJob = createJobTemplate(
     [
-      { key: "machineType", label: "Makine Türü", type: "chips", options: ["CNC Torna", "CNC Freze", "Dik İşleme", "Plazma"] },
-      { key: "materialExperience", label: "Malzeme Deneyimi", type: "chips", options: ["Çelik", "Alüminyum", "Plastik", "Döküm"] },
-      { key: "programKnowledge", label: "Program Bilgisi", type: "chips", options: ["Fanuc", "Siemens", "Heidenhain", "Diğer"] },
+      {
+        key: "machineType",
+        label: "Machine Type",
+        type: "chips",
+        options: ["CNC Lathe", "CNC Milling", "Vertical Machining", "Plasma Cutting", "CNC Router", "Laser Cutting", "Waterjet", "Other"],
+        required: true,
+      },
+      {
+        key: "materialExperience",
+        label: "Material Experience",
+        type: "chips",
+        options: ["Steel", "Aluminum", "Plastic", "Cast Iron", "Stainless Steel", "Titanium", "Brass", "Other"],
+      },
+      {
+        key: "programKnowledge",
+        label: "Programming Knowledge",
+        type: "chips",
+        options: ["Fanuc", "Siemens", "Heidenhain", "Mazak", "Haas", "Other"],
+      },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: ["CNC Programming", "Tool Setup", "Quality Control", "Maintenance", "Troubleshooting", "Operator Training"],
+      },
     ],
     { employmentOptions: ["Full-Time", "Shift", "Project-Based", "Internship"], shiftOptions: ["Daytime", "Night", "3 Shifts", "Flexible"] },
   );
 
+  // Bodyshop Job - Özel form
   const bodyshopJob = createJobTemplate(
     [
-      { key: "serviceScope", label: "Çalışma Alanı", type: "chips", options: ["Yetkili Servis", "Özel Servis", "Sigorta", "Restorasyon"] },
-      { key: "techniques", label: "Uzmanlık", type: "chips", options: ["Göçük Düzeltme", "Şase", "Plastik Onarım", "Boyasız"] },
-      { key: "equipmentProvided", label: "Ekipman Uzman Sağlasın", type: "checkbox" },
+      {
+        key: "serviceScope",
+        label: "Work Area",
+        type: "chips",
+        options: ["Authorized Service", "Private Service", "Auto Body Shop", "Restoration", "Collision Repair", "Custom Work", "Other"],
+        required: true,
+      },
+      {
+        key: "techniques",
+        label: "Specialization",
+        type: "chips",
+        options: ["Dent Repair", "Frame / Chassis", "Plastic Repair", "Paintless Dent Removal", "Panel Replacement", "Welding", "Painting", "Other"],
+        required: true,
+      },
+      { key: "equipmentProvided", label: "Expert Will Provide Equipment", type: "checkbox", defaultValue: false },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: [
+          "Frame Straightening",
+          "Paint Matching",
+          "Rust Repair",
+          "Body Filler Work",
+          "Detailing Service",
+          "Insurance Claim Support",
+          "Quality Control",
+        ],
+      },
     ],
     { employmentOptions: ["Full-Time", "Part-Time", "Project-Based", "Periodic"], shiftOptions: ["Daytime", "Night", "Shift", "Flexible"] },
   );
 
+  // Electrician Job - Özel form
   const electricianJob = createJobTemplate(
     [
-      { key: "licenseLevel", label: "Yetki Belgesi", type: "select", options: ["Usta", "Usta Yardımcısı", "Teknisyen"] },
-      { key: "workScope", label: "Uzmanlık Alanı", type: "chips", options: ["Bina", "Endüstriyel", "Zayıf Akım", "Bakım"] },
-      { key: "permitSupport", label: "Proje / Rapor Hazırlayabilir", type: "checkbox" },
+      {
+        key: "licenseLevel",
+        label: "License Level",
+        type: "select",
+        options: ["Master", "Master Assistant", "Technician", "Journeyman", "Apprentice", "Other"],
+        required: true,
+      },
+      {
+        key: "workScope",
+        label: "Specialization Area",
+        type: "chips",
+        options: ["Building / Residential", "Industrial", "Low Voltage", "Maintenance", "New Construction", "Renovation", "Commercial", "Other"],
+        required: true,
+      },
+      { key: "permitSupport", label: "Can Prepare Project / Report", type: "checkbox", defaultValue: false },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: [
+          "Electrical Design",
+          "Permit Application",
+          "Electrical Inspection",
+          "Panel Upgrade",
+          "Emergency Repair",
+          "Lighting Installation",
+          "Safety System Installation",
+        ],
+      },
     ],
     { shiftOptions: ["Daytime", "Shift", "Night", "Breakdown"] },
   );
 
+  // Electrician Assistant Job - Özel form
   const electricianAssistantJob = createJobTemplate(
     [
-      { key: "supportArea", label: "Destek Alanı", type: "chips", options: ["Kablo Çekme", "Test & Ölçüm", "Panolar", "Montaj"] },
-      { key: "certificationPlan", label: "Sertifika Durumu", type: "select", options: ["Alındı", "Devam Ediyor", "Planlanıyor"] },
-      { key: "toolOwnership", label: "Kendi El Aletleri Var", type: "checkbox" },
+      {
+        key: "supportArea",
+        label: "Support Area",
+        type: "chips",
+        options: ["Wire Pulling", "Test & Measurement", "Panels", "Installation", "Cable Management", "Device Mounting", "Material Handling", "Other"],
+        required: true,
+      },
+      {
+        key: "certificationPlan",
+        label: "Certificate Status",
+        type: "select",
+        options: ["Obtained", "In Progress", "Planned", "None"],
+      },
+      { key: "toolOwnership", label: "Has Own Hand Tools", type: "checkbox", defaultValue: false },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: ["Material Preparation", "Wire Stripping", "Connector Installation", "Cleanup Service", "Safety Compliance"],
+      },
     ],
     { shiftOptions: ["Daytime", "Shift", "Flexible", "Weekend"] },
   );
 
+  // HVAC Technician Job - Özel form
   const hvacTechnicianJob = createJobTemplate(
     [
-      { key: "systemType", label: "Sistem Türü", type: "chips", options: ["VRF", "Split", "Havalandırma", "Endüstriyel"] },
-      { key: "certificationStatus", label: "Soğutucu Gaz Sertifikası", type: "select", options: ["Var", "Başvuru", "Yok"] },
-      { key: "onCallAvailability", label: "Arıza Nöbeti Tutabilir", type: "checkbox" },
+      {
+        key: "systemType",
+        label: "System Type",
+        type: "chips",
+        options: ["VRF", "Split", "Ventilation", "Industrial", "Central AC", "Heat Pump", "Ductless", "Chiller", "Other"],
+        required: true,
+      },
+      {
+        key: "certificationStatus",
+        label: "Refrigerant Gas Certificate",
+        type: "select",
+        options: ["Yes", "Application in Progress", "None", "To Be Obtained"],
+      },
+      { key: "onCallAvailability", label: "Can Work On-Call", type: "checkbox", defaultValue: false },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: [
+          "Installation Service",
+          "Maintenance Service",
+          "Repair Service",
+          "Refrigerant Recovery",
+          "System Cleaning",
+          "Energy Efficiency Audit",
+          "Emergency Service",
+        ],
+      },
     ],
     { shiftOptions: ["Daytime", "Night", "Shift", "Breakdown"] },
   );
 
+  // Plumber Job - Özel form
   const plumberJob = createJobTemplate(
     [
-      { key: "systemFocus", label: "Uzmanlık", type: "chips", options: ["Temiz Su", "Pis Su", "Isıtma", "Yangın"] },
-      { key: "licenseStatus", label: "Ustalık Belgesi", type: "select", options: ["Var", "Yok", "Başvuru"] },
-      { key: "emergencySupport", label: "24 Saat Hizmet Verebilir", type: "checkbox" },
+      {
+        key: "systemFocus",
+        label: "Specialization",
+        type: "chips",
+        options: ["Clean Water", "Waste Water", "Heating", "Fire", "Gas Lines", "Water Heater", "Sewer / Drain", "Backflow Prevention", "Other"],
+        required: true,
+      },
+      {
+        key: "licenseStatus",
+        label: "Master License",
+        type: "select",
+        options: ["Yes", "None", "Application in Progress", "Journeyman", "Apprentice"],
+      },
+      { key: "emergencySupport", label: "Can Provide 24-Hour Service", type: "checkbox", defaultValue: false },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: [
+          "Leak Detection",
+          "Pipe Repair / Replacement",
+          "Fixture Installation",
+          "Water Heater Installation",
+          "Drain Cleaning",
+          "Sewer Camera Inspection",
+          "Backflow Testing",
+          "Emergency Repair",
+        ],
+      },
     ],
     { shiftOptions: ["Daytime", "Night", "Shift", "Flexible"] },
   );
 
+  // Carpenter Job - Özel form
   const carpenterJob = createJobTemplate(
     [
-      { key: "workType", label: "Çalışma Türü", type: "chips", options: ["Mobilya", "Kapı", "Sahne", "Dekorasyon"] },
-      { key: "materialPreference", label: "Malzeme", type: "chips", options: ["MDF", "Masif", "Kontraplak", "Diğer"] },
-      { key: "workshopAvailability", label: "Atölye / Tezgah Var", type: "checkbox" },
+      {
+        key: "workType",
+        label: "Work Type",
+        type: "chips",
+        options: ["Furniture", "Door / Window", "Stage / Theater", "Decoration", "Cabinetry", "Custom Woodwork", "Restoration", "Other"],
+        required: true,
+      },
+      {
+        key: "materialPreference",
+        label: "Material",
+        type: "chips",
+        options: ["MDF", "Solid Wood", "Plywood", "Particle Board", "Laminated Wood", "Veneer", "Other"],
+      },
+      { key: "workshopAvailability", label: "Workshop / Bench Available", type: "checkbox", defaultValue: false },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: [
+          "Custom Design",
+          "Installation Service",
+          "Wood Finishing",
+          "Upholstery",
+          "Hardware Installation",
+          "Repair Service",
+          "Restoration Work",
+        ],
+      },
     ],
-    { employmentOptions: ["Tam Zamanlı", "Proje Bazlı", "Dönemsel", "Günlük"] },
+    { employmentOptions: ["Full-Time", "Project-Based", "Seasonal", "Daily"] },
   );
 
+  // Welder Job - Özel form
   const welderJob = createJobTemplate(
     [
-      { key: "weldingType", label: "Kaynak Türü", type: "chips", options: ["MIG/MAG", "TIG", "Elektrik", "Oksi"] },
-      { key: "materialExperience", label: "Malzeme", type: "chips", options: ["Çelik", "Alüminyum", "Paslanmaz", "Döküm"] },
-      { key: "weldingCertificate", label: "Kaynak Sertifikası Var", type: "checkbox" },
+      {
+        key: "weldingType",
+        label: "Welding Type",
+        type: "chips",
+        options: ["MIG/MAG", "TIG", "Stick / Arc", "Oxy-Acetylene", "Plasma Cutting", "Soldering", "Brazing", "Other"],
+        required: true,
+      },
+      {
+        key: "materialExperience",
+        label: "Material",
+        type: "chips",
+        options: ["Steel", "Aluminum", "Stainless Steel", "Cast Iron", "Copper", "Brass", "Titanium", "Other"],
+      },
+      { key: "weldingCertificate", label: "Welding Certificate Available", type: "checkbox", defaultValue: false },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: [
+          "Custom Fabrication",
+          "Repair Welding",
+          "Structural Welding",
+          "Pipe Welding",
+          "Thin Sheet Welding",
+          "Quality Control",
+          "Welding Inspection",
+        ],
+      },
     ],
     { shiftOptions: ["Daytime", "Night", "Shift", "Flexible"] },
   );
 
+  // Mechanic Job - Özel form
   const mechanicJob = createJobTemplate(
     [
-      { key: "vehicleSegment", label: "Araç Türü", type: "chips", options: ["Binek", "Ağır Vasıta", "Tarım", "İş Makinesi"] },
-      { key: "diagnosticTools", label: "Diagnostik Cihazlar", type: "chips", options: ["OBD", "Yazılım", "Elektrik", "Mekanik"] },
-      { key: "warrantyKnowledge", label: "Garanti Süreç Yönetimi", type: "checkbox" },
+      {
+        key: "vehicleSegment",
+        label: "Vehicle Type",
+        type: "chips",
+        options: ["Passenger Car", "Heavy Vehicle", "Agricultural", "Construction Machinery", "Motorcycle", "Commercial Vehicle", "Other"],
+        required: true,
+      },
+      {
+        key: "diagnosticTools",
+        label: "Diagnostic Tools",
+        type: "chips",
+        options: ["OBD Scanner", "Software Diagnostic", "Electrical Testing", "Mechanical Testing", "Engine Analyzer", "Other"],
+        required: true,
+      },
+      { key: "warrantyKnowledge", label: "Warranty Process Management", type: "checkbox", defaultValue: false },
+      {
+        key: "specialization",
+        label: "Specialization",
+        type: "chips",
+        options: ["Engine", "Transmission", "Electrical", "Suspension", "Brake System", "AC System", "Body Work", "General Repair"],
+      },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: [
+          "Emergency Repair",
+          "Towing Service",
+          "Parts Supply",
+          "Preventive Maintenance",
+          "Vehicle Inspection",
+          "Warranty Service",
+          "Fleet Maintenance",
+        ],
+      },
     ],
     { shiftOptions: ["Daytime", "Night", "Shift", "Breakdown"] },
   );
 
+  // Painter Decorator Job - Özel form
   const painterDecoratorJob = createJobTemplate(
     [
-      { key: "serviceScope", label: "Hizmet Alanı", type: "chips", options: ["İç Cephe", "Dış Cephe", "Dekoratif", "Mobilya"] },
-      { key: "finishType", label: "Kaplama Türü", type: "chips", options: ["Su Bazlı", "Solvent Bazlı", "Epoksi", "Duvar Kağıdı"] },
-      { key: "scaffolding", label: "İskele Kullanımı", type: "checkbox" },
+      {
+        key: "serviceScope",
+        label: "Service Area",
+        type: "chips",
+        options: ["Interior", "Exterior", "Decorative", "Furniture", "Commercial", "Residential", "Industrial", "Other"],
+        required: true,
+      },
+      {
+        key: "finishType",
+        label: "Coating Type",
+        type: "chips",
+        options: ["Water-Based", "Solvent-Based", "Epoxy", "Wallpaper", "Texture Paint", "Stain", "Varnish", "Other"],
+      },
+      { key: "scaffolding", label: "Scaffolding Usage", type: "checkbox", defaultValue: false },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: [
+          "Surface Preparation",
+          "Primer Application",
+          "Color Consultation",
+          "Paint Supply",
+          "Wall Repair",
+          "Texture Application",
+          "Cleanup Service",
+        ],
+      },
     ],
-    { employmentOptions: ["Tam Zamanlı", "Proje Bazlı", "Dönemsel", "Günlük"] },
+    { employmentOptions: ["Full-Time", "Project-Based", "Seasonal", "Daily"] },
   );
 
+  // Mason Job - Özel form
   const masonJob = createJobTemplate(
     [
-      { key: "materialType", label: "Malzeme", type: "chips", options: ["Tuğla", "Gazbeton", "Taş", "Blok"] },
-      { key: "projectScale", label: "Proje Ölçeği", type: "select", options: ["Konut", "Ticari", "Endüstriyel", "Peyzaj"] },
-      { key: "scaffoldingExperience", label: "İskele Deneyimi", type: "checkbox" },
+      {
+        key: "materialType",
+        label: "Material",
+        type: "chips",
+        options: ["Brick", "Aerated Concrete", "Stone", "Block", "Concrete Block", "Hollow Brick", "Natural Stone", "Other"],
+        required: true,
+      },
+      {
+        key: "projectScale",
+        label: "Project Scale",
+        type: "select",
+        options: ["Residential", "Commercial", "Industrial", "Landscape", "Infrastructure", "Other"],
+      },
+      { key: "scaffoldingExperience", label: "Scaffolding Experience", type: "checkbox", defaultValue: false },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: [
+          "Foundation Work",
+          "Wall Construction",
+          "Stone Cladding",
+          "Chimney Construction",
+          "Repair Work",
+          "Restoration",
+          "Pointing / Mortar Work",
+        ],
+      },
     ],
-    { employmentOptions: ["Tam Zamanlı", "Proje Bazlı", "Dönemsel", "Günlük"] },
+    { employmentOptions: ["Full-Time", "Project-Based", "Seasonal", "Daily"] },
   );
 
+  // Gardener Job - Özel form
   const gardenerJob = createJobTemplate(
     [
-      { key: "propertyType", label: "Alan Türü", type: "chips", options: ["Site", "Villa", "Park", "Ticari"] },
-      { key: "serviceScope", label: "Hizmetler", type: "chips", options: ["Dikim", "Budama", "Sulama", "Çim Bakımı"] },
-      { key: "equipmentOwnership", label: "Ekipman Sağlayabilir", type: "checkbox" },
+      {
+        key: "propertyType",
+        label: "Area Type",
+        type: "chips",
+        options: ["Residential Complex", "Villa", "Park", "Commercial", "Garden", "Landscaping", "Public Space", "Other"],
+        required: true,
+      },
+      {
+        key: "serviceScope",
+        label: "Services",
+        type: "chips",
+        options: ["Planting", "Pruning", "Watering / Irrigation", "Lawn Care", "Weeding", "Fertilizing", "Leaf Removal", "Tree Care", "Other"],
+        required: true,
+      },
+      { key: "equipmentOwnership", label: "Can Provide Equipment", type: "checkbox", defaultValue: false },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: [
+          "Garden Design Consultation",
+          "Seasonal Planting",
+          "Pest Control",
+          "Soil Testing",
+          "Irrigation System Installation",
+          "Garden Maintenance Plan",
+        ],
+      },
     ],
     { shiftOptions: ["Daytime", "Flexible", "Weekend", "Seasonal"] },
   );
 
+  // Hairdresser Job - Özel form
   const hairdresserJob = createJobTemplate(
     [
-      { key: "serviceFocus", label: "Uzmanlık Alanı", type: "chips", options: ["Kadın", "Erkek", "Çocuk", "Renk"] },
-      { key: "productBrands", label: "Çalışılan Markalar", type: "text" },
-      { key: "chairRental", label: "Koltuk Kiralama Tercihi", type: "checkbox" },
+      {
+        key: "serviceFocus",
+        label: "Expertise Field",
+        type: "chips",
+        options: ["Women's Hair", "Men's Hair", "Children's Hair", "Hair Coloring", "Hair Cutting", "Hair Styling", "Hair Treatment", "Other"],
+        required: true,
+      },
+      { key: "productBrands", label: "Product Brands Worked With", type: "text" },
+      { key: "chairRental", label: "Chair Rental Preference", type: "checkbox", defaultValue: false },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: ["Hair Extensions", "Hair Treatments", "Hair Consultation", "Hair Maintenance", "Color Correction", "Wedding Hair"],
+      },
     ],
     { shiftOptions: ["Daytime", "Evening", "Weekend", "Flexible"] },
   );
 
+  // Beauty Specialist Job - Özel form
   const beautySpecialistJob = createJobTemplate(
     [
-      { key: "treatmentFocus", label: "Hizmet Alanı", type: "chips", options: ["Cilt Bakımı", "Epilasyon", "Kalıcı Makyaj", "Masaj"] },
-      { key: "deviceExperience", label: "Cihaz Deneyimi", type: "chips", options: ["IPL", "Lazer", "Hydrafacial", "RF"] },
-      { key: "licenseStatus", label: "Güzellik Uzmanlığı Belgesi", type: "select", options: ["Var", "Devam", "Yok"] },
+      {
+        key: "treatmentFocus",
+        label: "Service Area",
+        type: "chips",
+        options: ["Facial Care", "Hair Removal", "Permanent Makeup", "Massage", "Manicure / Pedicure", "Lash Extensions", "Brow Design", "Body Treatment", "Other"],
+        required: true,
+      },
+      {
+        key: "deviceExperience",
+        label: "Device Experience",
+        type: "chips",
+        options: ["IPL", "Laser", "Hydrafacial", "RF", "Ultrasonic", "Microdermabrasion", "LED Therapy", "Other"],
+      },
+      {
+        key: "licenseStatus",
+        label: "Beauty Specialist Certificate",
+        type: "select",
+        options: ["Yes", "Active", "None", "In Progress"],
+      },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: [
+          "Home Visit Service",
+          "Mobile Beauty Service",
+          "Bridal Makeup",
+          "Event Makeup",
+          "Consultation Service",
+          "Product Sales",
+          "Treatment Packages",
+        ],
+      },
     ],
     { shiftOptions: ["Daytime", "Evening", "Weekend", "Flexible"] },
   );
 
+  // Massage Therapist Job - Özel form
   const massageTherapistJob = createJobTemplate(
     [
-      { key: "therapyType", label: "Masaj Türü", type: "chips", options: ["Klasik", "Medikal", "Spor", "Refleksoloji"] },
-      { key: "sessionDuration", label: "Seans Süresi", type: "select", options: ["30 dk", "60 dk", "90 dk", "Esnek"] },
-      { key: "certificationStatus", label: "Sertifika Durumu", type: "select", options: ["Var", "Alınacak", "Yok"] },
+      {
+        key: "therapyType",
+        label: "Massage Type",
+        type: "chips",
+        options: ["Classic / Swedish", "Medical / Therapeutic", "Sports", "Reflexology", "Deep Tissue", "Aromatherapy", "Hot Stone", "Thai Massage", "Other"],
+        required: true,
+      },
+      {
+        key: "sessionDuration",
+        label: "Session Duration",
+        type: "select",
+        options: ["30 min", "60 min", "90 min", "120 min", "Flexible"],
+        required: true,
+      },
+      {
+        key: "certificationStatus",
+        label: "Certificate Status",
+        type: "select",
+        options: ["Yes", "In Progress", "None", "To Be Obtained"],
+      },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: ["Home Visit Service", "Mobile Massage", "Couples Massage", "Corporate Massage", "Sports Massage", "Medical Massage"],
+      },
     ],
     { shiftOptions: ["Daytime", "Evening", "Weekend", "Flexible"] },
   );
@@ -7416,16 +10476,16 @@ const JOB_TEMPLATES: Record<string, FieldDefinition[]> = (() => {
     [
       { key: "projectDuration", label: "Proje Süresi", type: "select", options: ["<1 Ay", "1-3 Ay", "3-6 Ay", "6+ Ay"] },
       { key: "techFocus", label: "Teknoloji Alanı", type: "chips", options: ["Web", "Mobil", "Backend", "DevOps"] },
-      { key: "deliveryModel", label: "Teslim Modeli", type: "select", options: ["Sprint Bazlı", "Sabit Fiyat", "Saatlik"] },
+      { key: "deliveryModel", label: "Teslim Modeli", type: "select", options: ["Sprint Bazlı", "Sabit Fiyat", "Hourly"] },
     ],
-    { employmentOptions: ["Proje Bazlı", "Serbest", "Yarı Zamanlı", "Tam Zamanlı"], shiftOptions: ["Uzaktan", "Hybrid", "Ofis", "Esnek"] },
+    { employmentOptions: ["Proje Bazlı", "Serbest", "Yarı Zamanlı", "Tam Zamanlı"], shiftOptions: ["Uzaktan", "Hybrid", "Office", "Esnek"] },
   );
 
   const digitalMarketingJob = createJobTemplate(
     [
       { key: "channelFocus", label: "Dijital Kanallar", type: "chips", options: ["SEO", "SEM", "Sosyal Medya", "Pazaryeri"] },
       { key: "budgetLevel", label: "Aylık Bütçe", type: "select", options: ["<10K", "10-50K", "50-200K", "200K+"] },
-      { key: "analyticsTools", label: "Analiz Araçları", type: "chips", options: ["Google Analytics", "Data Studio", "Looker", "Diğer"] },
+      { key: "analyticsTools", label: "Analiz Araçları", type: "chips", options: ["Google Analytics", "Data Studio", "Looker", "Other"] },
     ],
     { shiftOptions: ["Office", "Hybrid", "Remote", "Flexible"] },
   );
@@ -7439,11 +10499,45 @@ const JOB_TEMPLATES: Record<string, FieldDefinition[]> = (() => {
     { employmentOptions: ["Freelance", "Project-Based", "Part-Time", "Full-Time"], shiftOptions: ["Remote", "Flexible", "Evening", "Weekend"] },
   );
 
+  // HR Consultant Job - Özel form
   const hrConsultantJob = createJobTemplate(
     [
-      { key: "serviceScope", label: "Danışmanlık Alanı", type: "chips", options: ["İşe Alım", "Performans", "İK Süreçleri", "Ücretlendirme"] },
-      { key: "clientType", label: "Müşteri Tipi", type: "chips", options: ["KOBİ", "Kurumsal", "Start-up", "Kamu"] },
-      { key: "travelRequirement", label: "Saha Ziyareti Gerekli", type: "checkbox" },
+      {
+        key: "serviceScope",
+        label: "Consultancy Field",
+        type: "chips",
+        options: ["Recruitment", "Performance", "HR Processes", "Remuneration", "Organizational Development", "Training & Development", "Legal Compliance", "Other"],
+        required: true,
+      },
+      {
+        key: "clientType",
+        label: "Client Type",
+        type: "chips",
+        options: ["SME", "Corporate", "Start-up", "Public / Government", "NGO", "Educational Institution", "Other"],
+        required: true,
+      },
+      { key: "travelRequirement", label: "Field Visit Required", type: "checkbox", defaultValue: false },
+      {
+        key: "projectDuration",
+        label: "Project Duration",
+        type: "select",
+        options: ["Short-term (<3 months)", "Medium-term (3-6 months)", "Long-term (6-12 months)", "Ongoing", "Project-based"],
+      },
+      {
+        key: "relatedServices",
+        label: "Additional Related Services",
+        type: "chips",
+        options: [
+          "HR Audit",
+          "Policy Development",
+          "Employee Handbook",
+          "Training Program Design",
+          "Recruitment Process Optimization",
+          "Performance Management System",
+          "HR Technology Implementation",
+          "Legal Advisory",
+        ],
+      },
     ],
     { shiftOptions: ["Office", "Hybrid", "Remote", "Flexible"] },
   );
@@ -7461,7 +10555,7 @@ const JOB_TEMPLATES: Record<string, FieldDefinition[]> = (() => {
     [
       { key: "processTools", label: "Kullanılan Araçlar", type: "chips", options: ["ERP", "CRM", "Excel", "Otomasyon"] },
       { key: "sector", label: "Sektör Deneyimi", type: "chips", options: ["Lojistik", "Perakende", "Teknoloji", "Finans"] },
-      { key: "reportingFrequency", label: "Raporlama Sıklığı", type: "select", options: ["Günlük", "Haftalık", "Aylık", "İhtiyaç Bazlı"] },
+      { key: "reportingFrequency", label: "Raporlama Sıklığı", type: "select", options: ["Daily", "Weekly", "Monthly", "İhtiyaç Bazlı"] },
     ],
     { shiftOptions: ["Office", "Hybrid", "Remote", "Flexible"] },
   );
@@ -7471,7 +10565,7 @@ const JOB_TEMPLATES: Record<string, FieldDefinition[]> = (() => {
       { key: "materialSupply", label: "Materyal Temini", type: "select", options: ["Broşür/Afiş Hazır", "Baskı Hizmeti Talep", "Kararsız"] },
       { key: "distributionArea", label: "Dağıtım Bölgesi / İlçe", type: "text", required: true },
       { key: "distributionQuantity", label: "Dağıtım Adedi", type: "number", min: 100, required: true },
-      { key: "distributionMethod", label: "Dağıtım Yöntemi", type: "chips", options: ["Elden", "Posta Kutusu", "Etkinlik", "Mağaza / AVM"] },
+      { key: "distributionMethod", label: "Dağıtım Yöntemi", type: "chips", options: ["Elden", "Posta Kutusu", "Event", "Mağaza / AVM"] },
       { key: "campaignSchedule", label: "Kampanya Tarihleri", type: "text" },
     ],
     { employmentOptions: ["One-Time", "Short-Term", "Seasonal", "Permanent"], shiftOptions: ["Daytime", "Weekend", "Flexible"] },
@@ -7553,282 +10647,1259 @@ const ORGANIZATION_TEMPLATES: Record<string, FieldDefinition[]> = (() => {
     });
   };
 
+  // Evening Dress Tailor - Özel form
   const eveningDressTailor: FieldDefinition[] = [
-    { key: "usageEvent", label: "Kullanım Amacı", type: "select", options: ["Nişan", "Düğün", "Mezuniyet", "Özel Davet"], required: true },
-    { key: "deliveryDate", label: "Hedef Teslim Tarihi", type: "text", required: true },
-    { key: "bodyMeasurements", label: "Beden / Ölçü Bilgisi", type: "text" },
-    { key: "fabricSupply", label: "Kumaşı Kim Sağlayacak", type: "select", options: ["Ben Temin Ederim", "Terzi Temin Etsin", "Kararsızım"] },
-    { key: "styleNotes", label: "Stil / Model Notları", type: "text" },
+    {
+      key: "usageEvent",
+      label: "Usage Purpose",
+      type: "select",
+      options: ["Engagement", "Wedding", "Graduation", "Special Invitation", "Gala", "Formal Event", "Other"],
+      required: true,
+    },
+    { key: "deliveryDate", label: "Target Delivery Date", type: "text", required: true },
+    { key: "bodyMeasurements", label: "Size / Measurement Information", type: "text" },
+    {
+      key: "fabricSupply",
+      label: "Who Will Provide Fabric",
+      type: "select",
+      options: ["I Will Provide", "Tailor Will Provide", "Undecided", "Need Recommendation"],
+    },
+    { key: "styleNotes", label: "Style / Model Notes", type: "text" },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: ["Alterations", "Dry Cleaning", "Fitting Service", "Design Consultation", "Accessory Matching", "Delivery Service"],
+    },
   ];
 
+  // Opening Event - Özel form
   const openingEvent: FieldDefinition[] = [
-    { key: "eventDate", label: "Etkinlik Tarihi", type: "text", required: true },
-    { key: "guestCount", label: "Katılımcı Sayısı", type: "number", min: 10, required: true },
-    { key: "venueType", label: "Mekan Türü", type: "select", options: ["Mağaza", "Restoran", "Ofis", "Açık Alan", "Diğer"], required: true },
-    { key: "requestedServices", label: "Talep Edilen Hizmetler", type: "chips", options: ["Sahne", "Sunucu", "İkram", "Dekorasyon", "Fotoğraf / Video"] },
-    { key: "budgetRange", label: "Tahmini Bütçe", type: "text" },
+    {
+      key: "eventDate",
+      label: "Event Date",
+      type: "text",
+      required: true,
+    },
+    {
+      key: "eventTime",
+      label: "Event Time",
+      type: "text",
+    },
+    {
+      key: "guestCount",
+      label: "Number of Attendees",
+      type: "number",
+      min: 10,
+      max: 10000,
+      required: true,
+    },
+    {
+      key: "venueType",
+      label: "Venue Type",
+      type: "select",
+      options: ["Store", "Restaurant", "Office", "Outdoor Space", "Shopping Mall", "Hotel", "Warehouse", "Other"],
+      required: true,
+    },
+    {
+      key: "venueAddress",
+      label: "Venue Address",
+      type: "text",
+      required: true,
+    },
+    {
+      key: "eventDuration",
+      label: "Event Duration (hours)",
+      type: "number",
+      min: 1,
+      max: 24,
+    },
+    {
+      key: "requestedServices",
+      label: "Requested Services",
+      type: "chips",
+      options: [
+        "Stage Setup",
+        "Sound System",
+        "Lighting",
+        "Catering / Food Service",
+        "Beverage Service",
+        "Decoration",
+        "Photography",
+        "Videography",
+        "MC / Host",
+        "Entertainment / Performance",
+        "Security",
+        "Cleaning Service",
+      ],
+      required: true,
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Event Planning",
+        "Invitation Design & Printing",
+        "PR & Media Coverage",
+        "Ribbon Cutting Ceremony",
+        "Guest Registration",
+        "Parking Management",
+        "Transportation Service",
+        "VIP Area Setup",
+        "Press Kit Preparation",
+      ],
+    },
+    {
+      key: "budgetRange",
+      label: "Estimated Budget",
+      type: "text",
+    },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Boutique Cake - Özel form
   const boutiqueCake: FieldDefinition[] = [
-    { key: "servings", label: "Kişi / Dilim Sayısı", type: "number", min: 6, required: true },
-    { key: "flavor", label: "Lezzet Tercihi", type: "select", options: ["Çikolata", "Vanilya", "Meyveli", "Kırmızı Kadife", "Diğer"] },
-    { key: "theme", label: "Tema / Tasarım", type: "text" },
-    { key: "dietPreference", label: "Özel Beslenme İsteği", type: "select", options: ["Yok", "Vegan", "Glutensiz", "Şekersiz"] },
-    { key: "deliveryDate", label: "Teslim Tarihi / Saat", type: "text", required: true },
+    { key: "servings", label: "Number of Servings / Slices", type: "number", min: 6, required: true },
+    {
+      key: "flavor",
+      label: "Flavor Preference",
+      type: "select",
+      options: ["Chocolate", "Vanilla", "Fruit", "Red Velvet", "Caramel", "Cheesecake", "Lemon", "Strawberry", "Other"],
+      required: true,
+    },
+    { key: "theme", label: "Theme / Design", type: "text" },
+    {
+      key: "dietPreference",
+      label: "Special Dietary Requirement",
+      type: "select",
+      options: ["None", "Vegan", "Gluten-Free", "Sugar-Free", "Lactose-Free", "Nut-Free", "Diabetic-Friendly"],
+    },
+    { key: "deliveryDate", label: "Delivery Date / Time", type: "text", required: true },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: ["Cake Topper", "Custom Decorations", "Candles", "Cutting Service", "Delivery Service", "Set Up Service"],
+    },
   ];
 
+  // Catering Pasta Florist - Özel form
   const cateringPastaFlorist: FieldDefinition[] = [
-    { key: "serviceScope", label: "Talep Edilen Hizmet", type: "chips", options: ["Catering", "Pasta", "Çiçek Dekoru", "Hediyelik"] },
-    { key: "eventType", label: "Etkinlik Türü", type: "select", options: ["Düğün", "Nişan", "Kurumsal", "Doğum Günü", "Diğer"], required: true },
-    { key: "guestCount", label: "Katılımcı Sayısı", type: "number", min: 10, required: true },
-    { key: "venueLocation", label: "Mekan / Şehir", type: "text", required: true },
-    { key: "deliveryDate", label: "Kurulum / Teslim Tarihi", type: "text", required: true },
+    {
+      key: "serviceScope",
+      label: "Requested Service",
+      type: "chips",
+      options: ["Catering", "Cake", "Flower Decoration", "Gift Items", "Dessert Table", "Candy Bar", "Photo Booth", "Other"],
+      required: true,
+    },
+    {
+      key: "eventType",
+      label: "Event Type",
+      type: "select",
+      options: ["Wedding", "Engagement", "Corporate", "Birthday", "Anniversary", "Opening", "Other"],
+      required: true,
+    },
+    { key: "guestCount", label: "Number of Participants", type: "number", min: 10, required: true },
+    { key: "venueLocation", label: "Venue / City", type: "text", required: true },
+    { key: "deliveryDate", label: "Setup / Delivery Date", type: "text", required: true },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Event Planning",
+        "Decoration Service",
+        "Table Setup",
+        "Service Staff",
+        "Cleanup Service",
+        "Coordination Service",
+      ],
+    },
   ];
 
+  // Florist Template - Özel form
   const floristTemplate: FieldDefinition[] = [
-    { key: "serviceType", label: "Çiçek Hizmeti", type: "select", options: ["Buket", "Salon Dekoru", "Araç Süsleme", "Masa Düzeni", "Diğer"], required: true },
-    { key: "stylePreference", label: "Stil Tercihi", type: "select", options: ["Modern", "Klasik", "Rustik", "Bohem", "Minimal"] },
-    { key: "colorPalette", label: "Renk Paleti", type: "text" },
-    { key: "quantity", label: "Adet / Masa Sayısı", type: "number", min: 1 },
-    { key: "deliveryDate", label: "Teslim / Kurulum Tarihi", type: "text", required: true },
+    {
+      key: "serviceType",
+      label: "Flower Service",
+      type: "select",
+      options: ["Bouquet", "Hall Decoration", "Vehicle Decoration", "Table Arrangement", "Centerpiece", "Bridal Bouquet", "Corsage", "Other"],
+      required: true,
+    },
+    {
+      key: "stylePreference",
+      label: "Style Preference",
+      type: "select",
+      options: ["Modern", "Classic", "Rustic", "Bohemian", "Minimalist", "Romantic", "Elegant", "Natural"],
+    },
+    { key: "colorPalette", label: "Color Palette", type: "text" },
+    { key: "quantity", label: "Quantity / Number of Tables", type: "number", min: 1 },
+    { key: "deliveryDate", label: "Delivery / Setup Date", type: "text", required: true },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Delivery Service",
+        "Setup Service",
+        "Maintenance Service",
+        "Design Consultation",
+        "Custom Arrangements",
+        "Preservation Service",
+      ],
+    },
   ];
 
+  // Dancer Rental - Özel form
   const dancerRental: FieldDefinition[] = [
-    { key: "danceStyle", label: "Dans Türü", type: "select", options: ["Oryantal", "Zumba", "Modern", "Halk Dansı", "Diğer"], required: true },
-    { key: "performanceCount", label: "Gösteri Sayısı", type: "number", min: 1, required: true },
-    { key: "setDuration", label: "Her Gösteri Süresi (dk)", type: "number", min: 10 },
-    { key: "eventDate", label: "Etkinlik Tarihi", type: "text", required: true },
-    { key: "stageInfo", label: "Sahne / Alan Bilgisi", type: "text" },
+    {
+      key: "danceStyle",
+      label: "Dance Type",
+      type: "select",
+      options: ["Belly Dance", "Zumba", "Modern", "Folk Dance", "Latin", "Ballroom", "Hip-Hop", "Contemporary", "Other"],
+      required: true,
+    },
+    { key: "performanceCount", label: "Number of Performances", type: "number", min: 1, required: true },
+    { key: "setDuration", label: "Each Performance Duration (minutes)", type: "number", min: 10 },
+    { key: "eventDate", label: "Event Date", type: "text", required: true },
+    { key: "stageInfo", label: "Stage / Area Information", type: "text" },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Music Coordination",
+        "Costume Coordination",
+        "Multiple Performers",
+        "Performance Training / Workshop",
+        "Audience Participation",
+      ],
+    },
   ];
 
+  // Reception Catering - Özel form
   const receptionCatering: FieldDefinition[] = [
-    { key: "eventType", label: "Etkinlik Türü", type: "select", options: ["Kurumsal", "Lansman", "Davetiye", "Özel Gün", "Diğer"], required: true },
-    { key: "guestCount", label: "Kişi Sayısı", type: "number", min: 20, required: true },
-    { key: "serviceStyle", label: "Servis Şekli", type: "select", options: ["Kokteyl", "Açık Büfe", "Servis Masada", "Self Servis"] },
-    { key: "menuPreferences", label: "Menü Tercihi", type: "chips", options: ["Soğuk İkram", "Sıcak İkram", "Tatlı", "İçecek"] },
-    { key: "eventDate", label: "Etkinlik Tarihi / Saat", type: "text", required: true },
+    {
+      key: "eventType",
+      label: "Event Type",
+      type: "select",
+      options: ["Corporate", "Launch", "Invitation", "Special Day", "Networking", "Conferences", "Other"],
+      required: true,
+    },
+    { key: "guestCount", label: "Number of People", type: "number", min: 20, required: true },
+    {
+      key: "serviceStyle",
+      label: "Service Style",
+      type: "select",
+      options: ["Cocktail", "Buffet", "Plated Service", "Self Service", "Station Style", "Mixed"],
+      required: true,
+    },
+    {
+      key: "menuPreferences",
+      label: "Menu Preference",
+      type: "chips",
+      options: ["Cold Appetizers", "Hot Appetizers", "Dessert", "Beverages", "Main Course", "Salad", "Soup", "Other"],
+      required: true,
+    },
+    { key: "eventDate", label: "Event Date / Time", type: "text", required: true },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Service Staff",
+        "Table Setup",
+        "Equipment Rental",
+        "Cleanup Service",
+        "Bar Service",
+        "Custom Menu Design",
+      ],
+    },
   ];
 
+  // Religious Ceremony - Özel form
   const religiousCeremony: FieldDefinition[] = [
-    { key: "ceremonyDate", label: "Tarih / Saat", type: "text", required: true },
-    { key: "location", label: "Adres / Mekan", type: "text", required: true },
-    { key: "attendeeCount", label: "Katılımcı Sayısı", type: "number", min: 5 },
-    { key: "needsSound", label: "Ses Sistemi Gerekli", type: "checkbox" },
-    { key: "notes", label: "Ek Notlar", type: "text" },
+    { key: "ceremonyDate", label: "Date / Time", type: "text", required: true },
+    { key: "location", label: "Address / Venue", type: "text", required: true },
+    { key: "attendeeCount", label: "Number of Attendees", type: "number", min: 5 },
+    { key: "needsSound", label: "Sound System Required", type: "checkbox", defaultValue: false },
+    {
+      key: "ceremonyType",
+      label: "Ceremony Type",
+      type: "select",
+      options: ["Wedding", "Engagement", "Religious Service", "Memorial", "Other"],
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Venue Coordination",
+        "Sound System Setup",
+        "Decoration Service",
+        "Photography Service",
+        "Video Recording",
+        "Transportation Service",
+      ],
+    },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // DJ Template - Özel form
   const djTemplate: FieldDefinition[] = [
-    { key: "eventType", label: "Etkinlik Türü", type: "select", options: ["Düğün", "Nişan", "Kurumsal", "Doğum Günü", "Kulüp"], required: true },
-    { key: "durationHours", label: "Performans Süresi (saat)", type: "number", min: 2, required: true },
-    { key: "musicStyle", label: "Müzik Tarzı", type: "chips", options: ["Pop", "Elektronik", "Yerel", "Jazz", "Karışık"] },
-    { key: "needEquipment", label: "Ses / Işık Ekipmanı Gerekli", type: "checkbox" },
-    { key: "eventDate", label: "Tarih / Saat", type: "text", required: true },
+    {
+      key: "eventType",
+      label: "Event Type",
+      type: "select",
+      options: ["Wedding", "Engagement", "Corporate", "Birthday", "Anniversary", "Club Event", "Festival", "Concert", "Other"],
+      required: true,
+    },
+    {
+      key: "durationHours",
+      label: "Performance Duration (hours)",
+      type: "number",
+      min: 1,
+      max: 24,
+      required: true,
+    },
+    {
+      key: "musicStyle",
+      label: "Music Style",
+      type: "chips",
+      options: ["Pop", "Rock", "Electronic / EDM", "Hip-Hop", "R&B", "Jazz", "Classical", "Local / Traditional", "Latin", "Country", "Mixed"],
+      required: true,
+    },
+    {
+      key: "playlistPreference",
+      label: "Playlist Preference",
+      type: "select",
+      options: ["DJ's Choice", "I Will Provide Playlist", "Specific Songs Required", "Mixed - DJ Choice with Requested Songs"],
+    },
+    {
+      key: "needEquipment",
+      label: "Sound / Lighting Equipment Needed",
+      type: "checkbox",
+      defaultValue: true,
+    },
+    {
+      key: "equipmentDetails",
+      label: "Equipment Details",
+      type: "chips",
+      options: ["Sound System", "Microphones", "Stage Lighting", "Dance Floor Lighting", "Fog Machine", "LED Screen", "Projector"],
+    },
+    {
+      key: "mcService",
+      label: "MC / Announcement Service Needed",
+      type: "checkbox",
+    },
+    {
+      key: "danceFloor",
+      label: "Dance Floor Setup Needed",
+      type: "checkbox",
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Pre-event Consultation",
+        "Custom Playlist Creation",
+        "MC Service",
+        "Live Music Performance",
+        "Karaoke Setup",
+        "Photo Booth with Music",
+        "Extended Hours",
+        "Second DJ (for longer events)",
+      ],
+    },
+    {
+      key: "venueSize",
+      label: "Venue Size / Capacity",
+      type: "select",
+      options: ["Small (<100)", "Medium (100-300)", "Large (300-500)", "Very Large (500+)", "Unknown"],
+    },
+    { key: "eventDate", label: "Event Date / Time", type: "text", required: true },
+    { key: "venueAddress", label: "Venue Address", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Birthday Animator - Özel form
   const birthdayAnimator: FieldDefinition[] = [
-    { key: "ageGroup", label: "Yaş Grubu", type: "select", options: ["0-3", "4-6", "7-9", "10-12"], required: true },
-    { key: "childCount", label: "Çocuk Sayısı", type: "number", min: 5, required: true },
-    { key: "theme", label: "Tema", type: "text" },
-    { key: "duration", label: "Süre (saat)", type: "number", min: 1 },
-    { key: "eventLocation", label: "Adres / Mekan", type: "text", required: true },
+    {
+      key: "ageGroup",
+      label: "Age Group",
+      type: "select",
+      options: ["0-3", "4-6", "7-9", "10-12", "13-15", "16+"],
+      required: true,
+    },
+    { key: "childCount", label: "Number of Children", type: "number", min: 5, required: true },
+    { key: "theme", label: "Theme", type: "text" },
+    { key: "duration", label: "Duration (hours)", type: "number", min: 1 },
+    { key: "eventLocation", label: "Address / Venue", type: "text", required: true },
+    {
+      key: "animationType",
+      label: "Animation Type",
+      type: "chips",
+      options: ["Face Painting", "Balloon Art", "Magic Show", "Games", "Costume Character", "Storytelling", "Other"],
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Party Planning",
+        "Decoration Service",
+        "Cake Service",
+        "Gift Bags",
+        "Photo Service",
+        "Music Service",
+      ],
+    },
   ];
 
+  // Birthday Catering - Özel form
   const birthdayCatering: FieldDefinition[] = [
-    { key: "guestCount", label: "Kişi Sayısı", type: "number", min: 10, required: true },
-    { key: "menuType", label: "Menü Türü", type: "select", options: ["Kokteyl", "Mini İkram", "Tam Menü", "Çocuk Menüsü"], required: true },
-    { key: "dietNeeds", label: "Özel Diyet İsteği", type: "chips", options: ["Glutensiz", "Vegan", "Vejetaryen", "Şekersiz"] },
-    { key: "serviceStaff", label: "Servis Personeli Gerekli", type: "checkbox" },
-    { key: "eventDate", label: "Etkinlik Tarihi", type: "text", required: true },
+    { key: "guestCount", label: "Number of People", type: "number", min: 10, required: true },
+    {
+      key: "menuType",
+      label: "Menu Type",
+      type: "select",
+      options: ["Cocktail", "Mini Appetizers", "Full Menu", "Children's Menu", "Mixed Menu", "Snack Menu"],
+      required: true,
+    },
+    {
+      key: "dietNeeds",
+      label: "Special Dietary Requirements",
+      type: "chips",
+      options: ["Gluten-Free", "Vegan", "Vegetarian", "Sugar-Free", "Nut-Free", "Halal", "Kosher"],
+    },
+    { key: "serviceStaff", label: "Service Staff Required", type: "checkbox", defaultValue: false },
+    { key: "eventDate", label: "Event Date", type: "text", required: true },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Table Setup",
+        "Decoration Service",
+        "Cake Service",
+        "Bar Service",
+        "Cleanup Service",
+        "Equipment Rental",
+      ],
+    },
   ];
 
+  // Birthday Venues - Özel form
   const birthdayVenues: FieldDefinition[] = [
-    { key: "ageGroup", label: "Kutlanacak Yaş", type: "select", options: ["Çocuk", "Genç", "Yetişkin"], required: true },
-    { key: "guestCount", label: "Kişi Sayısı", type: "number", min: 10, required: true },
-    { key: "preferredArea", label: "Tercih Edilen Bölge / İlçe", type: "text" },
-    { key: "venueType", label: "Mekan Türü", type: "select", options: ["Kapalı", "Açık", "Restoran", "Eğlence Merkezi"] },
-    { key: "eventDate", label: "Etkinlik Tarihi", type: "text", required: true },
+    {
+      key: "ageGroup",
+      label: "Age to Celebrate",
+      type: "select",
+      options: ["Children", "Teen", "Adult", "Senior", "Mixed"],
+      required: true,
+    },
+    { key: "guestCount", label: "Number of People", type: "number", min: 10, required: true },
+    { key: "preferredArea", label: "Preferred Area / District", type: "text" },
+    {
+      key: "venueType",
+      label: "Property Type",
+      type: "select",
+      options: ["Indoor", "Outdoor", "Restaurant", "Entertainment Center", "Hotel", "Private Venue", "Park", "Other"],
+    },
+    { key: "eventDate", label: "Event Date", type: "text", required: true },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Venue Rental",
+        "Decoration Service",
+        "Catering Service",
+        "Sound System",
+        "Lighting",
+        "Parking Management",
+        "Security Service",
+      ],
+    },
   ];
 
+  // Birthday Cake - Özel form
   const birthdayCake: FieldDefinition[] = [
-    { key: "servings", label: "Kişi Sayısı", type: "number", min: 10, required: true },
-    { key: "theme", label: "Tema / Karakter", type: "text" },
-    { key: "flavor", label: "Lezzet", type: "select", options: ["Çikolata", "Vanilya", "Meyveli", "Karamel", "Diğer"] },
-    { key: "dietPreference", label: "Özel Diyet", type: "select", options: ["Yok", "Vegan", "Glutensiz", "Şekersiz"] },
-    { key: "deliveryTime", label: "Teslim Tarihi / Saat", type: "text", required: true },
+    { key: "servings", label: "Number of People", type: "number", min: 10, required: true },
+    { key: "theme", label: "Theme / Character", type: "text" },
+    {
+      key: "flavor",
+      label: "Flavor",
+      type: "select",
+      options: ["Chocolate", "Vanilla", "Fruit", "Caramel", "Cheesecake", "Red Velvet", "Lemon", "Strawberry", "Other"],
+      required: true,
+    },
+    {
+      key: "dietPreference",
+      label: "Special Diet",
+      type: "select",
+      options: ["None", "Vegan", "Gluten-Free", "Sugar-Free", "Lactose-Free", "Nut-Free", "Diabetic-Friendly"],
+    },
+    { key: "deliveryTime", label: "Delivery Date / Time", type: "text", required: true },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: ["Cake Topper", "Custom Decorations", "Candles", "Cutting Service", "Delivery Service", "Set Up Service"],
+    },
   ];
 
+  // Multi Event Planner - Özel form
   const multiEventPlanner: FieldDefinition[] = [
-    { key: "eventType", label: "Etkinlik Türü", type: "chips", options: ["Düğün", "Nişan", "Doğum Günü"], required: true },
-    { key: "guestCount", label: "Kişi Sayısı", type: "number", min: 20, required: true },
-    { key: "venueStatus", label: "Mekan Durumu", type: "select", options: ["Var", "Araştırılıyor", "Uzmandan Öneri"] },
-    { key: "servicesNeeded", label: "Talep Edilen Hizmetler", type: "chips", options: ["Dekorasyon", "Catering", "Fotoğraf", "Müzik", "Organizasyon"] },
-    { key: "eventDate", label: "Tarih / Dönem", type: "text", required: true },
+    {
+      key: "eventType",
+      label: "Event Type",
+      type: "chips",
+      options: ["Wedding", "Engagement", "Birthday", "Anniversary", "Corporate", "Opening", "Other"],
+      required: true,
+    },
+    { key: "guestCount", label: "Number of People", type: "number", min: 20, required: true },
+    {
+      key: "venueStatus",
+      label: "Venue Status",
+      type: "select",
+      options: ["Yes - Venue Booked", "Researching", "Expert Recommendation Needed", "Need Venue Options"],
+    },
+    {
+      key: "servicesNeeded",
+      label: "Requested Services",
+      type: "chips",
+      options: ["Decoration", "Catering", "Photography", "Music", "Organization", "Venue Rental", "Transportation", "Other"],
+      required: true,
+    },
+    { key: "eventDate", label: "Date / Period", type: "text", required: true },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Full Event Planning",
+        "Day-of Coordination",
+        "Budget Planning",
+        "Vendor Management",
+        "Timeline Creation",
+        "RSVP Management",
+        "Invitation Design & Printing",
+      ],
+    },
   ];
 
+  // Wedding Catering - Özel form
   const weddingCatering: FieldDefinition[] = [
-    { key: "guestCount", label: "Davetli Sayısı", type: "number", min: 50, required: true },
-    { key: "serviceStyle", label: "Servis Şekli", type: "select", options: ["Açık Büfe", "Servis Masada", "Kokteyl", "Kokteyl Prolonge"] },
-    { key: "menuPreference", label: "Menü Tercihi", type: "chips", options: ["Et", "Balık", "Vejetaryen", "Vegan", "Kontinental"] },
-    { key: "tastingNeeded", label: "Menü Tadımı İstiyorum", type: "checkbox" },
-    { key: "eventDate", label: "Düğün Tarihi", type: "text", required: true },
+    {
+      key: "guestCount",
+      label: "Number of Guests",
+      type: "number",
+      min: 50,
+      max: 5000,
+      required: true,
+    },
+    {
+      key: "serviceStyle",
+      label: "Service Style",
+      type: "select",
+      options: ["Buffet", "Plated Service", "Cocktail Style", "Extended Cocktail", "Family Style", "Station Style", "Mixed"],
+      required: true,
+    },
+    {
+      key: "menuPreference",
+      label: "Menu Preference",
+      type: "chips",
+      options: [
+        "Beef",
+        "Chicken",
+        "Fish / Seafood",
+        "Vegetarian",
+        "Vegan",
+        "Continental",
+        "Local Cuisine",
+        "International",
+        "Mediterranean",
+        "Asian Fusion",
+      ],
+      required: true,
+    },
+    {
+      key: "mealCount",
+      label: "Number of Meals",
+      type: "select",
+      options: ["One Course", "Two Courses", "Three Courses", "Four Courses", "Five Courses"],
+    },
+    {
+      key: "appetizers",
+      label: "Appetizers / Hors d'oeuvres Needed",
+      type: "checkbox",
+      defaultValue: true,
+    },
+    {
+      key: "dessert",
+      label: "Dessert / Cake Service",
+      type: "checkbox",
+      defaultValue: true,
+    },
+    {
+      key: "beverages",
+      label: "Beverage Service",
+      type: "select",
+      options: ["Non-Alcoholic Only", "Beer & Wine", "Full Bar", "Open Bar", "Cash Bar"],
+    },
+    {
+      key: "serviceStaff",
+      label: "Service Staff Needed",
+      type: "checkbox",
+      defaultValue: true,
+    },
+    {
+      key: "staffCount",
+      label: "Number of Service Staff",
+      type: "number",
+      min: 0,
+    },
+    {
+      key: "dietaryRestrictions",
+      label: "Dietary Restrictions / Special Needs",
+      type: "chips",
+      options: ["Gluten-Free", "Vegan", "Vegetarian", "Kosher", "Halal", "Nut-Free", "Dairy-Free", "Other"],
+    },
+    {
+      key: "tastingNeeded",
+      label: "Menu Tasting Requested",
+      type: "checkbox",
+      defaultValue: false,
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Menu Planning Consultation",
+        "Tasting Session",
+        "Table Setting / Decoration",
+        "Linen Rental",
+        "Tableware Rental",
+        "Bartender Service",
+        "Coffee Service",
+        "Late Night Snacks",
+        "Leftover Packaging",
+        "Cleanup Service",
+      ],
+    },
+    { key: "eventDate", label: "Wedding Date", type: "text", required: true },
+    { key: "eventTime", label: "Event Time", type: "text" },
+    { key: "venueAddress", label: "Venue Address", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Wedding Organization - Özel form
   const weddingOrganization: FieldDefinition[] = [
-    { key: "weddingStyle", label: "Düğün Konsepti", type: "select", options: ["Salon", "Kır", "Sahil", "Otelde", "Butik"], required: true },
-    { key: "guestCount", label: "Kişi Sayısı", type: "number", min: 50, required: true },
-    { key: "servicesNeeded", label: "Talep Edilen Hizmetler", type: "chips", options: ["Dekorasyon", "Catering", "Müzik", "Fotoğraf/Video", "Planlama"] },
-    { key: "venueStatus", label: "Mekan Durumu", type: "select", options: ["Var", "Aranıyor", "Öneri İstiyorum"] },
-    { key: "weddingDate", label: "Düğün Tarihi", type: "text", required: true },
+    {
+      key: "weddingStyle",
+      label: "Wedding Concept",
+      type: "select",
+      options: ["Hall", "Countryside / Garden", "Beach", "Hotel", "Boutique", "Rooftop", "Vineyard", "Historic Venue", "Other"],
+      required: true,
+    },
+    { key: "guestCount", label: "Number of People", type: "number", min: 50, required: true },
+    {
+      key: "servicesNeeded",
+      label: "Requested Services",
+      type: "chips",
+      options: ["Decoration", "Catering", "Music", "Photography/Video", "Planning", "Venue Rental", "Transportation", "Flowers", "Other"],
+      required: true,
+    },
+    {
+      key: "venueStatus",
+      label: "Venue Status",
+      type: "select",
+      options: ["Yes - Venue Booked", "Searching", "Need Expert Recommendation", "Need Venue Options"],
+    },
+    { key: "weddingDate", label: "Wedding Date", type: "text", required: true },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Full Wedding Planning",
+        "Day-of Coordination",
+        "Budget Planning",
+        "Vendor Management",
+        "Timeline Creation",
+        "RSVP Management",
+        "Invitation Design & Printing",
+        "Honeymoon Planning",
+      ],
+    },
   ];
 
+  // Wedding Band - Özel form
   const weddingBand: FieldDefinition[] = [
-    { key: "musicStyle", label: "Müzik Tarzı", type: "select", options: ["Modern Pop", "Türk Sanat", "Arabesk", "Fasıl", "Karışık"], required: true },
-    { key: "setCount", label: "Set Sayısı", type: "number", min: 2 },
-    { key: "setDuration", label: "Set Süresi (dk)", type: "number", min: 30 },
-    { key: "needsSound", label: "Ses Sistemi Gerekli", type: "checkbox" },
-    { key: "eventDate", label: "Tarih / Saat", type: "text", required: true },
+    {
+      key: "musicStyle",
+      label: "Music Style",
+      type: "select",
+      options: ["Modern Pop", "Turkish Classical", "Arabesque", "Fasıl (Traditional Ensemble)", "Mixed", "Jazz", "Rock", "Latin", "Other"],
+      required: true,
+    },
+    { key: "setCount", label: "Number of Sets", type: "number", min: 2 },
+    { key: "setDuration", label: "Set Duration (minutes)", type: "number", min: 30 },
+    { key: "needsSound", label: "Sound System Required", type: "checkbox", defaultValue: false },
+    { key: "eventDate", label: "Date / Time", type: "text", required: true },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Sound System Rental",
+        "Lighting Service",
+        "MC Service",
+        "Extended Performance",
+        "Custom Song Arrangements",
+        "Music Consultation",
+      ],
+    },
   ];
 
+  // Wedding Hall - Özel form
   const weddingHall: FieldDefinition[] = [
-    { key: "guestCount", label: "Davetli Sayısı", type: "number", min: 50, required: true },
-    { key: "preferredArea", label: "Tercih Edilen Bölge", type: "text" },
-    { key: "hallStyle", label: "Salon Tipi", type: "select", options: ["Klasik", "Modern", "Kır Alanı", "Otel", "Diğer"] },
-    { key: "budgetRange", label: "Bütçe Aralığı", type: "text" },
-    { key: "eventDate", label: "Etkinlik Tarihi", type: "text", required: true },
+    { key: "guestCount", label: "Number of Invitees", type: "number", min: 50, required: true },
+    { key: "preferredArea", label: "Preferred Area", type: "text" },
+    {
+      key: "hallStyle",
+      label: "Hall Type",
+      type: "select",
+      options: ["Classic", "Modern", "Countryside / Garden", "Hotel", "Historic Venue", "Rooftop", "Beach", "Vineyard", "Other"],
+    },
+    { key: "budgetRange", label: "Budget Range", type: "text" },
+    { key: "eventDate", label: "Event Date", type: "text", required: true },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Hall Rental",
+        "Decoration Service",
+        "Catering Service",
+        "Sound System",
+        "Lighting",
+        "Parking Management",
+        "Security Service",
+        "Coordination Service",
+      ],
+    },
   ];
 
+  // Home Engagement - Özel form
   const homeEngagement: FieldDefinition[] = [
-    { key: "guestCount", label: "Misafir Sayısı", type: "number", min: 10, required: true },
-    { key: "houseType", label: "Mekan Türü", type: "select", options: ["Ev", "Bahçe", "Site Salonu", "Diğer"] },
-    { key: "serviceScope", label: "Hizmet İçeriği", type: "chips", options: ["Dekorasyon", "Catering", "Müzik", "Sunucu"] },
-    { key: "setupDate", label: "Kurulum Tarihi", type: "text", required: true },
-    { key: "specialRequests", label: "Özel Talepler", type: "text" },
+    { key: "guestCount", label: "Number of Guests", type: "number", min: 10, required: true },
+    {
+      key: "houseType",
+      label: "Property Type",
+      type: "select",
+      options: ["House", "Garden", "Community Hall", "Apartment", "Villa", "Outdoor Space", "Other"],
+    },
+    {
+      key: "serviceScope",
+      label: "Service Content",
+      type: "chips",
+      options: ["Decoration", "Catering", "Music", "Server", "Photography", "Video", "Flowers", "Other"],
+      required: true,
+    },
+    { key: "setupDate", label: "Setup Date", type: "text", required: true },
+    { key: "specialRequests", label: "Special Requests", type: "text" },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Full Event Planning",
+        "Table Setup",
+        "Equipment Rental",
+        "Cleanup Service",
+        "Coordination Service",
+        "Transportation Service",
+      ],
+    },
   ];
 
+  // Proposal Organization - Özel form
   const proposalOrganization: FieldDefinition[] = [
-    { key: "concept", label: "Konsept", type: "select", options: ["Deniz Kenarı", "Restoran", "Sürpriz Mekan", "Helikopter", "Diğer"], required: true },
-    { key: "guestPresence", label: "Misafir Katılacak", type: "select", options: ["Hayır", "Aile", "Arkadaşlar"] },
-    { key: "servicesNeeded", label: "Hizmetler", type: "chips", options: ["Dekorasyon", "Fotoğraf/Video", "Canlı Müzik", "Yemek"] },
-    { key: "proposalDate", label: "Tarih / Saat", type: "text", required: true },
-    { key: "budgetRange", label: "Bütçe Aralığı", type: "text" },
+    {
+      key: "concept",
+      label: "Concept",
+      type: "select",
+      options: ["Beach / Waterfront", "Restaurant", "Surprise Venue", "Helicopter", "Hot Air Balloon", "Garden", "Rooftop", "Historic Venue", "Other"],
+      required: true,
+    },
+    {
+      key: "guestPresence",
+      label: "Guests Will Attend",
+      type: "select",
+      options: ["No - Private", "Family", "Friends", "Family & Friends", "Large Group"],
+    },
+    {
+      key: "servicesNeeded",
+      label: "Services",
+      type: "chips",
+      options: ["Decoration", "Photography/Video", "Live Music", "Food", "Flowers", "Photographer", "Videographer", "Other"],
+      required: true,
+    },
+    { key: "proposalDate", label: "Date / Time", type: "text", required: true },
+    { key: "budgetRange", label: "Budget Range", type: "text" },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Full Proposal Planning",
+        "Location Scouting",
+        "Photography Service",
+        "Videography Service",
+        "Flower Arrangements",
+        "Romantic Setup",
+        "Transportation Service",
+      ],
+    },
   ];
 
+  // Fasıl Band - Özel form
   const fasilBand: FieldDefinition[] = [
-    { key: "ensembleSize", label: "Ekip Büyüklüğü", type: "select", options: ["3 Kişi", "4-5 Kişi", "6+ Kişi"], required: true },
-    { key: "performanceDuration", label: "Performans Süresi (saat)", type: "number", min: 1, required: true },
-    { key: "repertoire", label: "Repertuvar Tercihi", type: "text" },
-    { key: "needsSound", label: "Ses Sistemi Gerekli", type: "checkbox" },
-    { key: "eventDate", label: "Etkinlik Tarihi", type: "text", required: true },
+    {
+      key: "ensembleSize",
+      label: "Ensemble Size",
+      type: "select",
+      options: ["3 People", "4-5 People", "6+ People", "Full Orchestra"],
+      required: true,
+    },
+    { key: "performanceDuration", label: "Performance Duration (hours)", type: "number", min: 1, required: true },
+    { key: "repertoire", label: "Repertoire Preference", type: "text" },
+    { key: "needsSound", label: "Sound System Required", type: "checkbox", defaultValue: false },
+    { key: "eventDate", label: "Event Date", type: "text", required: true },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Sound System Rental",
+        "Lighting Service",
+        "MC Service",
+        "Extended Performance",
+        "Custom Song Arrangements",
+        "Music Consultation",
+      ],
+    },
   ];
 
+  // Bridal Car Rental - Özel form
   const bridalCarRental: FieldDefinition[] = [
-    { key: "carType", label: "Araç Tipi", type: "select", options: ["Klasik", "Lüks", "VIP Minivan", "Retro"], required: true },
-    { key: "rentalDuration", label: "Kiralama Süresi (saat)", type: "number", min: 2, required: true },
-    { key: "driverNeeded", label: "Şoför Gerekli", type: "checkbox", defaultValue: true },
-    { key: "routeInfo", label: "Güzergâh / Alış Noktaları", type: "text" },
-    { key: "eventDate", label: "Tarih / Saat", type: "text", required: true },
+    {
+      key: "carType",
+      label: "Vehicle Type",
+      type: "select",
+      options: ["Classic", "Luxury", "VIP Minivan", "Retro", "Vintage", "Sports Car", "Limousine", "Other"],
+      required: true,
+    },
+    { key: "rentalDuration", label: "Rental Duration (hours)", type: "number", min: 2, required: true },
+    { key: "driverNeeded", label: "Driver Required", type: "checkbox", defaultValue: true },
+    { key: "routeInfo", label: "Route / Pickup Points", type: "text" },
+    { key: "eventDate", label: "Date / Time", type: "text", required: true },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Vehicle Decoration",
+        "Photography Service",
+        "Videography Service",
+        "Additional Vehicles",
+        "Escort Vehicles",
+        "Cleanup Service",
+      ],
+    },
   ];
 
+  // Bridal Car Decoration - Özel form
   const bridalCarDecoration: FieldDefinition[] = [
-    { key: "decorationStyle", label: "Dekorasyon Tarzı", type: "select", options: ["Canlı Çiçek", "Yapay Çiçek", "Minimal", "Tematik"], required: true },
-    { key: "colorPalette", label: "Renk Tercihi", type: "text" },
-    { key: "accessoryNeeds", label: "Aksesuar Talepleri", type: "chips", options: ["Plaka Süsü", "Kurdele", "Kapı Süsü", "Cam Yazısı"] },
-    { key: "themeNotes", label: "Konsept Notu", type: "text" },
-    { key: "deliveryTime", label: "Süsleme Tarihi / Saat", type: "text", required: true },
+    {
+      key: "decorationStyle",
+      label: "Decoration Style",
+      type: "select",
+      options: ["Fresh Flowers", "Artificial Flowers", "Minimal", "Thematic", "Classic", "Modern", "Romantic", "Luxury"],
+      required: true,
+    },
+    { key: "colorPalette", label: "Color Preference", type: "text" },
+    {
+      key: "accessoryNeeds",
+      label: "Accessory Requests",
+      type: "chips",
+      options: ["License Plate Decoration", "Ribbon", "Door Decoration", "Window Writing", "Bridal Sign", "Flower Garlands", "Other"],
+    },
+    { key: "themeNotes", label: "Concept Notes", type: "text" },
+    { key: "deliveryTime", label: "Decoration Date / Time", type: "text", required: true },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Design Consultation",
+        "Delivery Service",
+        "Setup Service",
+        "Removal Service",
+        "Photography Service",
+        "Matching Accessories",
+      ],
+    },
   ];
 
+  // Wedding Dress Tailor - Özel form
   const weddingDressTailor: FieldDefinition[] = [
-    { key: "designStage", label: "Tasarım Süreci", type: "select", options: ["Sıfırdan Tasarım", "Model Üzerinde Değişiklik", "Prova"], required: true },
-    { key: "fabricPreference", label: "Kumaş Tercihi", type: "select", options: ["Dantel", "Saten", "Tül", "Mikado", "Belirsiz"] },
-    { key: "fittingCount", label: "Beklenen Prova Sayısı", type: "number", min: 1 },
-    { key: "deliveryDate", label: "Teslim Tarihi", type: "text", required: true },
-    { key: "accessories", label: "Aksesuar Talepleri", type: "chips", options: ["Duvak", "Kuşak", "Eldiven", "Bolero"] },
+    {
+      key: "designStage",
+      label: "Design Process",
+      type: "select",
+      options: ["Design from Scratch", "Alteration on Existing Model", "Fitting", "Ready-to-Wear Alteration", "Repair"],
+      required: true,
+    },
+    {
+      key: "fabricPreference",
+      label: "Fabric Preference",
+      type: "select",
+      options: ["Lace", "Satin", "Tulle", "Mikado", "Chiffon", "Crepe", "Organza", "Silk", "Unspecified"],
+    },
+    { key: "fittingCount", label: "Expected Number of Fittings", type: "number", min: 1 },
+    { key: "deliveryDate", label: "Delivery Date", type: "text", required: true },
+    {
+      key: "accessories",
+      label: "Accessory Requests",
+      type: "chips",
+      options: ["Veil", "Belt / Sash", "Gloves", "Bolero", "Jewelry", "Shoes", "Other"],
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Design Consultation",
+        "Alterations",
+        "Dry Cleaning",
+        "Fitting Service",
+        "Preservation Service",
+        "Delivery Service",
+      ],
+    },
   ];
 
+  // Hospital Room Decor - Özel form
   const hospitalRoomDecor: FieldDefinition[] = [
-    { key: "eventType", label: "Kutlama Türü", type: "select", options: ["Doğum", "Hastadan Çıkış", "Diğer"], required: true },
-    { key: "roomType", label: "Oda Tipi", type: "select", options: ["Standart", "Suit", "Evde Kurulum"] },
-    { key: "decorTheme", label: "Tema", type: "text" },
-    { key: "addOns", label: "Ek Hizmetler", type: "chips", options: ["İkram", "Fotoğraf", "Hediye Seti"] },
-    { key: "setupDate", label: "Kurulum Tarihi / Saat", type: "text", required: true },
+    {
+      key: "eventType",
+      label: "Celebration Type",
+      type: "select",
+      options: ["Birth", "Hospital Discharge", "Recovery Celebration", "Milestone Achievement", "Other"],
+      required: true,
+    },
+    {
+      key: "roomType",
+      label: "Room Type",
+      type: "select",
+      options: ["Standard Room", "Suite", "Home Setup", "Private Room", "Shared Room"],
+    },
+    { key: "decorTheme", label: "Theme", type: "text" },
+    {
+      key: "addOns",
+      label: "Additional Services",
+      type: "chips",
+      options: ["Refreshments", "Photography", "Gift Set", "Flowers", "Balloons", "Custom Decoration", "Other"],
+    },
+    { key: "setupDate", label: "Setup Date / Time", type: "text", required: true },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Decoration Service",
+        "Photography Service",
+        "Gift Wrapping",
+        "Delivery Service",
+        "Setup Service",
+        "Cleanup Service",
+      ],
+    },
   ];
 
+  // Imam Nikah (Religious Wedding Ceremony) - Özel form
   const imamNikah: FieldDefinition[] = [
-    { key: "ceremonyDate", label: "Tarih / Saat", type: "text", required: true },
-    { key: "location", label: "Adres / Mekan", type: "text", required: true },
-    { key: "participantCount", label: "Katılım Sayısı", type: "number", min: 2 },
-    { key: "documentation", label: "Hazırlanan Belgeler", type: "text" },
-    { key: "notes", label: "Ek Notlar", type: "text" },
+    { key: "ceremonyDate", label: "Date / Time", type: "text", required: true },
+    { key: "location", label: "Address / Venue", type: "text", required: true },
+    { key: "participantCount", label: "Number of Participants", type: "number", min: 2 },
+    { key: "documentation", label: "Documents to be Prepared", type: "text" },
+    {
+      key: "ceremonyType",
+      label: "Ceremony Type",
+      type: "select",
+      options: ["Religious Wedding Ceremony", "Civil Ceremony", "Both", "Other"],
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Venue Coordination",
+        "Documentation Support",
+        "Photography Service",
+        "Video Recording",
+        "Decoration Service",
+        "Transportation Service",
+      ],
+    },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Violin Hire - Özel form
   const violinHire: FieldDefinition[] = [
-    { key: "performanceType", label: "Performans Türü", type: "select", options: ["Karşılama", "Nikah", "Yemek", "Konser"], required: true },
-    { key: "duration", label: "Süre (saat)", type: "number", min: 1, required: true },
-    { key: "repertoire", label: "Repertuvar İstekleri", type: "text" },
-    { key: "soundNeed", label: "Ses Sistemi Gerekli", type: "checkbox" },
-    { key: "eventDate", label: "Tarih / Saat", type: "text", required: true },
+    {
+      key: "performanceType",
+      label: "Performance Type",
+      type: "select",
+      options: ["Welcome / Entrance", "Wedding Ceremony", "Dinner", "Concert", "Cocktail", "Background Music", "Other"],
+      required: true,
+    },
+    { key: "duration", label: "Duration (hours)", type: "number", min: 1, required: true },
+    { key: "repertoire", label: "Repertoire Requests", type: "text" },
+    { key: "soundNeed", label: "Sound System Required", type: "checkbox", defaultValue: false },
+    { key: "eventDate", label: "Date / Time", type: "text", required: true },
+    {
+      key: "ensembleSize",
+      label: "Ensemble Size",
+      type: "select",
+      options: ["Solo Violin", "Duo", "Trio", "Quartet", "String Ensemble", "Other"],
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Sound System Rental",
+        "Lighting Service",
+        "Custom Song Arrangements",
+        "Extended Performance",
+        "Music Consultation",
+        "Repertoire Selection",
+      ],
+    },
   ];
 
+  // Cocktail Catering - Özel form
   const cocktailCatering: FieldDefinition[] = [
-    { key: "guestCount", label: "Kişi Sayısı", type: "number", min: 30, required: true },
-    { key: "menuType", label: "Kokteyl Türü", type: "select", options: ["Alkollü", "Alkolsüz", "Karışık"], required: true },
-    { key: "serviceDuration", label: "Servis Süresi (saat)", type: "number", min: 1 },
-    { key: "staffNeed", label: "Garson / Barmen Gerekli", type: "checkbox" },
-    { key: "eventDate", label: "Etkinlik Tarihi", type: "text", required: true },
+    { key: "guestCount", label: "Number of People", type: "number", min: 30, required: true },
+    {
+      key: "menuType",
+      label: "Cocktail Type",
+      type: "select",
+      options: ["Alcoholic", "Non-Alcoholic", "Mixed", "Wine & Beer Only", "Full Bar"],
+      required: true,
+    },
+    { key: "serviceDuration", label: "Service Duration (hours)", type: "number", min: 1 },
+    { key: "staffNeed", label: "Waiter / Bartender Required", type: "checkbox", defaultValue: false },
+    { key: "eventDate", label: "Event Date", type: "text", required: true },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Appetizers Service",
+        "Dessert Service",
+        "Bar Setup",
+        "Service Staff",
+        "Equipment Rental",
+        "Cleanup Service",
+      ],
+    },
   ];
 
+  // Engagement Venues - Özel form
   const engagementVenues: FieldDefinition[] = [
-    { key: "guestCount", label: "Misafir Sayısı", type: "number", min: 20, required: true },
-    { key: "venueStyle", label: "Mekan Stili", type: "select", options: ["Salon", "Restoran", "Kır Bahçesi", "Otel"] },
-    { key: "preferredArea", label: "Tercih Edilen Bölge", type: "text" },
-    { key: "budgetRange", label: "Bütçe Aralığı", type: "text" },
-    { key: "eventDate", label: "Etkinlik Tarihi", type: "text", required: true },
+    { key: "guestCount", label: "Number of Guests", type: "number", min: 20, required: true },
+    {
+      key: "venueStyle",
+      label: "Venue Style",
+      type: "select",
+      options: ["Hall", "Restaurant", "Garden / Countryside", "Hotel", "Historic Venue", "Rooftop", "Beach", "Vineyard", "Other"],
+    },
+    { key: "preferredArea", label: "Preferred Area", type: "text" },
+    { key: "budgetRange", label: "Budget Range", type: "text" },
+    { key: "eventDate", label: "Event Date", type: "text", required: true },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Venue Rental",
+        "Decoration Service",
+        "Catering Service",
+        "Sound System",
+        "Lighting",
+        "Parking Management",
+        "Security Service",
+        "Coordination Service",
+      ],
+    },
   ];
 
+  // Engagement Organization - Özel form
   const engagementOrganization: FieldDefinition[] = [
-    { key: "guestCount", label: "Kişi Sayısı", type: "number", min: 20, required: true },
-    { key: "servicesNeeded", label: "Hizmet İçeriği", type: "chips", options: ["Dekorasyon", "Sunucu", "Catering", "Fotoğraf"] },
-    { key: "venueStatus", label: "Mekan Durumu", type: "select", options: ["Var", "Araştırılıyor", "Uzmandan Öneri"] },
-    { key: "engagementDate", label: "Tarih / Saat", type: "text", required: true },
-    { key: "conceptNotes", label: "Konsept Notları", type: "text" },
+    { key: "guestCount", label: "Number of People", type: "number", min: 20, required: true },
+    {
+      key: "servicesNeeded",
+      label: "Service Content",
+      type: "chips",
+      options: ["Decoration", "Server", "Catering", "Photography", "Video", "Music", "Flowers", "Other"],
+      required: true,
+    },
+    {
+      key: "venueStatus",
+      label: "Venue Status",
+      type: "select",
+      options: ["Yes - Venue Booked", "Researching", "Need Expert Recommendation", "Need Venue Options"],
+    },
+    { key: "engagementDate", label: "Date / Time", type: "text", required: true },
+    { key: "conceptNotes", label: "Concept Notes", type: "text" },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Full Event Planning",
+        "Day-of Coordination",
+        "Budget Planning",
+        "Vendor Management",
+        "Timeline Creation",
+        "RSVP Management",
+        "Invitation Design & Printing",
+      ],
+    },
   ];
 
+  // Engagement Cake - Özel form
   const engagementCake: FieldDefinition[] = [
-    { key: "servings", label: "Kişi Sayısı", type: "number", min: 20, required: true },
-    { key: "tierCount", label: "Kat Sayısı", type: "number", min: 1 },
-    { key: "flavor", label: "Lezzet", type: "select", options: ["Vanilya", "Çikolata", "Portakallı", "Fıstıklı", "Diğer"] },
-    { key: "designTheme", label: "Tasarım / Tema", type: "text" },
-    { key: "deliveryTime", label: "Teslim Tarihi / Saat", type: "text", required: true },
+    { key: "servings", label: "Number of People", type: "number", min: 20, required: true },
+    { key: "tierCount", label: "Number of Tiers", type: "number", min: 1 },
+    {
+      key: "flavor",
+      label: "Flavor",
+      type: "select",
+      options: ["Vanilla", "Chocolate", "Orange", "Pistachio", "Strawberry", "Caramel", "Cheesecake", "Other"],
+      required: true,
+    },
+    { key: "designTheme", label: "Design / Theme", type: "text" },
+    { key: "deliveryTime", label: "Delivery Date / Time", type: "text", required: true },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: ["Cake Topper", "Custom Decorations", "Candles", "Cutting Service", "Delivery Service", "Set Up Service"],
+    },
   ];
 
+  // Play Sister (Childcare Companion) - Özel form
   const playSister: FieldDefinition[] = [
-    { key: "childAge", label: "Çocuk Yaşı", type: "number", min: 1, required: true },
-    { key: "sessionFrequency", label: "Seans Sıklığı", type: "select", options: ["Tek Sefer", "Haftalık", "Aylık", "Dönemsel"], required: true },
-    { key: "sessionDuration", label: "Seans Süresi (saat)", type: "number", min: 1 },
-    { key: "activityFocus", label: "Etkinlik Tercihleri", type: "chips", options: ["Sanat", "Oyun", "Dil Gelişimi", "Hareket"] },
-    { key: "location", label: "Adres / Mahalle", type: "text", required: true },
+    { key: "childAge", label: "Child Age", type: "number", min: 1, required: true },
+    {
+      key: "sessionFrequency",
+      label: "Session Frequency",
+      type: "select",
+      options: ["One-time", "Weekly", "Monthly", "Seasonal", "On-demand", "Regular Schedule"],
+      required: true,
+    },
+    { key: "sessionDuration", label: "Session Duration (hours)", type: "number", min: 1 },
+    {
+      key: "activityFocus",
+      label: "Activity Preferences",
+      type: "chips",
+      options: ["Art", "Games", "Language Development", "Movement", "Music", "Reading", "Outdoor Activities", "Other"],
+      required: true,
+    },
+    { key: "location", label: "Address / Neighborhood", type: "text", required: true },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Educational Support",
+        "Homework Help",
+        "Meal Preparation",
+        "Transportation",
+        "Overnight Care",
+        "Weekend Care",
+      ],
+    },
   ];
 
+  // Clown Service - Özel form
   const clownService: FieldDefinition[] = [
-    { key: "eventType", label: "Etkinlik Türü", type: "select", options: ["Doğum Günü", "Kurumsal", "AVM", "Açılış"], required: true },
-    { key: "childCount", label: "Çocuk Sayısı", type: "number", min: 5, required: true },
-    { key: "showDuration", label: "Gösteri Süresi (saat)", type: "number", min: 1 },
-    { key: "activities", label: "Aktiviteler", type: "chips", options: ["Balon", "Yüz Boyama", "Oyunlar", "Sahne Şovu"] },
-    { key: "eventDate", label: "Tarih / Saat", type: "text", required: true },
+    {
+      key: "eventType",
+      label: "Event Type",
+      type: "select",
+      options: ["Birthday", "Corporate", "Shopping Mall", "Opening", "Festival", "School Event", "Other"],
+      required: true,
+    },
+    { key: "childCount", label: "Number of Children", type: "number", min: 5, required: true },
+    { key: "showDuration", label: "Show Duration (hours)", type: "number", min: 1 },
+    {
+      key: "activities",
+      label: "Activities",
+      type: "chips",
+      options: ["Balloons", "Face Painting", "Games", "Stage Show", "Magic Tricks", "Juggling", "Puppet Show", "Other"],
+      required: true,
+    },
+    { key: "eventDate", label: "Date / Time", type: "text", required: true },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Party Planning",
+        "Decoration Service",
+        "Music Service",
+        "Photography Service",
+        "Extended Performance",
+        "Multiple Clowns",
+      ],
+    },
   ];
 
+  // Plastic Furniture Rental - Özel form
   const plasticFurnitureRental: FieldDefinition[] = [
-    { key: "itemType", label: "Ürün", type: "chips", options: ["Masa", "Sandalye", "Kokteyl Masası", "Şemsiyeli Masa"], required: true },
-    { key: "quantity", label: "Adet", type: "number", min: 10, required: true },
-    { key: "rentalDuration", label: "Kiralama Süresi", type: "select", options: ["Tek Gün", "Hafta Sonu", "Haftalık", "Uzun Dönem"] },
-    { key: "deliveryLocation", label: "Teslim / Kurulum Adresi", type: "text", required: true },
-    { key: "deliveryDate", label: "Teslim Tarihi", type: "text", required: true },
+    {
+      key: "itemType",
+      label: "Product",
+      type: "chips",
+      options: ["Table", "Chair", "Cocktail Table", "Umbrella Table", "Bench", "Bar Stool", "Other"],
+      required: true,
+    },
+    { key: "quantity", label: "Quantity", type: "number", min: 10, required: true },
+    {
+      key: "rentalDuration",
+      label: "Rental Duration",
+      type: "select",
+      options: ["Single Day", "Weekend", "Weekly", "Long Term", "Monthly", "Seasonal"],
+      required: true,
+    },
+    { key: "deliveryLocation", label: "Delivery / Setup Address", type: "text", required: true },
+    { key: "deliveryDate", label: "Delivery Date", type: "text", required: true },
   ];
 
   const soundSystemRental: FieldDefinition[] = [
-    { key: "eventType", label: "Etkinlik Türü", type: "select", options: ["Konser", "Konferans", "Düğün", "Parti", "Diğer"], required: true },
+    { key: "eventType", label: "Etkinlik Türü", type: "select", options: ["Konser", "Konferans", "Düğün", "Parti", "Other"], required: true },
     { key: "audienceSize", label: "Katılım Sayısı", type: "number", min: 20, required: true },
-    { key: "equipmentNeeds", label: "Ekipman İhtiyacı", type: "chips", options: ["Hoparlör", "Mikrofon", "Mixer", "Işık Sistemleri"] },
+    { key: "equipmentNeeds", label: "Equipment Needs", type: "chips", options: ["Hoparlör", "Mikrofon", "Mixer", "Işık Sistemleri"] },
     { key: "techSupport", label: "Teknik Destek İstiyorum", type: "checkbox" },
     { key: "eventDate", label: "Kurulum Tarihi / Saat", type: "text", required: true },
   ];
@@ -7836,16 +11907,16 @@ const ORGANIZATION_TEMPLATES: Record<string, FieldDefinition[]> = (() => {
   const massMeal: FieldDefinition[] = [
     { key: "mealType", label: "Öğün Türü", type: "select", options: ["Öğle", "Akşam", "Sabah", "Ara Öğün"], required: true },
     { key: "personCount", label: "Kişi Sayısı", type: "number", min: 20, required: true },
-    { key: "serviceFrequency", label: "Hizmet Sıklığı", type: "select", options: ["Tek Sefer", "Günlük", "Haftalık", "Aylık"] },
-    { key: "menuPreferences", label: "Menü İçeriği", type: "chips", options: ["Etli", "Sebzeli", "Diet", "Tatlı", "İçecek"] },
-    { key: "deliveryAddress", label: "Teslim Adresi", type: "text", required: true },
+    { key: "serviceFrequency", label: "Hizmet Sıklığı", type: "select", options: ["One-time", "Daily", "Weekly", "Monthly"] },
+    { key: "menuPreferences", label: "Menü İçeriği", type: "chips", options: ["Etli", "Sebzeli", "Diet", "Tatlı", "Beverages"] },
+    { key: "deliveryAddress", label: "Delivery Address", type: "text", required: true },
   ];
 
   const spongeCake: FieldDefinition[] = [
     { key: "servings", label: "Kişi Sayısı", type: "number", min: 6, required: true },
-    { key: "flavor", label: "Lezzet", type: "select", options: ["Çikolata", "Meyveli", "Mozaik", "Karamel", "Diğer"] },
+    { key: "flavor", label: "Lezzet", type: "select", options: ["Çikolata", "Meyveli", "Mozaik", "Karamel", "Other"] },
     { key: "layerPreference", label: "Kat / Krem Tercihi", type: "text" },
-    { key: "dietPreference", label: "Özel Diyet", type: "select", options: ["Yok", "Glutensiz", "Vegan", "Şekersiz"] },
+    { key: "dietPreference", label: "Özel Diyet", type: "select", options: ["None", "Glutensiz", "Vegan", "Şekersiz"] },
     { key: "deliveryDate", label: "Teslim Tarihi / Saat", type: "text", required: true },
   ];
 
@@ -7854,7 +11925,7 @@ const ORGANIZATION_TEMPLATES: Record<string, FieldDefinition[]> = (() => {
     { key: "guestCount", label: "Kişi Sayısı", type: "number", min: 2, required: true },
     { key: "charterDuration", label: "Süre", type: "select", options: ["2 Saat", "4 Saat", "Tam Gün", "Geceleme"] },
     { key: "departurePort", label: "Kalkış Limanı / Lokasyon", type: "text", required: true },
-    { key: "extraServices", label: "Ek Hizmetler", type: "chips", options: ["Yemek", "Canlı Müzik", "Fotoğraf", "Dekorasyon"] },
+    { key: "extraServices", label: "Additional Services", type: "chips", options: ["Yemek", "Canlı Müzik", "Fotoğraf", "Dekorasyon"] },
   ];
 
   assign(["abiye-dikimi"], eveningDressTailor);
@@ -7907,467 +11978,1833 @@ const RENOVATION_TEMPLATES: Record<string, FieldDefinition[]> = (() => {
     });
   };
 
+  // Design Visualization - Özel form
   const designVisualization: FieldDefinition[] = [
     {
       key: "projectScope",
-      label: "Proje Kapsamı",
+      label: "Project Scope",
       type: "chips",
-      options: ["İç Mekan", "Dış Cephe", "Peyzaj", "Tüm Bina"],
+      options: ["Interior Design", "Exterior Facade", "Landscape", "Entire Building", "Kitchen", "Bathroom", "Living Room", "Office Space", "Other"],
+      required: true,
     },
-    { key: "area_m2", label: "Alan (m²)", type: "number", min: 30, required: true },
+    {
+      key: "area_m2",
+      label: "Area (m²)",
+      type: "number",
+      min: 10,
+      max: 10000,
+      required: true,
+    },
+    {
+      key: "roomCount",
+      label: "Number of Rooms / Spaces",
+      type: "number",
+      min: 1,
+      max: 50,
+    },
     {
       key: "deliverables",
-      label: "Teslim Formatı",
+      label: "Delivery Format",
       type: "chips",
-      options: ["3D Render", "Kat Planı", "360° Panorama", "Animasyon", "Teknik Çizim"],
+      options: [
+        "3D Renderings",
+        "Floor Plans",
+        "360° Panorama",
+        "Animation / Walkthrough",
+        "Technical Drawings",
+        "Material Samples",
+        "Color Palette",
+        "Furniture Layout",
+      ],
+      required: true,
+    },
+    {
+      key: "detailLevel",
+      label: "Detail Level",
+      type: "select",
+      options: ["Concept / Sketch", "Detailed Design", "Photorealistic", "Technical Specifications"],
     },
     {
       key: "existingPlans",
-      label: "Mevcut Plan / Ölçü",
+      label: "Existing Plans / Measurements",
       type: "select",
-      options: ["CAD", "PDF", "Elle Çizim", "Yok"],
+      options: ["CAD Files Available", "PDF Plans", "Hand Drawing", "Photos Only", "None - Needs Measurement"],
     },
-    { key: "softwarePreference", label: "Tercih Edilen Yazılım", type: "text" },
-    { key: "deadline", label: "Hedef Teslim Tarihi", type: "text" },
+    {
+      key: "softwarePreference",
+      label: "Preferred Software",
+      type: "select",
+      options: ["AutoCAD", "SketchUp", "3ds Max", "Revit", "Lumion", "Enscape", "Expert Choice", "Other"],
+    },
+    {
+      key: "revisionRounds",
+      label: "Number of Revision Rounds",
+      type: "select",
+      options: ["1 Round", "2 Rounds", "3 Rounds", "Unlimited"],
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Architectural Consulting",
+        "Material Selection Assistance",
+        "Cost Estimation",
+        "Project Management",
+        "Permit Application Support",
+        "Site Measurement",
+        "As-Built Drawings",
+      ],
+    },
+    { key: "deadline", label: "Target Delivery Date", type: "text" },
+    { key: "budget", label: "Budget Range", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Architect Consulting - Özel form
   const architectConsulting: FieldDefinition[] = [
     {
       key: "serviceScope",
-      label: "Hizmet Kapsamı",
+      label: "Service Scope",
       type: "chips",
-      options: ["Konsept", "Uygulama Projesi", "Danışmanlık", "Saha Kontrolü"],
+      options: ["Concept Design", "Application Project", "Consulting", "Site Supervision"],
+      required: true,
     },
-    { key: "spaceType", label: "Mekan Türü", type: "select", options: ["Konut", "Ofis", "Restoran", "Mağaza", "Diğer"] },
-    { key: "area_m2", label: "Alan (m²)", type: "number", min: 20 },
-    { key: "style", label: "Stil / Konsept", type: "text" },
-    { key: "budgetRange", label: "Tahmini Bütçe", type: "text" },
+    {
+      key: "spaceType",
+      label: "Property Type",
+      type: "select",
+      options: ["Residential", "Office", "Restaurant", "Store", "Commercial", "Industrial", "Other"],
+      required: true,
+    },
+    { key: "area_m2", label: "Area (m²)", type: "number", min: 20, max: 50000 },
+    { key: "style", label: "Style / Concept", type: "text" },
+    { key: "budgetRange", label: "Estimated Budget", type: "text" },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Feasibility Study",
+        "Permit Application",
+        "Cost Estimation",
+        "Contractor Selection",
+        "Interior Design",
+        "Landscape Design",
+      ],
+    },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Wood Structure - Özel form
   const woodStructure: FieldDefinition[] = [
-    { key: "buildingType", label: "Yapı Tipi", type: "select", options: ["Tiny House", "Tek Kat", "İki Kat", "Dağ Evi", "Diğer"] },
-    { key: "floorCount", label: "Kat Sayısı", type: "number", min: 1, required: true },
-    { key: "grossArea", label: "Toplam Alan (m²)", type: "number", min: 40, required: true },
+    {
+      key: "buildingType",
+      label: "Building Type",
+      type: "select",
+      options: ["Tiny House", "Single Floor", "Two Floors", "Mountain House", "Multi-Story", "Other"],
+      required: true,
+    },
+    { key: "floorCount", label: "Number of Floors", type: "number", min: 1, max: 10, required: true },
+    { key: "grossArea", label: "Total Area (m²)", type: "number", min: 40, max: 2000, required: true },
     {
       key: "projectStage",
-      label: "Proje Aşaması",
+      label: "Project Stage",
       type: "select",
-      options: ["Fikir", "Konsept Hazır", "Ruhsat Süreci", "Şantiye Hazır"],
+      options: ["Idea Stage", "Concept Ready", "Permit Process", "Site Ready", "Design Phase", "Construction Ready"],
     },
     {
       key: "materialPreference",
-      label: "Malzeme Tercihi",
+      label: "Material Preference",
       type: "select",
-      options: ["Masif", "CLT", "Karkas + Kaplama", "Diğer"],
+      options: ["Solid Wood", "CLT (Cross Laminated Timber)", "Frame + Cladding", "Hybrid", "Other"],
     },
-    { key: "timeline", label: "Hedef Teslim Tarihi", type: "text" },
+    { key: "timeline", label: "Target Delivery Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // General Structural - Özel form
   const generalStructural: FieldDefinition[] = [
     {
       key: "structureType",
-      label: "Yapı Türü",
+      label: "Structure Type",
       type: "select",
-      options: ["Konut", "Ticari", "Endüstriyel", "Tarım", "Diğer"],
+      options: ["Residential", "Commercial", "Industrial", "Agricultural", "Mixed Use", "Other"],
+      required: true,
     },
-    { key: "floorCount", label: "Kat Sayısı", type: "number", min: 1, required: true },
-    { key: "grossArea", label: "Toplam Alan (m²)", type: "number", min: 60, required: true },
+    { key: "floorCount", label: "Number of Floors", type: "number", min: 1, max: 50, required: true },
+    { key: "grossArea", label: "Total Area (m²)", type: "number", min: 60, max: 100000, required: true },
     {
       key: "serviceStage",
-      label: "Hizmet Aşaması",
+      label: "Service Stage",
       type: "chips",
-      options: ["Projelendirme", "Uygulama", "Danışmanlık", "Şantiye Yönetimi"],
+      options: ["Project Planning", "Construction", "Consulting", "Site Management", "Design", "Supervision"],
+      required: true,
     },
-    { key: "permitStatus", label: "Ruhsat Durumu", type: "select", options: ["Alındı", "Başvurulacak", "Gerekli Değil"] },
-    { key: "timeline", label: "Hedef Başlangıç", type: "text" },
+    {
+      key: "permitStatus",
+      label: "Permit Status",
+      type: "select",
+      options: ["Obtained", "To Be Applied", "Not Required", "In Process", "Pending"],
+    },
+    { key: "timeline", label: "Target Start Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Concrete Works - Özel form
   const concreteWorks: FieldDefinition[] = [
-    { key: "pourType", label: "İşlem Türü", type: "select", options: ["Temel", "Şap", "Kiriş/Kolon", "Zemin", "Diğer"] },
-    { key: "volume_m3", label: "Beton Miktarı (m³)", type: "number", min: 1, required: true },
-    { key: "concreteClass", label: "Beton Sınıfı", type: "select", options: ["C25", "C30", "C35", "Yüksek Dayanım", "Bilinmiyor"] },
-    { key: "pumpNeed", label: "Pompa Gerekli", type: "checkbox", defaultValue: true },
-    { key: "siteAccess", label: "Şantiye Erişimi", type: "select", options: ["Kolay", "Orta", "Vinç Gerekli"] },
+    {
+      key: "pourType",
+      label: "Work Type",
+      type: "select",
+      options: ["Foundation", "Screed", "Beam/Column", "Floor Slab", "Wall", "Staircase", "Other"],
+      required: true,
+    },
+    { key: "volume_m3", label: "Concrete Volume (m³)", type: "number", min: 1, max: 10000, required: true },
+    {
+      key: "concreteClass",
+      label: "Concrete Class / Strength",
+      type: "select",
+      options: ["C25", "C30", "C35", "C40", "C45", "High Strength", "Unknown", "To Be Determined"],
+    },
+    { key: "pumpNeed", label: "Concrete Pump Required", type: "checkbox", defaultValue: true },
+    {
+      key: "siteAccess",
+      label: "Site Access",
+      type: "select",
+      options: ["Easy Access", "Medium Access", "Crane Required", "Difficult Access", "To Be Assessed"],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Strengthening - Özel form
   const strengthening: FieldDefinition[] = [
-    { key: "buildingType", label: "Bina Türü", type: "select", options: ["Konut", "Ticari", "Endüstriyel"] },
-    { key: "floorCount", label: "Kat Sayısı", type: "number", min: 1 },
-    { key: "builtYear", label: "Yapım Yılı", type: "text" },
+    {
+      key: "buildingType",
+      label: "Building Type",
+      type: "select",
+      options: ["Residential", "Commercial", "Industrial", "Public Building", "Other"],
+      required: true,
+    },
+    { key: "floorCount", label: "Number of Floors", type: "number", min: 1, max: 50 },
+    { key: "builtYear", label: "Construction Year", type: "text" },
     {
       key: "strengtheningScope",
-      label: "Güçlendirme Kapsamı",
+      label: "Strengthening Scope",
       type: "chips",
-      options: ["Karbon Fiber", "Çelik Mantolama", "Temel Güçlendirme", "Sıva İle Güçlendirme"],
+      options: [
+        "Carbon Fiber Reinforcement",
+        "Steel Jacketing",
+        "Foundation Strengthening",
+        "Wall Reinforcement with Plaster",
+        "Column Strengthening",
+        "Beam Strengthening",
+        "Seismic Retrofitting",
+      ],
+      required: true,
     },
-    { key: "hasProject", label: "Statik Proje Var", type: "checkbox" },
+    { key: "hasProject", label: "I Have Structural Project / Report", type: "checkbox" },
+    {
+      key: "reason",
+      label: "Reason for Strengthening",
+      type: "select",
+      options: ["Earthquake Resistance", "Load Increase", "Damage Repair", "Code Compliance", "Preventive", "Other"],
+    },
+    { key: "preferredDate", label: "Preferred Start Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Painting - Özel form
   const painting: FieldDefinition[] = [
-    { key: "spaceType", label: "Alan Türü", type: "select", options: ["Daire", "Müstakil", "Ofis", "İşyeri", "Diğer"] },
-    { key: "area_m2", label: "Boyanacak Alan (m²)", type: "number", min: 20, required: true },
-    { key: "isFurnished", label: "Alan Eşyalı", type: "checkbox" },
+    {
+      key: "spaceType",
+      label: "Space Type",
+      type: "select",
+      options: ["Apartment", "Detached House", "Office", "Commercial Space", "Villa", "Other"],
+      required: true,
+    },
+    {
+      key: "roomCount",
+      label: "Number of Rooms",
+      type: "number",
+      min: 1,
+      max: 50,
+    },
+    {
+      key: "area_m2",
+      label: "Area to Paint (m²)",
+      type: "number",
+      min: 10,
+      max: 5000,
+      required: true,
+    },
+    {
+      key: "isFurnished",
+      label: "Space is Furnished",
+      type: "checkbox",
+      defaultValue: false,
+    },
+    {
+      key: "furnitureProtection",
+      label: "Furniture Protection Needed",
+      type: "checkbox",
+      defaultValue: true,
+    },
     {
       key: "paintType",
-      label: "Boya Türü",
+      label: "Paint Type",
       type: "select",
-      options: ["Su Bazlı", "Yağlı", "Silikonlu", "Nano", "Bilmiyorum"],
+      options: ["Water-Based", "Oil-Based", "Silicone", "Nano", "Washable", "Expert Recommendation"],
     },
-    { key: "includeCeilings", label: "Tavanlar Dahil", type: "checkbox", defaultValue: true },
+    {
+      key: "surfacePreparation",
+      label: "Surface Preparation Needed",
+      type: "select",
+      options: ["None Needed", "Light Sanding", "Primer Required", "Full Surface Prep", "Expert Assessment"],
+    },
+    {
+      key: "includeCeilings",
+      label: "Ceilings Included",
+      type: "checkbox",
+      defaultValue: true,
+    },
+    {
+      key: "includeWalls",
+      label: "Walls Included",
+      type: "checkbox",
+      defaultValue: true,
+    },
+    {
+      key: "includeTrims",
+      label: "Trims / Moldings Included",
+      type: "checkbox",
+    },
+    {
+      key: "colorCount",
+      label: "Number of Colors",
+      type: "number",
+      min: 1,
+      max: 20,
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Surface Preparation",
+        "Primer Application",
+        "Wall Repair / Patching",
+        "Plastering / Smoothing",
+        "Texture Application",
+        "Color Consultation",
+        "Paint Supply",
+        "Wallpaper Removal",
+        "Cleaning After Painting",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Plaster - Özel form
   const plaster: FieldDefinition[] = [
     {
       key: "surfaceType",
-      label: "Yüzey Türü",
+      label: "Surface Type",
       type: "chips",
-      options: ["Duvar", "Tavan", "Kolon", "Dekoratif"],
+      options: ["Wall", "Ceiling", "Column", "Decorative"],
+      required: true,
     },
-    { key: "area_m2", label: "Alan (m²)", type: "number", min: 15, required: true },
+    { key: "area_m2", label: "Area (m²)", type: "number", min: 15, max: 5000, required: true },
     {
       key: "plasterType",
-      label: "Alçı / Sıva Türü",
+      label: "Plaster / Gypsum Type",
       type: "select",
-      options: ["Saten", "Perlit", "Dekoratif", "Makine", "Klasik"],
+      options: ["Satin Finish", "Perlite", "Decorative", "Machine Applied", "Classic / Traditional"],
     },
-    { key: "existingSurface", label: "Mevcut Yüzey Durumu", type: "select", options: ["Boş", "Eski Alçı", "Boyalı", "Diğer"] },
-    { key: "needPainting", label: "Sonrasında Boya Gerekli", type: "checkbox" },
+    {
+      key: "existingSurface",
+      label: "Existing Surface Condition",
+      type: "select",
+      options: ["Empty / Raw", "Old Plaster", "Painted", "Damaged", "Other"],
+    },
+    { key: "needPainting", label: "Painting Needed After Plastering", type: "checkbox", defaultValue: true },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Gypsum Ceiling - Özel form
   const gypsumCeiling: FieldDefinition[] = [
-    { key: "ceilingArea", label: "Alan (m²)", type: "number", min: 15, required: true },
-    { key: "ceilingDesign", label: "Tasarım", type: "select", options: ["Düz", "Kademeli", "Spotlu", "LED Şerit", "Özel"] },
-    { key: "roomType", label: "Mekan Türü", type: "select", options: ["Salon", "Ofis", "Mağaza", "Koridor", "Diğer"] },
-    { key: "lightingPlan", label: "Aydınlatma Planı Var", type: "checkbox", defaultValue: true },
-    { key: "insulation", label: "Ses / Isı Yalıtımı Talebi", type: "checkbox" },
+    { key: "ceilingArea", label: "Ceiling Area (m²)", type: "number", min: 15, max: 1000, required: true },
+    {
+      key: "ceilingDesign",
+      label: "Design",
+      type: "select",
+      options: ["Flat", "Tiered / Multi-Level", "With Spotlights", "With LED Strip", "Custom Design"],
+      required: true,
+    },
+    {
+      key: "roomType",
+      label: "Room Type",
+      type: "select",
+      options: ["Living Room", "Office", "Store", "Corridor", "Bedroom", "Kitchen", "Bathroom", "Commercial Space", "Other"],
+    },
+    { key: "lightingPlan", label: "I Have a Lighting Plan", type: "checkbox", defaultValue: true },
+    { key: "insulation", label: "Sound / Heat Insulation Requested", type: "checkbox" },
+    { key: "height", label: "Ceiling Height (cm)", type: "number", min: 240 },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Partition Wall - Özel form
   const partitionWall: FieldDefinition[] = [
-    { key: "wallLength", label: "Duvar Uzunluğu (m)", type: "number", min: 2, required: true },
-    { key: "wallHeight", label: "Yükseklik (m)", type: "number", min: 2, required: true },
-    { key: "doubleSided", label: "Çift Taraflı Kaplama", type: "checkbox", defaultValue: true },
-    { key: "insulation", label: "İç Dolgu / Yalıtım", type: "select", options: ["Yok", "Cam Yünü", "Taş Yünü", "Akustik"] },
-    { key: "finishType", label: "Son Kaplama", type: "select", options: ["Düz Boya", "Dekoratif", "Duvar Kağıdı", "Seramik"] },
+    { key: "wallLength", label: "Wall Length (m)", type: "number", min: 2, max: 50, required: true },
+    { key: "wallHeight", label: "Height (m)", type: "number", min: 2, max: 5, required: true },
+    { key: "doubleSided", label: "Double-Sided Cladding", type: "checkbox", defaultValue: true },
+    {
+      key: "insulation",
+      label: "Internal Fill / Insulation",
+      type: "select",
+      options: ["None", "Glass Wool", "Rock Wool", "Acoustic Insulation", "Thermal Insulation", "Both"],
+    },
+    {
+      key: "finishType",
+      label: "Finish Type",
+      type: "select",
+      options: ["Flat Paint", "Decorative", "Wallpaper", "Ceramic", "Wood Panel", "Other"],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // TV Unit - Özel form
   const tvUnit: FieldDefinition[] = [
-    { key: "wallWidth", label: "Duvar Genişliği (cm)", type: "number", min: 120, required: true },
-    { key: "unitStyle", label: "Ünite Tasarımı", type: "select", options: ["Düz", "Raflı", "Nişli", "LED Aydınlatmalı"] },
-    { key: "storageNeeds", label: "Depolama İhtiyacı", type: "chips", options: ["Alt Dolap", "Kapaklı Raf", "Açık Raf"] },
-    { key: "finish", label: "Kaplama / Renk", type: "text" },
-    { key: "integratedFireplace", label: "Elektrikli Şömine Alanı", type: "checkbox" },
+    { key: "wallWidth", label: "Wall Width (cm)", type: "number", min: 120, max: 800, required: true },
+    {
+      key: "unitStyle",
+      label: "Unit Design",
+      type: "select",
+      options: ["Flat", "With Shelves", "With Niche", "LED Illuminated", "Floating", "Floor Standing", "Custom"],
+      required: true,
+    },
+    {
+      key: "storageNeeds",
+      label: "Storage Needs",
+      type: "chips",
+      options: ["Bottom Cabinet", "Closed Shelves", "Open Shelves", "Drawers", "Media Compartment", "Display Shelves"],
+    },
+    { key: "finish", label: "Finish / Color", type: "text" },
+    { key: "integratedFireplace", label: "Integrated Electric Fireplace Area", type: "checkbox" },
+    { key: "tvSize", label: "TV Size (inches)", type: "number", min: 32, max: 100 },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Aluminum Balcony - Özel form
   const aluminumBalcony: FieldDefinition[] = [
     {
       key: "systemType",
-      label: "Sistem Tipi",
+      label: "System Type",
       type: "select",
-      options: ["Katlanır", "Sürgülü", "Giyotin", "Sabit Panel"],
+      options: ["Folding", "Sliding", "Guillotine", "Fixed Panel", "Lift & Slide", "Tilt & Turn", "Other"],
+      required: true,
     },
-    { key: "openingWidth", label: "Açıklık Genişliği (m)", type: "number", min: 1, required: true },
-    { key: "openingHeight", label: "Yükseklik (m)", type: "number", min: 1, required: true },
-    { key: "glassType", label: "Cam Türü", type: "select", options: ["Temperli", "Isıcam", "Lamine", "Renkli"] },
-    { key: "includeInsectScreen", label: "Sineklik Talebi", type: "checkbox" },
+    { key: "openingWidth", label: "Opening Width (m)", type: "number", min: 1, max: 20, required: true },
+    { key: "openingHeight", label: "Height (m)", type: "number", min: 1, max: 5, required: true },
+    {
+      key: "glassType",
+      label: "Glass Type",
+      type: "select",
+      options: ["Tempered", "Double Glazed", "Laminated", "Colored / Tinted", "Low-E", "Solar Control"],
+    },
+    { key: "includeInsectScreen", label: "Insect Screen Requested", type: "checkbox" },
+    { key: "floorCount", label: "Floor Number", type: "number", min: 1 },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Railing Template - Özel form
   const railingTemplate: FieldDefinition[] = [
-    { key: "railingLength", label: "Korkuluk Uzunluğu (m)", type: "number", min: 1, required: true },
-    { key: "railingHeight", label: "Yükseklik (cm)", type: "number", min: 80, required: true },
-    { key: "designStyle", label: "Tasarım", type: "select", options: ["Camlı", "Profil", "Ferforje", "Kablolu", "Diğer"] },
-    { key: "finish", label: "Kaplama", type: "select", options: ["Statik Boya", "Eloxe", "Ahşap Görünümlü", "Paslanmaz"] },
-    { key: "includeGate", label: "Kapı / Geçiş İhtiyacı", type: "checkbox" },
+    { key: "railingLength", label: "Railing Length (m)", type: "number", min: 1, max: 100, required: true },
+    { key: "railingHeight", label: "Height (cm)", type: "number", min: 80, max: 150, required: true },
+    {
+      key: "designStyle",
+      label: "Design",
+      type: "select",
+      options: ["Glass", "Profile / Bars", "Wrought Iron", "Cable", "Wood", "Stainless Steel", "Mixed", "Other"],
+      required: true,
+    },
+    {
+      key: "finish",
+      label: "Finish",
+      type: "select",
+      options: ["Powder Coated", "Anodized", "Wood Look", "Stainless Steel", "Painted", "Galvanized"],
+    },
+    { key: "includeGate", label: "Gate / Passage Needed", type: "checkbox" },
+    { key: "location", label: "Location", type: "select", options: ["Balcony", "Stairs", "Terrace", "Roof", "Other"] },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Balcony Safety - Özel form
   const balconySafety: FieldDefinition[] = [
-    { key: "openingWidth", label: "Alan Genişliği (cm)", type: "number", min: 80, required: true },
-    { key: "openingHeight", label: "Yükseklik (cm)", type: "number", min: 80, required: true },
-    { key: "meshType", label: "File / Ağ Türü", type: "select", options: ["Şeffaf Monofilament", "Çelik Halat", "UV Dayanımlı", "Diğer"] },
-    { key: "petCount", label: "Hayvan Sayısı", type: "number", min: 1 },
-    { key: "installOption", label: "Montaj Şekli", type: "select", options: ["Sabit Ankraj", "Gergi Sistemi", "Cam Üstü"] },
+    { key: "openingWidth", label: "Opening Width (cm)", type: "number", min: 80, max: 1000, required: true },
+    { key: "openingHeight", label: "Height (cm)", type: "number", min: 80, max: 300, required: true },
+    {
+      key: "meshType",
+      label: "Mesh / Net Type",
+      type: "select",
+      options: ["Transparent Monofilament", "Steel Cable", "UV Resistant", "Nylon Net", "Stainless Steel Mesh", "Other"],
+      required: true,
+    },
+    { key: "petCount", label: "Number of Pets", type: "number", min: 1, max: 10 },
+    {
+      key: "installOption",
+      label: "Installation Method",
+      type: "select",
+      options: ["Fixed Anchor", "Tension System", "On Glass", "Wall Mounted", "Ceiling Mounted"],
+      required: true,
+    },
+    { key: "petType", label: "Pet Type", type: "select", options: ["Cat", "Dog", "Small Pet", "Other"] },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Garden Maintenance - Özel form
   const gardenMaintenance: FieldDefinition[] = [
-    { key: "gardenArea", label: "Bahçe Alanı (m²)", type: "number", min: 30, required: true },
+    { key: "gardenArea", label: "Garden Area (m²)", type: "number", min: 30, max: 10000, required: true },
     {
       key: "serviceScope",
-      label: "Hizmet Kapsamı",
+      label: "Service Scope",
       type: "chips",
-      options: ["Çim Biçme", "Sulama", "Budama", "Gübreleme", "Temizlik"],
+      options: [
+        "Lawn Mowing",
+        "Watering / Irrigation",
+        "Pruning",
+        "Fertilizing",
+        "Weeding",
+        "Leaf Removal",
+        "Tree Care",
+        "Shrub Maintenance",
+        "Pest Control",
+        "Cleaning",
+      ],
+      required: true,
     },
-    { key: "frequency", label: "Sıklık", type: "select", options: ["Tek Seferlik", "Haftalık", "Aylık", "Mevsimsel"] },
-    { key: "equipment", label: "Ekipman Durumu", type: "select", options: ["Uzman Getirsin", "Ben Sağlarım"] },
-    { key: "wasteRemoval", label: "Atık Tahliyesi Gerekli", type: "checkbox", defaultValue: true },
+    {
+      key: "frequency",
+      label: "Frequency",
+      type: "select",
+      options: ["One-Time", "Weekly", "Bi-Weekly", "Monthly", "Seasonal", "As Needed"],
+      required: true,
+    },
+    {
+      key: "equipment",
+      label: "Equipment Status",
+      type: "select",
+      options: ["Expert Will Provide", "I Will Provide", "Shared Responsibility"],
+    },
+    { key: "wasteRemoval", label: "Waste Removal Required", type: "checkbox", defaultValue: true },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: ["Soil Testing", "Plant Consultation", "Garden Design", "Seasonal Planting", "Mulching", "Irrigation System"],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Garden Landscaping - Özel form
   const gardenLandscaping: FieldDefinition[] = [
-    { key: "plotArea", label: "Alan (m²)", type: "number", min: 50, required: true },
+    { key: "plotArea", label: "Area (m²)", type: "number", min: 50, max: 50000, required: true },
     {
       key: "scope",
-      label: "Çalışma Kapsamı",
+      label: "Work Scope",
       type: "chips",
-      options: ["Peyzaj Tasarım", "Bitki Dikimi", "Sulama Sistemi", "Aydınlatma", "Sert Zemin"],
+      options: [
+        "Landscape Design",
+        "Plant Installation",
+        "Irrigation System",
+        "Lighting",
+        "Hardscape (Patio, Walkways)",
+        "Water Features",
+        "Gazebo / Pergola",
+        "Fencing",
+        "Complete Landscaping",
+      ],
+      required: true,
     },
-    { key: "soilCondition", label: "Toprak Durumu", type: "select", options: ["Hazır", "İyileştirme Gerekli", "Belirsiz"] },
-    { key: "waterAccess", label: "Su Erişimi", type: "checkbox", defaultValue: true },
-    { key: "deadline", label: "Hedef Tamamlanma", type: "text" },
+    {
+      key: "soilCondition",
+      label: "Soil Condition",
+      type: "select",
+      options: ["Ready", "Improvement Needed", "Unknown", "To Be Assessed"],
+    },
+    { key: "waterAccess", label: "Water Access Available", type: "checkbox", defaultValue: true },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Site Survey",
+        "Soil Testing",
+        "Drainage Solutions",
+        "Maintenance Plan",
+        "Plant Warranty",
+        "Seasonal Updates",
+      ],
+    },
+    { key: "deadline", label: "Target Completion Date", type: "text" },
+    { key: "budget", label: "Budget Range", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Fence Template - Özel form
   const fenceTemplate: FieldDefinition[] = [
-    { key: "perimeter", label: "Çevre Uzunluğu (m)", type: "number", min: 5, required: true },
-    { key: "height", label: "Yükseklik (m)", type: "number", min: 1, required: true },
-    { key: "material", label: "Malzeme", type: "select", options: ["Ahşap", "Metal", "PVC", "Tel Örgü", "Beton"] },
-    { key: "foundation", label: "Temel Gereksinimi", type: "select", options: ["Beton", "Vidalı Kazık", "Toprak"], },
-    { key: "gateNeed", label: "Kapı / Geçiş", type: "checkbox" },
+    { key: "perimeter", label: "Perimeter Length (m)", type: "number", min: 5, max: 2000, required: true },
+    { key: "height", label: "Height (m)", type: "number", min: 1, max: 5, required: true },
+    {
+      key: "material",
+      label: "Material",
+      type: "select",
+      options: ["Wood", "Metal", "PVC", "Chain Link", "Concrete", "Vinyl", "Composite", "Other"],
+      required: true,
+    },
+    {
+      key: "foundation",
+      label: "Foundation Requirement",
+      type: "select",
+      options: ["Concrete Foundation", "Screw Pile", "Ground Mount", "Concrete Post", "Existing Foundation"],
+    },
+    { key: "gateNeed", label: "Gate / Passage Needed", type: "checkbox" },
+    { key: "gateCount", label: "Number of Gates", type: "number", min: 0, max: 10 },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: ["Gate Installation", "Locking System", "Fence Repair", "Post Replacement", "Gate Automation"],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Bathroom Cabinet - Özel form
   const bathroomCabinet: FieldDefinition[] = [
-    { key: "cabinetType", label: "Dolap Türü", type: "select", options: ["Lavabo Altı", "Ayna Üstü", "Yanda Kolon", "Çamaşır Dolabı"] },
-    { key: "width", label: "Genişlik (cm)", type: "number", min: 40, required: true },
-    { key: "height", label: "Yükseklik (cm)", type: "number", min: 40 },
-    { key: "material", label: "Malzeme", type: "select", options: ["MDF", "Lake", "Masif", "PVC Kaplama"] },
-    { key: "countertop", label: "Tezgah Dahil", type: "checkbox" },
+    {
+      key: "cabinetType",
+      label: "Cabinet Type",
+      type: "select",
+      options: ["Under Sink", "Above Mirror", "Side Column", "Laundry Cabinet", "Wall Mounted", "Floor Standing"],
+      required: true,
+    },
+    { key: "width", label: "Width (cm)", type: "number", min: 40, max: 300, required: true },
+    { key: "height", label: "Height (cm)", type: "number", min: 40, max: 150 },
+    {
+      key: "material",
+      label: "Material",
+      type: "select",
+      options: ["MDF", "Lacquer", "Solid Wood", "PVC Coating", "Laminate", "Acrylic", "Other"],
+    },
+    { key: "countertop", label: "Countertop Included", type: "checkbox", defaultValue: true },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: ["Mirror Installation", "Sink Installation", "Faucet Installation", "Lighting", "Waterproofing"],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Bathroom Renovation - Özel form
   const bathroomRenovation: FieldDefinition[] = [
     {
       key: "renovationScope",
-      label: "Yapılacak İşler",
+      label: "Work to be Done",
       type: "chips",
-      options: ["Fayans", "Su Tesisatı", "Elektrik", "Duşakabin", "Dolap", "Isıtma"],
+      options: [
+        "Tiling / Flooring",
+        "Water Plumbing",
+        "Electrical Work",
+        "Shower / Shower Cabin",
+        "Vanity / Cabinet",
+        "Toilet Installation",
+        "Sink Installation",
+        "Heating / Radiator",
+        "Lighting",
+        "Ventilation",
+        "Waterproofing",
+        "Complete Renovation",
+      ],
+      required: true,
     },
-    { key: "bathroomSize", label: "Banyo Alanı (m²)", type: "number", min: 3, required: true },
-    { key: "materialSupply", label: "Malzemeleri Kim Sağlar", type: "select", options: ["Uzman", "Ben", "Kısmen"] },
-    { key: "timeline", label: "Hedef Tarih", type: "text" },
-    { key: "alternativeBath", label: "Kullanılabilir Alternatif Banyo Var", type: "checkbox" },
+    {
+      key: "bathroomSize",
+      label: "Bathroom Area (m²)",
+      type: "number",
+      min: 2,
+      max: 50,
+      required: true,
+    },
+    {
+      key: "bathroomType",
+      label: "Bathroom Type",
+      type: "select",
+      options: ["Full Bathroom", "Half Bath / WC", "Master Bathroom", "Guest Bathroom", "Ensuite"],
+    },
+    {
+      key: "existingFixtures",
+      label: "Existing Fixtures Status",
+      type: "select",
+      options: ["All to be Replaced", "Some to Keep", "Complete Remodel"],
+    },
+    {
+      key: "materialSupply",
+      label: "Who Provides Materials",
+      type: "select",
+      options: ["Expert Provides All", "I Provide All", "Partial - Expert Provides Some"],
+      required: true,
+    },
+    {
+      key: "demolitionNeeded",
+      label: "Demolition / Removal of Old Materials Needed",
+      type: "checkbox",
+      defaultValue: true,
+    },
+    {
+      key: "waterproofing",
+      label: "Waterproofing Required",
+      type: "checkbox",
+      defaultValue: true,
+    },
+    {
+      key: "alternativeBath",
+      label: "Alternative Bathroom Available During Work",
+      type: "checkbox",
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Design Consultation",
+        "Material Selection Assistance",
+        "Demolition / Removal",
+        "Waterproofing",
+        "Plumbing",
+        "Electrical",
+        "Ventilation Installation",
+        "Mirror Installation",
+        "Accessory Installation",
+        "Cleaning After Completion",
+      ],
+    },
+    { key: "timeline", label: "Target Completion Date", type: "text" },
+    { key: "budget", label: "Budget Range", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Tiling - Özel form
   const tiling: FieldDefinition[] = [
-    { key: "surface", label: "Kaplanacak Alan", type: "select", options: ["Zemin", "Duvar", "Tezgah", "Islak Hacim"] },
-    { key: "area_m2", label: "Alan (m²)", type: "number", min: 5, required: true },
-    { key: "tileSize", label: "Seramik Ebadı", type: "select", options: ["30x60", "60x60", "60x120", "Mozaik", "Diğer"] },
-    { key: "removeExisting", label: "Mevcut Kaplama Sökülsün", type: "checkbox" },
-    { key: "groutColor", label: "Derz Rengi", type: "text" },
+    {
+      key: "surface",
+      label: "Surface to Tile",
+      type: "select",
+      options: ["Floor", "Wall", "Countertop", "Wet Area", "Backsplash", "Shower Area", "Both Floor and Wall"],
+      required: true,
+    },
+    {
+      key: "area_m2",
+      label: "Area (m²)",
+      type: "number",
+      min: 1,
+      max: 1000,
+      required: true,
+    },
+    {
+      key: "roomType",
+      label: "Room Type",
+      type: "select",
+      options: ["Kitchen", "Bathroom", "Living Room", "Bedroom", "Balcony", "Entrance", "Commercial Space", "Other"],
+    },
+    {
+      key: "tileSize",
+      label: "Tile Size",
+      type: "select",
+      options: ["30x30", "30x60", "60x60", "60x120", "80x80", "Mosaic", "Large Format", "Other"],
+    },
+    {
+      key: "tileType",
+      label: "Tile Type",
+      type: "select",
+      options: ["Ceramic", "Porcelain", "Natural Stone", "Glass", "Metal", "Other"],
+    },
+    {
+      key: "pattern",
+      label: "Laying Pattern",
+      type: "select",
+      options: ["Straight / Grid", "Diagonal", "Herringbone", "Brick", "Random", "Custom Design"],
+    },
+    {
+      key: "removeExisting",
+      label: "Remove Existing Tile",
+      type: "checkbox",
+      defaultValue: false,
+    },
+    {
+      key: "surfacePreparation",
+      label: "Surface Preparation",
+      type: "select",
+      options: ["Ready for Tiling", "Leveling Needed", "Waterproofing Needed", "Expert Assessment"],
+    },
+    {
+      key: "groutColor",
+      label: "Grout Color (e.g., White, Gray, Beige)",
+      type: "text",
+    },
+    {
+      key: "groutType",
+      label: "Grout Type",
+      type: "select",
+      options: ["Standard", "Epoxy", "Sanded", "Unsanded", "Waterproof"],
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Old Tile Removal",
+        "Surface Leveling",
+        "Waterproofing",
+        "Tile Selection Consultation",
+        "Grout Sealing",
+        "Cleaning / Polishing",
+        "Tile Repair",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Shower - Özel form
   const shower: FieldDefinition[] = [
-    { key: "showerSize", label: "Duş Alanı (cm)", type: "text", required: true },
-    { key: "glassType", label: "Cam Türü", type: "select", options: ["Şeffaf", "Buzlu", "Füme", "Temperli"] },
-    { key: "doorType", label: "Kapı Tipi", type: "select", options: ["Sürgülü", "Açılır", "Katlanır"] },
-    { key: "includeTray", label: "Küvet / Tekne Dahil", type: "checkbox" },
-    { key: "waterproofing", label: "Su Yalıtımı Kontrolü", type: "checkbox" },
+    { key: "showerSize", label: "Shower Area (cm) - e.g., 90x90, 100x80", type: "text", required: true },
+    {
+      key: "glassType",
+      label: "Glass Type",
+      type: "select",
+      options: ["Clear", "Frosted", "Tinted", "Tempered", "Laminated", "Other"],
+    },
+    {
+      key: "doorType",
+      label: "Door Type",
+      type: "select",
+      options: ["Sliding", "Hinged", "Folding", "Frameless", "Semi-Frameless", "Other"],
+    },
+    { key: "includeTray", label: "Shower Tray / Base Included", type: "checkbox", defaultValue: true },
+    { key: "waterproofing", label: "Waterproofing Inspection / Application Required", type: "checkbox", defaultValue: true },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Old Shower Removal",
+        "Tile Work",
+        "Waterproofing",
+        "Shower Fixtures",
+        "Glass Cleaning Service",
+        "Repair Service",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Flooring - Özel form
   const flooring: FieldDefinition[] = [
-    { key: "floorType", label: "Zemin Türü", type: "select", options: ["Parke", "Laminat", "Vinil", "Epoksi", "Beton"], required: true },
-    { key: "area_m2", label: "Alan (m²)", type: "number", min: 15, required: true },
-    { key: "subfloorCondition", label: "Alt Zemin Durumu", type: "select", options: ["Düz", "Tesviye Gerekiyor", "Nem Problemi"] },
-    { key: "existingRemoval", label: "Eski Kaplama Sökülsün", type: "checkbox" },
-    { key: "finish", label: "Yüzey Bitirme", type: "select", options: ["Mat", "Yarı Parlak", "Parlak", "Endüstriyel"] },
+    {
+      key: "floorType",
+      label: "Floor Type",
+      type: "select",
+      options: ["Hardwood", "Laminate", "Vinyl", "Epoxy", "Concrete", "Tile", "Carpet", "Bamboo", "Cork", "Other"],
+      required: true,
+    },
+    { key: "area_m2", label: "Area (m²)", type: "number", min: 15, max: 5000, required: true },
+    {
+      key: "subfloorCondition",
+      label: "Subfloor Condition",
+      type: "select",
+      options: ["Level", "Leveling Required", "Moisture Problem", "Cracked", "Damaged", "To Be Assessed"],
+    },
+    { key: "existingRemoval", label: "Remove Existing Flooring", type: "checkbox", defaultValue: false },
+    {
+      key: "finish",
+      label: "Surface Finish",
+      type: "select",
+      options: ["Matte", "Semi-Gloss", "Glossy", "Industrial", "Natural", "Satin"],
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Old Flooring Removal",
+        "Subfloor Preparation",
+        "Moisture Barrier",
+        "Underlayment Installation",
+        "Baseboard Installation",
+        "Transition Strips",
+        "Floor Cleaning / Polishing",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Insulation - Özel form
   const insulation: FieldDefinition[] = [
-    { key: "area_m2", label: "Uygulama Alanı (m²)", type: "number", min: 20, required: true },
-    { key: "insulationType", label: "Yalıtım Türü", type: "select", options: ["EPS/XPS", "Taş Yünü", "Cam Yünü", "Polyurea", "Diğer"] },
-    { key: "applicationArea", label: "Alan", type: "select", options: ["Dış Cephe", "Çatı", "Teras", "Bodrum", "Duvar"] },
-    { key: "scaffolding", label: "İskele Gerekiyor", type: "checkbox" },
-    { key: "materialSupply", label: "Malzemeyi Kim Sağlar", type: "select", options: ["Uzman", "Ben", "Kısmen"] },
+    { key: "area_m2", label: "Application Area (m²)", type: "number", min: 20, max: 10000, required: true },
+    {
+      key: "insulationType",
+      label: "Insulation Type",
+      type: "select",
+      options: ["EPS/XPS", "Rock Wool", "Glass Wool", "Polyurea", "Spray Foam", "Cellulose", "Mineral Wool", "Other"],
+      required: true,
+    },
+    {
+      key: "applicationArea",
+      label: "Application Area",
+      type: "select",
+      options: ["Exterior Facade", "Roof", "Terrace", "Basement", "Wall", "Ceiling", "Floor", "Pipes", "Other"],
+      required: true,
+    },
+    { key: "scaffolding", label: "Scaffolding Required", type: "checkbox", defaultValue: false },
+    {
+      key: "materialSupply",
+      label: "Who Provides Materials",
+      type: "select",
+      options: ["Expert Will Provide", "I Will Provide", "Partial - Expert Provides Some"],
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Insulation Consultation",
+        "Energy Audit",
+        "Moisture Barrier Installation",
+        "Vapor Barrier",
+        "Surface Preparation",
+        "Finishing / Coating",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Roof Repair - Özel form
   const roofRepair: FieldDefinition[] = [
-    { key: "roofType", label: "Çatı Tipi", type: "select", options: ["Kiremit", "Shingle", "Metal", "Teras", "Sandviç"] },
-    { key: "problem", label: "Sorun", type: "chips", options: ["Su Sızıntısı", "Yalıtım", "Kırık Malzeme", "Oluk", "Genel Bakım"] },
-    { key: "access", label: "Erişim", type: "select", options: ["Çatı Merdiveni", "İskele", "Vinç"] },
-    { key: "area_m2", label: "Tahmini Alan (m²)", type: "number", min: 10 },
-    { key: "materialSupply", label: "Malzemeyi Uzman Getirsin", type: "checkbox" },
+    {
+      key: "roofType",
+      label: "Roof Type",
+      type: "select",
+      options: ["Tile", "Shingle", "Metal", "Terrace", "Sandwich Panel", "Flat", "Sloped", "Other"],
+      required: true,
+    },
+    {
+      key: "problem",
+      label: "Problem",
+      type: "chips",
+      options: [
+        "Water Leakage",
+        "Insulation",
+        "Broken Material",
+        "Gutter",
+        "General Maintenance",
+        "Damaged Shingles",
+        "Moss / Algae",
+        "Structural Damage",
+      ],
+      required: true,
+    },
+    {
+      key: "access",
+      label: "Access Method",
+      type: "select",
+      options: ["Roof Ladder", "Scaffold", "Crane", "Easy Access", "Difficult Access", "To Be Assessed"],
+    },
+    { key: "area_m2", label: "Estimated Area (m²)", type: "number", min: 10, max: 5000 },
+    { key: "materialSupply", label: "Expert Will Provide Materials", type: "checkbox", defaultValue: true },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Roof Inspection",
+        "Gutter Cleaning / Repair",
+        "Chimney Repair",
+        "Skylight Repair",
+        "Waterproofing",
+        "Roof Coating",
+        "Snow Removal",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Roof Gutter - Özel form
   const roofGutter: FieldDefinition[] = [
-    { key: "buildingHeight", label: "Bina Yüksekliği (Kat)", type: "number", min: 1, required: true },
-    { key: "gutterLength", label: "Oluk Uzunluğu (m)", type: "number", min: 5, required: true },
-    { key: "gutterType", label: "Oluk Malzemesi", type: "select", options: ["PVC", "Alüminyum", "Bakır", "Çelik"] },
-    { key: "hasBlockage", label: "Tıkanıklık Var", type: "checkbox" },
-    { key: "includeDownspout", label: "Yağmur İnişleri Dahil", type: "checkbox", defaultValue: true },
+    { key: "buildingHeight", label: "Building Height (Floors)", type: "number", min: 1, max: 100, required: true },
+    { key: "gutterLength", label: "Gutter Length (m)", type: "number", min: 5, max: 500, required: true },
+    {
+      key: "gutterType",
+      label: "Gutter Material",
+      type: "select",
+      options: ["PVC", "Aluminum", "Copper", "Steel", "Galvanized Steel", "Other"],
+      required: true,
+    },
+    { key: "hasBlockage", label: "Blockage Present", type: "checkbox", defaultValue: false },
+    { key: "includeDownspout", label: "Downspouts Included", type: "checkbox", defaultValue: true },
+    { key: "downspoutCount", label: "Number of Downspouts", type: "number", min: 1, max: 50 },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: ["Gutter Cleaning", "Downspout Repair", "Leaf Guard Installation", "Gutter Guards", "Roof Inspection"],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Door Window - Özel form
   const doorWindow: FieldDefinition[] = [
-    { key: "openingWidth", label: "Açıklık Genişliği (cm)", type: "number", min: 70, required: true },
-    { key: "openingHeight", label: "Yükseklik (cm)", type: "number", min: 200, required: true },
+    { key: "openingWidth", label: "Opening Width (cm)", type: "number", min: 70, max: 500, required: true },
+    { key: "openingHeight", label: "Height (cm)", type: "number", min: 200, max: 400, required: true },
     {
       key: "material",
-      label: "Malzeme",
+      label: "Material",
       type: "select",
-      options: ["PVC", "Alüminyum", "Ahşap", "Çelik"],
+      options: ["PVC", "Aluminum", "Wood", "Steel", "Fiberglass", "Composite", "Other"],
+      required: true,
     },
-    { key: "color", label: "Renk / Kaplama", type: "text" },
-    { key: "accessories", label: "Aksesuar", type: "chips", options: ["Sineklik", "Çift Kilit", "Motorlu", "Cam Seçimi"] },
+    { key: "color", label: "Color / Finish", type: "text" },
+    {
+      key: "accessories",
+      label: "Accessories",
+      type: "chips",
+      options: ["Insect Screen", "Double Lock", "Motorized", "Glass Selection", "Weather Stripping", "Blinds / Shutters"],
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Old Door/Window Removal",
+        "Frame Installation",
+        "Sealing / Weatherproofing",
+        "Hardware Installation",
+        "Glass Replacement",
+        "Repair Service",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Metal Work - Özel form
   const metalWork: FieldDefinition[] = [
-    { key: "fabricationType", label: "İmalat Türü", type: "chips", options: ["Korkuluk", "Merdiven", "Kapı", "Pergola", "Çatı"] },
-    { key: "material", label: "Malzeme", type: "select", options: ["Demir", "Çelik", "Alüminyum", "Paslanmaz"] },
-    { key: "finish", label: "Kaplama", type: "select", options: ["Boya", "Galvaniz", "Statik Boya", "Krom"] },
-    { key: "dimensions", label: "Ölçüler", type: "text" },
-    { key: "installation", label: "Montaj Dahil", type: "checkbox", defaultValue: true },
+    {
+      key: "fabricationType",
+      label: "Fabrication Type",
+      type: "chips",
+      options: ["Railing", "Ladder", "Door", "Pergola", "Roof", "Gate", "Fence", "Staircase", "Balcony", "Other"],
+      required: true,
+    },
+    {
+      key: "material",
+      label: "Material",
+      type: "select",
+      options: ["Iron", "Steel", "Aluminum", "Stainless Steel", "Galvanized Steel", "Brass", "Other"],
+      required: true,
+    },
+    {
+      key: "finish",
+      label: "Finish",
+      type: "select",
+      options: ["Paint", "Galvanized", "Powder Coated", "Chrome", "Anodized", "Stainless", "Raw", "Other"],
+    },
+    { key: "dimensions", label: "Dimensions", type: "text" },
+    { key: "installation", label: "Installation Included", type: "checkbox", defaultValue: true },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Custom Design",
+        "Welding Service",
+        "Surface Preparation",
+        "Finishing",
+        "Hardware Installation",
+        "Repair Service",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // General Renovation - Özel form
   const generalRenovation: FieldDefinition[] = [
     {
       key: "serviceScope",
-      label: "Hizmet Kapsamı",
+      label: "Service Scope",
       type: "chips",
-      options: ["Tüm Ev", "Mutfak", "Banyo", "Zemin", "Duvar", "Elektrik", "Su Tesisatı"],
+      options: [
+        "Entire Home",
+        "Kitchen",
+        "Bathroom",
+        "Flooring",
+        "Walls",
+        "Electrical",
+        "Plumbing",
+        "Heating / HVAC",
+        "Roof",
+        "Exterior",
+        "Complete Renovation",
+      ],
+      required: true,
     },
-    { key: "propertyType", label: "Mülk Türü", type: "select", options: ["Daire", "Müstakil", "Ofis", "Mağaza"] },
-    { key: "area_m2", label: "Alan (m²)", type: "number", min: 40 },
-    { key: "budgetRange", label: "Bütçe Aralığı", type: "text" },
-    { key: "timeline", label: "Başlamak İstediğiniz Tarih", type: "text" },
+    {
+      key: "propertyType",
+      label: "Property Type",
+      type: "select",
+      options: ["Apartment", "Detached House", "Office", "Store", "Commercial Space", "Villa", "Other"],
+      required: true,
+    },
+    { key: "area_m2", label: "Area (m²)", type: "number", min: 40, max: 50000 },
+    { key: "roomCount", label: "Number of Rooms", type: "number", min: 1, max: 50 },
+    { key: "budgetRange", label: "Budget Range", type: "text" },
+    { key: "timeline", label: "Desired Start Date", type: "text" },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Design Consultation",
+        "Permit Application",
+        "Project Management",
+        "Material Selection",
+        "Interior Design",
+        "Cleanup Service",
+      ],
+    },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Kitchen Cabinet - Özel form
   const kitchenCabinet: FieldDefinition[] = [
-    { key: "kitchenLayout", label: "Mutfak Planı", type: "select", options: ["L Tipi", "U Tipi", "Ada", "Düz", "Diğer"] },
-    { key: "cabinetLength", label: "Dolap Uzunluğu (m)", type: "number", min: 2, required: true },
-    { key: "doorMaterial", label: "Kapak Malzemesi", type: "select", options: ["Lake", "Membran", "Akrilik", "Masif", "Laminat"] },
-    { key: "countertop", label: "Tezgah Türü", type: "select", options: ["Kuvars", "Granit", "Mermer", "Çimstone", "Laminat"] },
-    { key: "hardwarePreferences", label: "Aksesuar Tercihleri", type: "chips", options: ["Yavaş Kapanır", "Çekmece İç Dizayn", "Çöp Kova", "Çekmece İçi Düzenleyici"] },
+    {
+      key: "kitchenLayout",
+      label: "Kitchen Layout",
+      type: "select",
+      options: ["L-Shaped", "U-Shaped", "Island", "Straight / Linear", "Galley", "Peninsula", "Other"],
+      required: true,
+    },
+    { key: "cabinetLength", label: "Cabinet Length (m)", type: "number", min: 2, max: 30, required: true },
+    {
+      key: "doorMaterial",
+      label: "Door Material",
+      type: "select",
+      options: ["Lacquer", "Membrane", "Acrylic", "Solid Wood", "Laminate", "MDF", "Glass", "Other"],
+    },
+    {
+      key: "countertop",
+      label: "Countertop Type",
+      type: "select",
+      options: ["Quartz", "Granite", "Marble", "Quartzite", "Laminate", "Wood", "Concrete", "Stainless Steel", "Other"],
+    },
+    {
+      key: "hardwarePreferences",
+      label: "Hardware Preferences",
+      type: "chips",
+      options: ["Soft Close", "Drawer Interior Design", "Waste Bin", "Drawer Organizers", "Pull-Out Shelves", "Lazy Susan", "Corner Solutions"],
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Installation",
+        "Plumbing Connection",
+        "Electrical Work",
+        "Backsplash Installation",
+        "Sink Installation",
+        "Appliance Installation",
+        "Design Consultation",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Kitchen Renovation - Özel form
   const kitchenRenovation: FieldDefinition[] = [
     {
       key: "renovationScope",
-      label: "Yapılacak İşler",
+      label: "Work to be Done",
       type: "chips",
-      options: ["Dolap", "Tezgah", "Zemin", "Fayans", "Elektrik", "Tesisat"],
+      options: [
+        "Cabinets",
+        "Countertop",
+        "Flooring",
+        "Tiling / Backsplash",
+        "Electrical",
+        "Plumbing",
+        "Lighting",
+        "Appliances",
+        "Island / Peninsula",
+        "Complete Renovation",
+      ],
+      required: true,
     },
-    { key: "kitchenSize", label: "Mutfak Alanı (m²)", type: "number", min: 6, required: true },
-    { key: "appliancePlan", label: "Beyaz Eşya Planı", type: "select", options: ["Mevcut", "Yenilenecek", "Kararsızım"] },
-    { key: "materialSupply", label: "Malzemeleri Kim Sağlar", type: "select", options: ["Uzman", "Ben", "Kısmen"] },
-    { key: "timeline", label: "Hedef Tarih", type: "text" },
+    { key: "kitchenSize", label: "Kitchen Area (m²)", type: "number", min: 6, max: 100, required: true },
+    {
+      key: "appliancePlan",
+      label: "Appliance Plan",
+      type: "select",
+      options: ["Keep Existing", "Will Be Renewed", "Undecided", "To Be Consulted"],
+    },
+    {
+      key: "materialSupply",
+      label: "Who Provides Materials",
+      type: "select",
+      options: ["Expert Will Provide All", "I Will Provide All", "Partial - Expert Provides Some"],
+    },
+    {
+      key: "demolitionNeeded",
+      label: "Demolition / Removal of Old Kitchen Needed",
+      type: "checkbox",
+      defaultValue: true,
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Design Consultation",
+        "Material Selection",
+        "Demolition / Removal",
+        "Plumbing",
+        "Electrical",
+        "Backsplash Installation",
+        "Sink Installation",
+        "Appliance Installation",
+        "Cleanup After Completion",
+      ],
+    },
+    { key: "timeline", label: "Target Date", type: "text" },
+    { key: "budget", label: "Budget Range", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Prefab Structure - Özel form
   const prefab: FieldDefinition[] = [
-    { key: "structureUsage", label: "Kullanım Amacı", type: "select", options: ["Konut", "Ofis", "Şantiye", "Depo", "Diğer"] },
-    { key: "size_m2", label: "Alan (m²)", type: "number", min: 30, required: true },
-    { key: "moduleCount", label: "Modül Sayısı", type: "number", min: 1 },
-    { key: "insulationLevel", label: "Yalıtım Seviyesi", type: "select", options: ["Standart", "Yüksek", "Enerji Verimli"] },
-    { key: "foundation", label: "Zemin Hazırlığı", type: "select", options: ["Beton", "Çelik Ayak", "Hazır Platform", "Belirlenecek"] },
+    {
+      key: "structureUsage",
+      label: "Usage Purpose",
+      type: "select",
+      options: ["Residential", "Office", "Construction Site", "Warehouse", "Commercial", "Agricultural", "Other"],
+      required: true,
+    },
+    { key: "size_m2", label: "Area (m²)", type: "number", min: 30, max: 10000, required: true },
+    { key: "moduleCount", label: "Number of Modules", type: "number", min: 1, max: 100 },
+    {
+      key: "insulationLevel",
+      label: "Insulation Level",
+      type: "select",
+      options: ["Standard", "High", "Energy Efficient", "Basic", "Premium"],
+    },
+    {
+      key: "foundation",
+      label: "Ground Preparation",
+      type: "select",
+      options: ["Concrete Foundation", "Steel Piles", "Ready Platform", "To Be Determined", "Existing Foundation"],
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Foundation Construction",
+        "Electrical Installation",
+        "Plumbing Installation",
+        "HVAC Installation",
+        "Interior Finishing",
+        "Transportation",
+        "Installation Service",
+      ],
+    },
+    { key: "timeline", label: "Target Delivery Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Pergola - Özel form
   const pergola: FieldDefinition[] = [
-    { key: "structureType", label: "Yapı Tipi", type: "select", options: ["Sabit", "Motorlu", "Tente", "Ahşap", "Metal"] },
-    { key: "dimensions", label: "Ölçüler (en x boy)", type: "text", required: true },
-    { key: "coverMaterial", label: "Üst Kaplama", type: "select", options: ["Polikarbon", "Cam", "Canvas", "Metal"] },
-    { key: "sideEnclosure", label: "Yan Kapanış", type: "chips", options: ["Cam", "Stor", "Ahşap", "Açık"] },
-    { key: "lighting", label: "Aydınlatma Talebi", type: "checkbox" },
+    {
+      key: "structureType",
+      label: "Structure Type",
+      type: "select",
+      options: ["Fixed", "Motorized / Retractable", "Awning", "Wood", "Metal", "Aluminum", "Mixed"],
+      required: true,
+    },
+    { key: "dimensions", label: "Dimensions (width x length) - e.g., 3x4", type: "text", required: true },
+    {
+      key: "coverMaterial",
+      label: "Top Cover Material",
+      type: "select",
+      options: ["Polycarbonate", "Glass", "Canvas", "Metal", "Wood Slats", "Louvered", "Open"],
+    },
+    {
+      key: "sideEnclosure",
+      label: "Side Enclosure",
+      type: "chips",
+      options: ["Glass", "Roller Blinds", "Wood", "Open", "Privacy Screens", "Curtains"],
+    },
+    { key: "lighting", label: "Lighting Requested", type: "checkbox" },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Foundation Construction",
+        "Electrical Work",
+        "Heating / Fireplace Integration",
+        "Furniture Installation",
+        "Plant Installation",
+        "Maintenance Service",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Exterior Coating - Özel form
   const exteriorCoating: FieldDefinition[] = [
-    { key: "surfaceType", label: "Yüzey Türü", type: "select", options: ["Ahşap", "Beton", "Metal", "Plastik"] },
-    { key: "area_m2", label: "Alan (m²)", type: "number", min: 20, required: true },
-    { key: "finish", label: "Kaplama Türü", type: "select", options: ["Vernik", "Boya", "Kompozit", "PVC"] },
-    { key: "existingCondition", label: "Mevcut Durum", type: "select", options: ["Yeni", "Eski", "Yıpranmış"] },
-    { key: "scaffold", label: "İskele Gerekiyor", type: "checkbox" },
+    {
+      key: "surfaceType",
+      label: "Surface Type",
+      type: "select",
+      options: ["Wood", "Concrete", "Metal", "Plastic", "Brick", "Stucco", "Composite", "Other"],
+      required: true,
+    },
+    { key: "area_m2", label: "Area (m²)", type: "number", min: 20, max: 50000, required: true },
+    {
+      key: "finish",
+      label: "Coating Type",
+      type: "select",
+      options: ["Varnish", "Paint", "Composite", "PVC", "Stain", "Waterproof Coating", "Textured Coating", "Other"],
+    },
+    {
+      key: "existingCondition",
+      label: "Existing Condition",
+      type: "select",
+      options: ["New / Unfinished", "Old", "Worn / Damaged", "Painted", "To Be Assessed"],
+    },
+    { key: "scaffold", label: "Scaffolding Required", type: "checkbox", defaultValue: false },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Surface Preparation",
+        "Primer Application",
+        "Cleaning / Sanding",
+        "Crack Repair",
+        "Waterproofing",
+        "Color Consultation",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Crane Rental - Özel form
   const craneRental: FieldDefinition[] = [
-    { key: "rentalDuration", label: "Kiralama Süresi", type: "select", options: ["Günlük", "Haftalık", "Aylık", "Proje Bazlı"] },
-    { key: "loadCapacity", label: "İhtiyaç Duyulan Tonaj", type: "select", options: ["<10 ton", "10-20 ton", "20-50 ton", "50+ ton"] },
-    { key: "liftHeight", label: "Kaldırma Yüksekliği (m)", type: "number", min: 10, required: true },
-    { key: "operatorNeeded", label: "Operatör İstiyorum", type: "checkbox", defaultValue: true },
-    { key: "siteAccess", label: "Şantiye Erişimi", type: "select", options: ["Şehir İçi", "Endüstriyel", "Dar Alan", "Belirlenecek"] },
+    {
+      key: "rentalDuration",
+      label: "Rental Duration",
+      type: "select",
+      options: ["Daily", "Weekly", "Monthly", "Project Based", "Hourly", "Long Term"],
+      required: true,
+    },
+    {
+      key: "loadCapacity",
+      label: "Required Tonnage",
+      type: "select",
+      options: ["<10 ton", "10-20 ton", "20-50 ton", "50-100 ton", "100+ ton", "To Be Determined"],
+      required: true,
+    },
+    { key: "liftHeight", label: "Lift Height (m)", type: "number", min: 10, max: 200, required: true },
+    { key: "operatorNeeded", label: "Operator Needed", type: "checkbox", defaultValue: true },
+    {
+      key: "siteAccess",
+      label: "Site Access",
+      type: "select",
+      options: ["Within City", "Industrial Area", "Narrow Space", "Rural Area", "Highway Access", "To Be Determined"],
+    },
+    { key: "liftWeight", label: "Lift Weight (ton)", type: "number", min: 1, max: 500 },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Operator Service",
+        "Rigging Service",
+        "Transportation",
+        "Setup / Dismantling",
+        "Extended Rental",
+        "Maintenance Service",
+      ],
+    },
+    { key: "startDate", label: "Start Date", type: "text", required: true },
+    { key: "endDate", label: "End Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Bathtub Install - Özel form
   const bathtubInstall: FieldDefinition[] = [
-    { key: "bathtubType", label: "Küvet Türü", type: "select", options: ["Akrilik", "Döküm", "Jakuzi", "Diğer"] },
-    { key: "hasExisting", label: "Mevcut Küvet Sökülecek", type: "checkbox" },
-    { key: "plumbingAdjust", label: "Tesisat Düzenlemesi", type: "select", options: ["Gerekli", "Kısmi", "Gerekli Değil"] },
-    { key: "tileWork", label: "Fayans Tamiri", type: "checkbox" },
-    { key: "access", label: "Taşıma İçin Erişim", type: "select", options: ["Asansör", "Merdiven", "Bahçe"] },
+    {
+      key: "bathtubType",
+      label: "Bathtub Type",
+      type: "select",
+      options: ["Acrylic", "Cast Iron", "Jacuzzi / Whirlpool", "Freestanding", "Built-In", "Corner", "Other"],
+      required: true,
+    },
+    { key: "hasExisting", label: "Existing Bathtub to be Removed", type: "checkbox", defaultValue: false },
+    {
+      key: "plumbingAdjust",
+      label: "Plumbing Adjustment",
+      type: "select",
+      options: ["Required", "Partial", "Not Required", "To Be Assessed"],
+    },
+    { key: "tileWork", label: "Tile Repair / Work Needed", type: "checkbox", defaultValue: false },
+    {
+      key: "access",
+      label: "Access for Transportation",
+      type: "select",
+      options: ["Elevator", "Stairs", "Garden Access", "Ground Floor", "Difficult Access", "To Be Assessed"],
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Old Bathtub Removal",
+        "Plumbing Work",
+        "Tile Work",
+        "Waterproofing",
+        "Faucet Installation",
+        "Cleaning After Installation",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Memorial - Özel form
   const memorial: FieldDefinition[] = [
-    { key: "graveType", label: "Mezar Tipi", type: "select", options: ["Tekli", "Çift", "Aile", "Şehitlik"] },
-    { key: "material", label: "Malzeme", type: "select", options: ["Mermer", "Granit", "Bazalt", "Diğer"] },
-    { key: "inscription", label: "Kitabe Yazısı", type: "text" },
-    { key: "location", label: "İl / İlçe", type: "text", required: true },
-    { key: "deliveryDate", label: "Hedef Teslim Tarihi", type: "text" },
+    {
+      key: "graveType",
+      label: "Grave Type",
+      type: "select",
+      options: ["Single", "Double", "Family", "Martyr Memorial", "Monument", "Tombstone", "Other"],
+      required: true,
+    },
+    {
+      key: "material",
+      label: "Material",
+      type: "select",
+      options: ["Marble", "Granite", "Basalt", "Quartz", "Limestone", "Travertine", "Other"],
+      required: true,
+    },
+    { key: "inscription", label: "Inscription Text", type: "text" },
+    { key: "location", label: "City / District", type: "text", required: true },
+    { key: "cemeteryName", label: "Cemetery Name", type: "text" },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Inscription Engraving",
+        "Installation Service",
+        "Photography",
+        "Design Consultation",
+        "Cleaning Service",
+        "Maintenance Service",
+      ],
+    },
+    { key: "deliveryDate", label: "Target Delivery Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Fireplace - Özel form
   const fireplace: FieldDefinition[] = [
-    { key: "fireplaceType", label: "Şömine Türü", type: "select", options: ["Odunlu", "Doğalgaz", "Elektrikli", "Biyoetanol"] },
-    { key: "installationArea", label: "Uygulama Alanı", type: "select", options: ["Salon", "Oturma", "Bahçe", "Teras"] },
-    { key: "chimneyStatus", label: "Baca Durumu", type: "select", options: ["Hazır", "Yapılacak", "Gerekli Değil"] },
-    { key: "cladding", label: "Kaplama Tercihi", type: "chips", options: ["Doğal Taş", "Tuğla", "Mermer", "Ahşap"] },
-    { key: "accessory", label: "Aksesuarlar", type: "chips", options: ["Odunluk", "Cam Kapak", "Üfleç"] },
+    {
+      key: "fireplaceType",
+      label: "Fireplace Type",
+      type: "select",
+      options: ["Wood Burning", "Natural Gas", "Electric", "Bioethanol", "Pellet", "Gel", "Other"],
+      required: true,
+    },
+    {
+      key: "installationArea",
+      label: "Installation Area",
+      type: "select",
+      options: ["Living Room", "Sitting Room", "Garden", "Terrace", "Bedroom", "Commercial Space", "Other"],
+      required: true,
+    },
+    {
+      key: "chimneyStatus",
+      label: "Chimney Status",
+      type: "select",
+      options: ["Ready / Existing", "To Be Built", "Not Required", "To Be Assessed"],
+    },
+    {
+      key: "cladding",
+      label: "Cladding Preference",
+      type: "chips",
+      options: ["Natural Stone", "Brick", "Marble", "Wood", "Tile", "Metal", "Concrete", "Mixed"],
+    },
+    {
+      key: "accessory",
+      label: "Accessories",
+      type: "chips",
+      options: ["Wood Storage", "Glass Door", "Blower", "Screen", "Tools Set", "Hearth", "Mantel"],
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Chimney Construction",
+        "Chimney Cleaning",
+        "Gas Line Installation",
+        "Electrical Work",
+        "Design Consultation",
+        "Installation Service",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // General Repair - Özel form
   const generalRepair: FieldDefinition[] = [
-    { key: "repairScope", label: "Onarım Kapsamı", type: "chips", options: ["Elektrik", "Tesisat", "Mobilya", "Duvar", "Zemin"] },
-    { key: "priority", label: "Öncelik", type: "select", options: ["Acil", "1 Hafta", "Planlanabilir"] },
-    { key: "propertyType", label: "Mülk Türü", type: "select", options: ["Daire", "Müstakil", "Ofis", "Ticari"] },
-    { key: "accessInfo", label: "Erişim / Çalışma Saatleri", type: "text" },
-    { key: "budget", label: "Bütçe Aralığı", type: "text" },
+    {
+      key: "repairScope",
+      label: "Repair Scope",
+      type: "chips",
+      options: [
+        "Electrical",
+        "Plumbing",
+        "Furniture",
+        "Wall",
+        "Flooring",
+        "Door / Window",
+        "Roof",
+        "Heating / HVAC",
+        "Appliance",
+        "General Maintenance",
+      ],
+      required: true,
+    },
+    {
+      key: "priority",
+      label: "Priority",
+      type: "select",
+      options: ["Urgent", "1 Week", "2 Weeks", "Schedulable", "No Rush"],
+      required: true,
+    },
+    {
+      key: "propertyType",
+      label: "Property Type",
+      type: "select",
+      options: ["Apartment", "Detached House", "Office", "Commercial", "Villa", "Other"],
+    },
+    { key: "accessInfo", label: "Access / Working Hours", type: "text" },
+    { key: "budget", label: "Budget Range", type: "text" },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Inspection Service",
+        "Emergency Service",
+        "Preventive Maintenance",
+        "Material Supply",
+        "Cleanup Service",
+        "Warranty Service",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Geotechnical - Özel form
   const geotechnical: FieldDefinition[] = [
-    { key: "landSize", label: "Arsa Büyüklüğü (m²)", type: "number", min: 100, required: true },
-    { key: "intendedStructure", label: "Planlanan Yapı", type: "select", options: ["Konut", "Ticari", "Endüstriyel", "Diğer"] },
-    { key: "samplesNeeded", label: "Sondaj Sayısı", type: "select", options: ["2", "3", "4+", "Belirsiz"] },
-    { key: "reportType", label: "Rapor Türü", type: "select", options: ["Ön Rapor", "Detaylı", "Geliştirilmiş"] },
-    { key: "permitDeadline", label: "Belediye Teslim Tarihi", type: "text" },
+    { key: "landSize", label: "Land Size (m²)", type: "number", min: 100, max: 1000000, required: true },
+    {
+      key: "intendedStructure",
+      label: "Planned Structure",
+      type: "select",
+      options: ["Residential", "Commercial", "Industrial", "Agricultural", "Infrastructure", "Other"],
+      required: true,
+    },
+    {
+      key: "samplesNeeded",
+      label: "Number of Drilling Samples",
+      type: "select",
+      options: ["2", "3", "4", "5", "6+", "To Be Determined", "Unspecified"],
+    },
+    {
+      key: "reportType",
+      label: "Report Type",
+      type: "select",
+      options: ["Preliminary Report", "Detailed Report", "Enhanced Report", "Complete Analysis", "Basic Report"],
+    },
+    { key: "permitDeadline", label: "Municipality Submission Deadline", type: "text" },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Soil Analysis",
+        "Groundwater Testing",
+        "Seismic Analysis",
+        "Slope Stability Analysis",
+        "Permit Application Support",
+        "Consultation Service",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Plumbing - Özel form
   const plumbing: FieldDefinition[] = [
-    { key: "propertyType", label: "Mülk Türü", type: "select", options: ["Daire", "Villa", "Ofis", "Ticari"] },
-    { key: "serviceScope", label: "Tesisat Kapsamı", type: "chips", options: ["Sıcak Su", "Soğuk Su", "Atık Su", "Kolektör", "Basınç"] },
-    { key: "floorCount", label: "Kat Sayısı", type: "number", min: 1, required: true },
-    { key: "materialPreference", label: "Malzeme Tercihi", type: "select", options: ["PPRC", "PEX", "Bakır", "Çelik", "Belirsiz"] },
-    { key: "existingTearOut", label: "Eski Tesisat Sökülsün", type: "checkbox" },
+    {
+      key: "propertyType",
+      label: "Property Type",
+      type: "select",
+      options: ["Apartment", "Villa", "Office", "Commercial", "Industrial", "Other"],
+      required: true,
+    },
+    {
+      key: "serviceScope",
+      label: "Installation Scope",
+      type: "chips",
+      options: [
+        "Hot Water",
+        "Cold Water",
+        "Waste Water",
+        "Collector / Main Line",
+        "Pressure System",
+        "Heating System",
+        "Complete Plumbing",
+      ],
+      required: true,
+    },
+    { key: "floorCount", label: "Number of Floors", type: "number", min: 1, max: 100, required: true },
+    {
+      key: "materialPreference",
+      label: "Material Preference",
+      type: "select",
+      options: ["PPRC", "PEX", "Copper", "Steel", "PVC", "CPVC", "Unspecified", "Expert Recommendation"],
+    },
+    { key: "existingTearOut", label: "Remove Old Installation", type: "checkbox", defaultValue: false },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Old Plumbing Removal",
+        "Water Heater Installation",
+        "Fixture Installation",
+        "Water Meter Installation",
+        "Pressure Booster",
+        "Filtration System",
+        "Emergency Repair",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Shutter Template - Özel form
   const shutterTemplate: FieldDefinition[] = [
-    { key: "openingWidth", label: "Açıklık Genişliği (cm)", type: "number", min: 100, required: true },
-    { key: "openingHeight", label: "Yükseklik (cm)", type: "number", min: 200, required: true },
-    { key: "shutterType", label: "Kepenk Türü", type: "select", options: ["Motorlu", "Manuel", "Mafsal", "Çelik", "Alüminyum"] },
-    { key: "color", label: "Renk / Kaplama", type: "text" },
-    { key: "automation", label: "Otomasyon / Kumanda", type: "checkbox" },
+    { key: "openingWidth", label: "Opening Width (cm)", type: "number", min: 100, max: 1000, required: true },
+    { key: "openingHeight", label: "Height (cm)", type: "number", min: 200, max: 500, required: true },
+    {
+      key: "shutterType",
+      label: "Shutter Type",
+      type: "select",
+      options: ["Motorized", "Manual", "Hinged", "Steel", "Aluminum", "PVC", "Wood", "Rolling", "Other"],
+      required: true,
+    },
+    { key: "color", label: "Color / Finish", type: "text" },
+    { key: "automation", label: "Automation / Remote Control", type: "checkbox", defaultValue: false },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Motor Installation",
+        "Remote Control Setup",
+        "Locking System",
+        "Repair Service",
+        "Maintenance Service",
+        "Old Shutter Removal",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Baseboard Template - Özel form
   const baseboardTemplate: FieldDefinition[] = [
-    { key: "perimeter", label: "Çevre Uzunluğu (m)", type: "number", min: 5, required: true },
-    { key: "material", label: "Malzeme", type: "select", options: ["MDF", "PVC", "Ahşap", "Alüminyum"] },
-    { key: "height", label: "Süpürgelik Yüksekliği (cm)", type: "number", min: 5 },
-    { key: "finish", label: "Kaplama / Renk", type: "text" },
-    { key: "existingRemoval", label: "Eski Süpürgelik Sökülsün", type: "checkbox" },
+    { key: "perimeter", label: "Perimeter Length (m)", type: "number", min: 5, max: 1000, required: true },
+    {
+      key: "material",
+      label: "Material",
+      type: "select",
+      options: ["MDF", "PVC", "Wood", "Aluminum", "Composite", "Vinyl", "Other"],
+      required: true,
+    },
+    { key: "height", label: "Baseboard Height (cm)", type: "number", min: 5, max: 30 },
+    { key: "finish", label: "Finish / Color", type: "text" },
+    { key: "existingRemoval", label: "Remove Existing Baseboard", type: "checkbox", defaultValue: false },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Old Baseboard Removal",
+        "Surface Preparation",
+        "Paint / Finish Application",
+        "Corner Solutions",
+        "Door Frame Integration",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Wall Decor - Özel form
   const wallDecor: FieldDefinition[] = [
-    { key: "surfaceArea", label: "Alan (m²)", type: "number", min: 10, required: true },
+    { key: "surfaceArea", label: "Wall Area (m²)", type: "number", min: 10, max: 5000, required: true },
     {
       key: "decorType",
-      label: "Dekorasyon Türü",
+      label: "Decoration Type",
       type: "chips",
-      options: ["Ahşap Kaplama", "Paneller", "Taş Kaplama", "LED Niş", "Diğer"],
+      options: ["Wood Panel", "Decorative Panels", "Stone Cladding", "LED Niche", "3D Wall Panels", "Tile Mosaic", "Wall Art", "Other"],
+      required: true,
     },
-    { key: "finish", label: "Kaplama / Renk", type: "text" },
-    { key: "lighting", label: "Dekoratif Aydınlatma", type: "checkbox" },
-    { key: "existingCondition", label: "Mevcut Duvar Durumu", type: "select", options: ["Boyalı", "Sert Kaplama", "Sıvasız"] },
+    { key: "finish", label: "Finish / Color", type: "text" },
+    { key: "lighting", label: "Decorative Lighting Included", type: "checkbox" },
+    {
+      key: "existingCondition",
+      label: "Existing Wall Condition",
+      type: "select",
+      options: ["Painted", "Hard Coating", "Unplastered", "Damaged", "Ready for Decoration", "To Be Assessed"],
+    },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Wall Preparation",
+        "Surface Repair",
+        "Lighting Installation",
+        "Design Consultation",
+        "Material Supply",
+        "Old Wall Removal",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Wallpaper - Özel form
   const wallpaper: FieldDefinition[] = [
-    { key: "area_m2", label: "Kaplanacak Alan (m²)", type: "number", min: 8, required: true },
-    { key: "paperType", label: "Duvar Kağıdı Türü", type: "select", options: ["Vinil", "Nonwoven", "Tekstil", "Dijital Baskı"] },
-    { key: "patternMatch", label: "Desen Eşleştirme", type: "select", options: ["Kendinden Eşleşen", "Raporlu", "Belirsiz"] },
-    { key: "existingRemoval", label: "Eski Kağıt Sökülsün", type: "checkbox" },
-    { key: "adhesiveSupply", label: "Yapıştırıcıyı Uzman Getirsin", type: "checkbox", defaultValue: true },
+    { key: "area_m2", label: "Area to Cover (m²)", type: "number", min: 8, max: 5000, required: true },
+    {
+      key: "paperType",
+      label: "Wallpaper Type",
+      type: "select",
+      options: ["Vinyl", "Nonwoven", "Textile", "Digital Print", "Paper", "Fabric", "Grasscloth", "Other"],
+      required: true,
+    },
+    {
+      key: "patternMatch",
+      label: "Pattern Matching",
+      type: "select",
+      options: ["Self-Matching", "Reported Pattern", "Random Match", "No Pattern", "Unspecified"],
+    },
+    { key: "existingRemoval", label: "Remove Existing Wallpaper", type: "checkbox", defaultValue: false },
+    { key: "adhesiveSupply", label: "Expert Will Provide Adhesive", type: "checkbox", defaultValue: true },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Old Wallpaper Removal",
+        "Surface Preparation",
+        "Wall Repair",
+        "Primer Application",
+        "Pattern Selection Consultation",
+        "Wallpaper Supply",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
+  // Masonry - Özel form
   const masonry: FieldDefinition[] = [
-    { key: "wallType", label: "Duvar Türü", type: "select", options: ["Tuğla", "Gazbeton", "Briket", "Taş"] },
-    { key: "wallLength", label: "Duvar Uzunluğu (m)", type: "number", min: 2, required: true },
-    { key: "wallHeight", label: "Yükseklik (m)", type: "number", min: 2, required: true },
-    { key: "thickness", label: "Duvar Kalınlığı", type: "select", options: ["10 cm", "15 cm", "20 cm", "30 cm"] },
-    { key: "plasterNeed", label: "Sıva / Kaplama İstiyorum", type: "checkbox" },
+    {
+      key: "wallType",
+      label: "Wall Type",
+      type: "select",
+      options: ["Brick", "Aerated Concrete", "Block", "Stone", "Concrete Block", "Hollow Brick", "Other"],
+      required: true,
+    },
+    { key: "wallLength", label: "Wall Length (m)", type: "number", min: 2, max: 500, required: true },
+    { key: "wallHeight", label: "Height (m)", type: "number", min: 2, max: 50, required: true },
+    {
+      key: "thickness",
+      label: "Wall Thickness",
+      type: "select",
+      options: ["10 cm", "15 cm", "20 cm", "30 cm", "35 cm", "40 cm", "Other"],
+    },
+    { key: "plasterNeed", label: "Plaster / Cladding Requested", type: "checkbox", defaultValue: true },
+    {
+      key: "relatedServices",
+      label: "Additional Related Services",
+      type: "chips",
+      options: [
+        "Foundation Preparation",
+        "Reinforcement",
+        "Plastering",
+        "Waterproofing",
+        "Insulation",
+        "Finishing",
+        "Masonry Repair",
+      ],
+    },
+    { key: "preferredDate", label: "Preferred Date", type: "text" },
+    { key: "notes", label: "Additional Notes", type: "text" },
   ];
 
   // TRANSFER grubu için genel form (eksik şablonları kapsar)
@@ -8377,8 +13814,8 @@ const RENOVATION_TEMPLATES: Record<string, FieldDefinition[]> = (() => {
     { key: "date", label: "Tarih", type: "date" as const, required: true, defaultValue: getTomorrow() },
     { key: "time", label: "Saat", type: "time" as const, required: true, defaultValue: "10:00" },
     { key: "passengers", label: "Kişi Sayısı", type: "number" as const, min: 1 },
-    { key: "luggage", label: "Bagaj", type: "select" as const, options: ["Yok", "Az", "Orta", "Çok"] },
-    { key: "vehicleType", label: "Araç Tercihi", type: "select" as const, options: ["Sedan", "Minivan", "Minibüs", "Otobüs"] },
+    { key: "luggage", label: "Bagaj", type: "select" as const, options: ["None", "Low", "Medium", "Çok"] },
+    { key: "vehicleType", label: "Vehicle Preference", type: "select" as const, options: ["Sedan", "Minivan", "Minibüs", "Otobüs"] },
     { key: "notes", label: "Notlar", type: "textarea" as const },
   ] as FieldDefinition[];
 
@@ -8386,10 +13823,10 @@ const RENOVATION_TEMPLATES: Record<string, FieldDefinition[]> = (() => {
   const moneyTransfer = [
     { key: "fromName", label: "Gönderen Adı", type: "text" as const, required: true },
     { key: "toName", label: "Alıcı Adı", type: "text" as const, required: true },
-    { key: "amount", label: "Tutar", type: "number" as const, min: 1, required: true },
+    { key: "amount", label: "Amount", type: "number" as const, min: 1, required: true },
     {
       key: "currency",
-      label: "Para Birimi",
+      label: "Currency",
       type: "select" as const,
       options: ["CAD", "USD", "EUR", "TRY", "GBP", "AUD", "CNY", "INR", "RUB"],
       defaultValue: "CAD",
@@ -8399,7 +13836,7 @@ const RENOVATION_TEMPLATES: Record<string, FieldDefinition[]> = (() => {
       key: "method",
       label: "Yöntem",
       type: "select" as const,
-      options: ["Banka Havalesi (SWIFT)", "EFT/ACH", "Western Union", "MoneyGram", "Kapıda Teslim"],
+      options: ["Banka Havalesi (SWIFT)", "EFT/ACH", "Western Union", "MoneyGram", "Door Delivery"],
       required: true,
     },
     {
@@ -8410,7 +13847,7 @@ const RENOVATION_TEMPLATES: Record<string, FieldDefinition[]> = (() => {
     },
     { key: "feePayer", label: "Masrafı Ödeyen", type: "select" as const, options: ["Gönderen", "Alıcı", "Paylaşımlı"] },
     { key: "fromCountry", label: "Gönderen Ülke", type: "text" as const },
-    { key: "toCountry", label: "Alıcı Ülke", type: "text" as const },
+    { key: "toCountry", label: "Receiver Country", type: "text" as const },
     { key: "reference", label: "Açıklama / Referans", type: "text" as const },
     { key: "notes", label: "Notlar", type: "textarea" as const },
   ] as FieldDefinition[];

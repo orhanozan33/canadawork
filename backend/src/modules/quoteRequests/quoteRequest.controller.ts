@@ -50,11 +50,65 @@ export function extractObject(value: Prisma.JsonValue | null | undefined): Recor
   return value as Record<string, unknown>;
 }
 
-export function mapQuoteRequestRecord(record: QuoteRequestWithRelations) {
+/**
+ * Fields içindeki değerleri çevir (Türkçe → İngilizce)
+ */
+function translateFieldValue(value: unknown, language: string = "en"): unknown {
+  if (language === "tr") {
+    return value; // Türkçe ise çevirme
+  }
+  
+  if (typeof value !== "string" || !value.trim()) {
+    return value;
+  }
+
+  // translationService'den basit çeviri sözlüğünü kullan
+  const { translationService } = require("../../services/translationService");
+  try {
+    const translated = translationService.getSimpleTranslation(value, language, "tr");
+    return translated || value;
+  } catch (error) {
+    console.warn("Translation error for value:", value, error);
+    return value;
+  }
+}
+
+/**
+ * Fields objesindeki tüm değerleri çevir
+ */
+function translateFields(fields: Record<string, unknown> | null, language: string = "en"): Record<string, unknown> | null {
+  if (!fields || typeof fields !== "object" || Array.isArray(fields)) {
+    return fields;
+  }
+
+  const translated: Record<string, unknown> = {};
+  
+  for (const [key, value] of Object.entries(fields)) {
+    if (typeof value === "string") {
+      translated[key] = translateFieldValue(value, language);
+    } else if (Array.isArray(value)) {
+      translated[key] = value.map(item => 
+        typeof item === "string" ? translateFieldValue(item, language) : item
+      );
+    } else if (value && typeof value === "object" && !Array.isArray(value)) {
+      // Nested object - recursive translate
+      translated[key] = translateFields(value as Record<string, unknown>, language);
+    } else {
+      translated[key] = value;
+    }
+  }
+  
+  return translated;
+}
+
+export function mapQuoteRequestRecord(record: QuoteRequestWithRelations, language: string = "en") {
   try {
     const fields = extractObject(record.fieldsData);
     const address = extractObject(record.address);
     const contact = extractObject(record.contact);
+
+  // Fields içindeki değerleri çevir
+  const translatedFields = translateFields(fields, language);
 
   const serviceLabelValue = fields && typeof fields.serviceLabel === "string" ? (fields.serviceLabel as string) : null;
   const serviceNameValue = fields && typeof fields.serviceName === "string" ? (fields.serviceName as string) : null;
@@ -85,7 +139,7 @@ export function mapQuoteRequestRecord(record: QuoteRequestWithRelations) {
     : record.customer?.email ?? null;
 
     return {
-      id: typeof record.id === "bigint" ? record.id.toString() : String(record.id),
+      id: record.id ? (typeof record.id === "bigint" ? record.id.toString() : String(record.id)) : "",
       trackingCode: record.trackingCode,
       status: record.status,
       createdAt: record.createdAt?.toISOString() ?? new Date().toISOString(),
@@ -98,11 +152,11 @@ export function mapQuoteRequestRecord(record: QuoteRequestWithRelations) {
       offerPrice: record.offerPrice ? Number(record.offerPrice) : null,
       address,
       contact,
-      fields,
+      fields: translatedFields ?? fields,
       note: record.note ?? null,
       serviceRequest: record.serviceRequest
         ? {
-            id: typeof record.serviceRequest.id === "bigint" ? record.serviceRequest.id.toString() : String(record.serviceRequest.id),
+            id: String(record.serviceRequest.id),
             status: record.serviceRequest.status,
             title: record.serviceRequest.title,
             publishedAt: record.serviceRequest.publishedAt?.toISOString() ?? null,
@@ -180,21 +234,27 @@ export class QuoteRequestController {
     }
 
     try {
+      console.log("📋 mine called for user:", req.user.id);
       const trackingCode = typeof req.query.trackingCode === "string" ? req.query.trackingCode.trim() : null;
       
+      console.log("🔍 Fetching quote requests for customer:", req.user.id);
       const records = await listQuoteRequestsByCustomer(req.user.id);
+      console.log("✅ Found quote requests:", records.length);
       let filteredRecords = records;
       
       if (trackingCode) {
         filteredRecords = records.filter((record) => record.trackingCode === trackingCode);
+        console.log("🔍 Filtered by trackingCode:", filteredRecords.length);
       }
       
+      const language = (req.query.language as string) || (req.headers["accept-language"]?.split(",")[0]?.split("-")[0]) || "en";
       const requests = filteredRecords.map((record) => {
         try {
-          return mapQuoteRequestRecord(record);
+          return mapQuoteRequestRecord(record, language);
         } catch (error) {
-          console.error("Error mapping quote request record:", {
+          console.error("❌ Error mapping quote request record:", {
             error: error instanceof Error ? error.message : String(error),
+            stack: error instanceof Error ? error.stack : undefined,
             recordId: record?.id,
           });
           // Hatalı kaydı atla, diğerlerini döndür
@@ -202,9 +262,10 @@ export class QuoteRequestController {
         }
       }).filter((req): req is NonNullable<typeof req> => req !== null);
 
+      console.log("✅ Mapped requests:", requests.length);
       return res.json({ requests });
     } catch (error) {
-      console.error("Quote requests mine failed", {
+      console.error("❌ Quote requests mine failed", {
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
         userId: req.user?.id,
@@ -275,7 +336,8 @@ export class QuoteRequestController {
         userId: req.user.id,
         active: parsed.data.active,
       });
-      return res.json({ request: mapQuoteRequestRecord(updated) });
+      const language = (req.query.language as string) || (req.headers["accept-language"]?.split(",")[0]?.split("-")[0]) || "en";
+      return res.json({ request: mapQuoteRequestRecord(updated, language) });
     } catch (error) {
       if (error instanceof Error && error.message === "Quote request not found") {
         return res.status(404).json({ message: "İlan bulunamadı" });
@@ -307,7 +369,8 @@ export class QuoteRequestController {
 
     try {
       const updated = await acceptQuoteRequestFixedPrice({ id: requestId, providerId: req.user.id });
-      return res.json({ request: mapQuoteRequestRecord(updated) });
+      const language = (req.query.language as string) || (req.headers["accept-language"]?.split(",")[0]?.split("-")[0]) || "en";
+      return res.json({ request: mapQuoteRequestRecord(updated, language) });
     } catch (error) {
       console.error("Sabit fiyat kabul edilemedi", error);
       if (error instanceof Error) {
@@ -340,7 +403,8 @@ export class QuoteRequestController {
 
     try {
       const record = await getQuoteRequestForCustomer({ id: requestId, userId: req.user.id });
-      return res.json({ request: mapQuoteRequestRecord(record) });
+      const language = (req.query.language as string) || (req.headers["accept-language"]?.split(",")[0]?.split("-")[0]) || "en";
+      return res.json({ request: mapQuoteRequestRecord(record, language) });
     } catch (error) {
       if (error instanceof Error && error.message === "Quote request not found") {
         return res.status(404).json({ message: "İlan bulunamadı" });
@@ -422,7 +486,8 @@ export class QuoteRequestController {
 
     try {
       const updated = await updateQuoteRequestDetails({ id: requestId, userId: req.user.id, data: payload });
-      return res.json({ request: mapQuoteRequestRecord(updated) });
+      const language = (req.query.language as string) || (req.headers["accept-language"]?.split(",")[0]?.split("-")[0]) || "en";
+      return res.json({ request: mapQuoteRequestRecord(updated, language) });
     } catch (error) {
       if (error instanceof Error && error.message === "Quote request not found") {
         return res.status(404).json({ message: "İlan bulunamadı" });
@@ -459,7 +524,8 @@ export class QuoteRequestController {
         id: requestId, 
         userId: isAdmin ? undefined : req.user.id 
       });
-      return res.json({ request: mapQuoteRequestRecord(updated) });
+      const language = (req.query.language as string) || (req.headers["accept-language"]?.split(",")[0]?.split("-")[0]) || "en";
+      return res.json({ request: mapQuoteRequestRecord(updated, language) });
     } catch (error) {
       if (error instanceof Error && error.message === "Quote request not found") {
         return res.status(404).json({ message: "İlan bulunamadı" });
@@ -523,6 +589,7 @@ export class QuoteRequestController {
 
   static async showPublic(req: Request, res: Response) {
     try {
+      console.log("🌐 showPublic called:", { id: req.query.id, trackingCode: req.query.trackingCode });
       const id = typeof req.query.id === "string" ? req.query.id.trim() : undefined;
       const trackingCode = typeof req.query.trackingCode === "string" ? req.query.trackingCode.trim() : undefined;
       const requestId = typeof req.query.requestId === "string" ? req.query.requestId.trim() : id;
@@ -532,18 +599,24 @@ export class QuoteRequestController {
         return res.status(400).json({ message: "İlan kimliği veya takip kodu gerekli" });
       }
 
+      console.log("🔍 Fetching quote request:", { id: requestId, trackingCode });
       const record = await getQuoteRequestPublic({
         id: requestId,
         trackingCode: trackingCode || undefined,
       });
 
       if (!record) {
+        console.log("❌ Quote request not found");
         return res.status(404).json({ message: "İlan bulunamadı" });
       }
+      
+      console.log("✅ Quote request found:", record.id);
 
+      const language = (req.query.language as string) || (req.headers["accept-language"]?.split(",")[0]?.split("-")[0]) || "en";
+      
       // Facebook crawler için HTML formatı
       if (format === "html") {
-        const mapped = mapQuoteRequestRecord(record);
+        const mapped = mapQuoteRequestRecord(record, language);
         const fields = extractObject(record.fieldsData);
         const address = extractObject(record.address);
         

@@ -422,7 +422,7 @@
 .dashboard-main__avatar {
   width: 100px;
   height: 100px;
-  border-radius: 50%;
+  border-radius: 0;
   background: linear-gradient(135deg, #60a5fa, #2563eb);
   color: #ffffff;
   display: grid;
@@ -3466,6 +3466,18 @@
 .dashboard-opportunity__title {
   font-weight: 600;
   color: #1f2937;
+}
+
+/* Metadata içeren metinleri gizle - JavaScript ile inline style kullanılıyor */
+.dashboard-opportunity__title .metadata-hidden {
+  color: #ffffff !important;
+}
+
+/* CSS ile metadata içeren span'leri gizle */
+.dashboard-opportunity__title span[style*="color: #ffffff"],
+.dashboard-opportunity__title span[style*="color:#ffffff"],
+.dashboard-opportunity__title span[style*="color: rgb(255, 255, 255)"] {
+  color: #ffffff !important;
 }
 
 .dashboard-opportunity__notes {

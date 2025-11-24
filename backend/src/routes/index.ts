@@ -18,6 +18,8 @@ import { supportMessageRouter } from "../modules/supportMessages/supportMessage.
 import { servicePriceRouter } from "../modules/servicePrices/servicePrice.routes";
 import { statsRouter } from "../modules/stats/stats.routes";
 import translationsRouter from "../modules/translations/translations.routes";
+import { reviewRouter } from "../modules/reviews/review.routes";
+import { userRouter } from "../modules/users/user.routes";
 
 export function registerRoutes(app: Express) {
   const apiRouter = Router();
@@ -42,6 +44,8 @@ export function registerRoutes(app: Express) {
   apiRouter.use("/content", pageContentRouter);
   apiRouter.use("/stats", statsRouter);
   apiRouter.use("/translations", translationsRouter);
+  apiRouter.use("/reviews", reviewRouter);
+  apiRouter.use("/users", userRouter);
 
   app.use("/api/v1", apiRouter);
 }

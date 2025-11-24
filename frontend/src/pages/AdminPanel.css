@@ -4893,3 +4893,97 @@ tr:hover .admin-feature-card-preview__card,
   justify-content: flex-end;
   gap: 12px;
 }
+
+/* ============================================
+   MOBİL RESPONSIVE - ADMIN PANEL
+   ============================================ */
+
+@media (max-width: 768px) {
+  .admin-shell {
+    grid-template-columns: 1fr !important;
+    grid-template-rows: auto 1fr !important;
+  }
+
+  .admin-sidebar {
+    position: fixed;
+    top: 0;
+    left: -100%;
+    width: 280px;
+    height: 100vh;
+    z-index: 1000;
+    transition: left 0.3s ease;
+    overflow-y: auto;
+  }
+
+  .admin-sidebar.is-open {
+    left: 0;
+  }
+
+  .admin-main {
+    width: 100%;
+  }
+
+  .admin-card-grid {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+
+  .admin-card {
+    padding: 16px !important;
+  }
+
+  .admin-card__header h3 {
+    font-size: 14px !important;
+  }
+
+  .admin-card__content {
+    font-size: 28px !important;
+  }
+
+  .admin-section__split {
+    grid-template-columns: 1fr !important;
+  }
+
+  .admin-section__split-side {
+    position: static !important;
+    max-height: none !important;
+  }
+
+  .admin-table-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .admin-table {
+    min-width: 600px;
+  }
+
+  .admin-modal {
+    width: 95% !important;
+    max-width: 95% !important;
+    margin: 10px auto !important;
+  }
+
+  .admin-chat {
+    grid-template-columns: 1fr !important;
+  }
+
+  .admin-chat__sidebar {
+    order: 2;
+    max-height: 300px;
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-card-grid {
+    gap: 12px !important;
+  }
+
+  .admin-card {
+    padding: 12px !important;
+  }
+
+  .admin-card__content {
+    font-size: 24px !important;
+  }
+}

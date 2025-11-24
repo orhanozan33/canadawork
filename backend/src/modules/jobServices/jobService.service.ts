@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { prisma } from "../../core/prisma";
 import { slugify } from "../../utils/slug";
 
@@ -565,7 +565,7 @@ export async function updateJobService(id: number, data: UpdateJobServiceInput) 
   }
 
   if (data.isPublished !== undefined) {
-    updateData.isPublished = data.isPublished;
+    updateData.isPublished = data.isPublished ?? undefined;
   }
 
   if (data.groupId !== undefined || data.groupSlug !== undefined) {
@@ -600,6 +600,80 @@ export async function toggleJobService(id: number) {
 
 export function deleteJobService(id: number) {
   return prisma.jobService.delete({ where: { id } });
+}
+
+/**
+ * Belirli bir hizmete üye olan kullanıcıları getir
+ */
+export async function getServiceMembers(serviceName: string, categoryGroup?: string) {
+  // Tüm provider kullanıcılarını al
+  const users = await prisma.user.findMany({
+    where: {
+      role: "PROVIDER",
+      serviceExpertise: {
+        not: Prisma.JsonNull,
+      },
+    },
+    select: {
+      id: true,
+      email: true,
+      profile: {
+        select: {
+          firstName: true,
+          lastName: true,
+          avatarUrl: true,
+        },
+      },
+      serviceExpertise: true,
+    },
+  });
+
+  // Hizmet adını normalize et (case-insensitive)
+  const normalizedServiceName = serviceName.toLowerCase().trim();
+
+  // serviceExpertise'ında bu hizmeti içeren kullanıcıları filtrele
+  const members = users
+    .filter((user) => {
+      if (!user.serviceExpertise || typeof user.serviceExpertise !== "object") {
+        return false;
+      }
+
+      const expertise = user.serviceExpertise as Record<string, unknown>;
+      
+      // Eğer categoryGroup belirtilmişse, sadece o grupta ara
+      if (categoryGroup) {
+        const groupKey = categoryGroup.toUpperCase();
+        const groupServices = expertise[groupKey];
+        if (!Array.isArray(groupServices)) {
+          return false;
+        }
+        return groupServices.some((service: unknown) => 
+          typeof service === "string" && service.toLowerCase().trim() === normalizedServiceName
+        );
+      }
+
+      // Tüm gruplarda ara
+      return Object.values(expertise).some((services) => {
+        if (!Array.isArray(services)) {
+          return false;
+        }
+        return services.some((service: unknown) => 
+          typeof service === "string" && service.toLowerCase().trim() === normalizedServiceName
+        );
+      });
+    })
+    .map((user) => {
+      const profile = user.profile;
+      return {
+        id: user.id,
+        email: user.email,
+        firstName: profile?.firstName ?? "",
+        lastName: profile?.lastName ?? "",
+        avatarUrl: profile?.avatarUrl ?? null,
+      };
+    });
+
+  return { members };
 }
 
 export type PopularServiceStats = {

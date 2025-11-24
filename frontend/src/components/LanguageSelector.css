@@ -185,3 +185,180 @@
   width: 36px;
   height: 28px;
 }
+
+/* ============================================
+   MOBİL RESPONSIVE - LANGUAGE SELECTOR
+   ============================================ */
+
+/* Mobile Dropdown Style */
+.language-selector--mobile {
+  position: relative;
+  display: inline-block;
+}
+
+.language-selector__mobile-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 14px;
+  color: #1f2937;
+}
+
+.language-selector__mobile-button:hover {
+  border-color: rgba(37, 99, 235, 0.3);
+  background: rgba(248, 250, 252, 0.98);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.language-selector__mobile-button:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.language-selector__mobile-arrow {
+  font-size: 10px;
+  color: #64748b;
+  transition: transform 0.2s ease;
+  line-height: 1;
+}
+
+.language-selector--mobile[aria-expanded="true"] .language-selector__mobile-arrow,
+.language-selector__mobile-button[aria-expanded="true"] ~ .language-selector__mobile-arrow {
+  transform: rotate(180deg);
+}
+
+@media (max-width: 768px) {
+  /* Mobilde horizontal flag listesini gizle */
+  .language-selector--horizontal {
+    display: none !important;
+  }
+
+  /* Mobil dropdown'u göster */
+  .language-selector--mobile {
+    display: inline-block !important;
+  }
+
+  .language-selector__mobile-button {
+    min-height: 36px;
+    padding: 6px 10px;
+  }
+
+  .language-selector__flag {
+    width: 24px !important;
+    height: 18px !important;
+  }
+
+  .language-selector__dropdown {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    background: rgba(255, 255, 255, 0.98);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(226, 232, 240, 0.8);
+    border-radius: 8px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    z-index: 1000;
+    min-width: 180px;
+    max-width: 90vw;
+    max-height: 400px;
+    overflow-y: auto;
+  }
+
+  .language-selector__header {
+    padding: 10px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+  }
+
+  .language-selector__list {
+    list-style: none;
+    margin: 0;
+    padding: 4px 0;
+  }
+
+  .language-selector__list li {
+    margin: 0;
+  }
+
+  .language-selector__option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 14px;
+    background: none;
+    border: none;
+    text-align: left;
+    cursor: pointer;
+    font-size: 14px;
+    color: #1f2937;
+    transition: background-color 0.15s ease;
+    min-height: 44px; /* Touch-friendly */
+  }
+
+  .language-selector__option:hover {
+    background: #f1f5f9;
+  }
+
+  .language-selector__option.is-selected {
+    background: #eff6ff;
+    color: #2563eb;
+    font-weight: 500;
+  }
+
+  .language-selector__option-flag {
+    width: 28px;
+    height: 20px;
+    object-fit: cover;
+    border-radius: 2px;
+    flex-shrink: 0;
+    display: block;
+    border: none;
+    background: transparent;
+  }
+
+  .language-selector__option-label {
+    flex: 1;
+  }
+}
+
+@media (max-width: 480px) {
+  .language-selector__mobile-button {
+    padding: 5px 8px;
+    font-size: 13px;
+  }
+
+  .language-selector__flag {
+    width: 22px !important;
+    height: 16px !important;
+  }
+
+  .language-selector__dropdown {
+    min-width: 160px;
+    max-width: calc(100vw - 32px);
+  }
+}
+
+/* Desktop: Hide mobile dropdown */
+@media (min-width: 769px) {
+  .language-selector--mobile {
+    display: none !important;
+  }
+
+  .language-selector--horizontal {
+    display: flex !important;
+  }
+}

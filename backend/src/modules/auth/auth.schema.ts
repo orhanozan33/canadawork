@@ -23,6 +23,7 @@ export const registerSchema = z.object({
     .nonempty("En az bir hizmet alanı seçmelisiniz"),
   serviceExpertise: serviceExpertiseSchema.optional(),
   isEmployer: z.boolean().optional(),
+  // preferredLanguage: z.string().optional(), // Kolon veritabanında yok, şimdilik kaldırıldı
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;

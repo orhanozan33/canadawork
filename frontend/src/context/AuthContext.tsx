@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { CATEGORY_GROUP_OPTIONS, type CategoryGroup } from "../pages/categoryGroups";
+import { useLanguage } from "./LanguageContext";
 
 type Role = "SUPER_ADMIN" | "ADMIN" | "PROVIDER" | "CUSTOMER";
 
@@ -19,6 +20,7 @@ export type AuthenticatedUser = {
   serviceAreas: CategoryGroup[];
   serviceExpertise: Record<CategoryGroup, string[]>;
   isEmployer: boolean;
+  preferredLanguage?: string;
   profile: {
     firstName: string;
     lastName: string;
@@ -77,6 +79,7 @@ type RegisterPayload = {
   serviceAreas: CategoryGroup[];
   serviceExpertise: Record<CategoryGroup, string[]>;
   isEmployer: boolean;
+  preferredLanguage?: string;
 };
 
 type UpdateServiceExpertisePayload = {
@@ -166,6 +169,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<AuthModalMode>("login");
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  
+  // Get language context to update language when user logs in
+  let languageContext: { setLanguage: (lang: string) => void } | null = null;
+  try {
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    const langCtx = useLanguage();
+    languageContext = langCtx;
+  } catch {
+    // LanguageContext might not be available, that's okay
+  }
+  
+  // Update language when user changes
+  useEffect(() => {
+    if (user?.preferredLanguage && languageContext) {
+      languageContext.setLanguage(user.preferredLanguage);
+    }
+  }, [user?.preferredLanguage, languageContext]);
 
   useEffect(() => {
     if (typeof window === "undefined") {
@@ -318,6 +338,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         
         const data = (await response.json()) as { user: AuthenticatedUser; tokens: AuthTokens };
         persistState(data.user, data.tokens, { remember });
+        
+        // Set user's preferred language
+        if (data.user.preferredLanguage && languageContext) {
+          languageContext.setLanguage(data.user.preferredLanguage);
+        }
+        
         setIsAuthModalOpen(false);
       } catch (error) {
         const message = error instanceof Error ? error.message : "Giriş yapılamadı. Lütfen bilgilerinizi kontrol edin.";
@@ -325,7 +351,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw error; // Re-throw so AuthDialog can handle it
       }
     },
-    [persistState],
+    [persistState, languageContext],
   );
 
   const register = useCallback(
@@ -340,12 +366,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         },
       );
       persistState(data.user, data.tokens, { remember: true });
+      
+      // Set user's preferred language
+      if (data.user.preferredLanguage && languageContext) {
+        languageContext.setLanguage(data.user.preferredLanguage);
+      }
+      
       setIsAuthModalOpen(false);
       if (typeof window !== "undefined" && !window.location.pathname.startsWith("/admin")) {
         window.location.assign("/uye-paneli");
       }
     },
-    [persistState],
+    [persistState, languageContext],
   );
 
   const updateServiceExpertise = useCallback(

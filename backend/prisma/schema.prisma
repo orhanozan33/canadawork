@@ -65,6 +65,7 @@ model User {
   isEmployer             Boolean          @default(false)
   serviceAreas           CategoryGroup[]  @default([])
   serviceExpertise       Json?            @default("{}")
+  // preferredLanguage      String?          @default("en") // Kolon veritabanında yok, şimdilik kaldırıldı
   createdAt              DateTime         @default(now())
   updatedAt              DateTime         @updatedAt
   profile                Profile?
@@ -75,6 +76,8 @@ model User {
   auditLogs              AuditLog[]
   notifications          Notification[]
   quoteRequests          QuoteRequest[]   @relation("QuoteRequestCustomer")
+  reviewsReceived        Review[]         @relation("ReviewReviewee")
+  reviewsGiven           Review[]         @relation("ReviewReviewer")
 }
 
 model Profile {
@@ -433,4 +436,23 @@ model Translation {
   @@index([pagePath])
   @@index([isAutoTranslated])
   @@index([needsManualReview])
+}
+
+model Review {
+  id          String   @id @default(cuid())
+  rating      Int      // 1-10 arası puan
+  comment     String?  // Yorum metni (opsiyonel)
+  revieweeId  String   // Değerlendirilen kullanıcı
+  reviewerId  String   // Değerlendirme yapan kullanıcı
+  offerId     String?  // İlgili teklif (opsiyonel)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  reviewee    User     @relation("ReviewReviewee", fields: [revieweeId], references: [id], onDelete: Cascade)
+  reviewer    User     @relation("ReviewReviewer", fields: [reviewerId], references: [id], onDelete: Cascade)
+
+  @@index([revieweeId])
+  @@index([reviewerId])
+  @@index([offerId])
+  @@unique([reviewerId, revieweeId, offerId]) // Aynı kullanıcı aynı teklif için sadece bir yorum yapabilir
 }

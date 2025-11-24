@@ -7,16 +7,22 @@ interface TokenPayload {
 }
 
 export function signAccessToken(payload: TokenPayload) {
+  if (!env.JWT_SECRET || env.JWT_SECRET.length < 12) {
+    throw new Error("JWT_SECRET is not properly configured");
+  }
   const options: SignOptions = {
     expiresIn: env.JWT_EXPIRES_IN,
-  };
+  } as SignOptions;
   return jwt.sign(payload, env.JWT_SECRET, options);
 }
 
 export function signRefreshToken(payload: TokenPayload) {
+  if (!env.REFRESH_TOKEN_SECRET || env.REFRESH_TOKEN_SECRET.length < 12) {
+    throw new Error("REFRESH_TOKEN_SECRET is not properly configured");
+  }
   const options: SignOptions = {
     expiresIn: env.REFRESH_TOKEN_EXPIRES_IN,
-  };
+  } as SignOptions;
   return jwt.sign(payload, env.REFRESH_TOKEN_SECRET, options);
 }
 

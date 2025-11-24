@@ -1,0 +1,470 @@
+/* ============================================
+   MOBİL RESPONSIVE CSS - TÜM SAYFALAR İÇİN
+   ============================================ */
+
+/* Genel Mobil Düzenlemeler */
+@media (max-width: 768px) {
+  /* Container ve genel düzenlemeler */
+  .container {
+    padding: 0 16px !important;
+    max-width: 100% !important;
+  }
+
+  /* Header düzenlemeleri */
+  header {
+    position: relative !important;
+  }
+
+  header > div {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    padding: 8px 12px !important;
+    gap: 8px !important;
+    flex-wrap: nowrap !important;
+    position: relative !important;
+  }
+
+  .logo {
+    font-size: 0.85rem !important;
+    gap: 4px !important;
+    position: absolute !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    z-index: 1 !important;
+  }
+
+  .logo-flag {
+    width: 18px !important;
+    height: 18px !important;
+  }
+
+  .header__inner {
+    padding: 8px 12px !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+  }
+
+  /* Dil seçici mobil düzenlemeleri */
+  .language-selector--horizontal {
+    gap: 4px !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    max-width: calc(100vw - 120px);
+  }
+
+  .language-selector--horizontal::-webkit-scrollbar {
+    display: none;
+  }
+
+  .language-selector__flag-button {
+    width: 32px !important;
+    height: 24px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .language-selector__flag {
+    width: 28px !important;
+    height: 20px !important;
+  }
+
+  /* Header'da çift dil seçici varsa birini gizle */
+  header > div > .language-selector:first-child,
+  header > div > .language-selector--mobile-compact {
+    display: none !important;
+  }
+
+  /* Dil seçici sağda */
+  header > div > .language-selector:last-child {
+    display: flex !important;
+    flex-shrink: 0 !important;
+    z-index: 2 !important;
+  }
+
+  /* Navigation - Mobilde de göster ama scroll yapılabilir */
+  .nav__list {
+    display: none !important;
+  }
+
+  nav {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0 !important;
+    width: 100% !important;
+    border-top: 1px solid rgba(226, 232, 240, 0.8) !important;
+  }
+
+  .nav-categories {
+    display: flex !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    gap: 6px !important;
+    padding: 10px 12px !important;
+    flex-wrap: nowrap !important;
+    list-style: none !important;
+    margin: 0 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .nav-categories::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-categories li {
+    flex-shrink: 0 !important;
+    margin: 0 !important;
+  }
+
+  .nav-links {
+    display: flex !important;
+    gap: 6px !important;
+    padding: 8px 12px !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    border-top: 1px solid rgba(226, 232, 240, 0.5) !important;
+  }
+
+  .nav-links .btn-offer,
+  .nav-links .btn-login,
+  .nav-links .btn-account {
+    padding: 6px 12px !important;
+    font-size: 12px !important;
+    min-height: 36px !important;
+    white-space: nowrap !important;
+    flex: 0 0 auto !important;
+  }
+
+  .mobile-menu-btn {
+    display: none !important;
+  }
+
+  .nav__mobile {
+    display: none !important;
+  }
+
+  /* Service items (kategori kartları) mobilde küçült */
+  .service-item {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 4px !important;
+    min-width: 70px !important;
+    max-width: 70px !important;
+    padding: 6px 4px !important;
+    text-decoration: none !important;
+    box-sizing: border-box !important;
+  }
+
+  .service-item .icon-circle {
+    width: 36px !important;
+    height: 36px !important;
+    font-size: 18px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .service-item .service-name {
+    font-size: 10px !important;
+    margin-top: 0 !important;
+    text-align: center !important;
+    line-height: 1.2 !important;
+    word-break: break-word !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    display: -webkit-box !important;
+    -webkit-line-clamp: 2 !important;
+    -webkit-box-orient: vertical !important;
+    max-width: 100% !important;
+  }
+
+  /* Butonlar */
+  button,
+  .btn,
+  .btn-primary,
+  .btn-secondary {
+    min-height: 44px !important; /* Touch-friendly */
+    padding: 12px 20px !important;
+    font-size: 16px !important;
+  }
+
+  /* Input alanları */
+  input,
+  textarea,
+  select {
+    min-height: 44px !important; /* Touch-friendly */
+    font-size: 16px !important; /* iOS zoom önleme */
+    padding: 12px 16px !important;
+  }
+
+  /* Grid düzenlemeleri */
+  .grid,
+  .category-grid,
+  .admin-card-grid {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+
+  /* Card düzenlemeleri */
+  .admin-card,
+  .category-card,
+  .dashboard-service-card {
+    padding: 16px !important;
+    margin-bottom: 16px !important;
+  }
+
+  /* Tablo düzenlemeleri */
+  table {
+    display: block !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  table thead {
+    display: none !important;
+  }
+
+  table tbody {
+    display: block !important;
+  }
+
+  table tr {
+    display: block !important;
+    margin-bottom: 16px !important;
+    border: 1px solid var(--border, #e5e7eb) !important;
+    border-radius: 8px !important;
+    padding: 12px !important;
+  }
+
+  table td {
+    display: block !important;
+    text-align: left !important;
+    padding: 8px 0 !important;
+    border: none !important;
+  }
+
+  table td:before {
+    content: attr(data-label) ": ";
+    font-weight: 600;
+    display: inline-block;
+    min-width: 120px;
+  }
+
+  /* Modal düzenlemeleri */
+  .modal,
+  .modal-content,
+  .dashboard-message-modal__content {
+    width: 95% !important;
+    max-width: 95% !important;
+    margin: 10px auto !important;
+    max-height: 90vh !important;
+    overflow-y: auto !important;
+  }
+
+  /* Sidebar düzenlemeleri */
+  .admin-chat,
+  .admin-section__split {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+
+  .admin-chat__sidebar {
+    order: 2;
+    max-height: 300px;
+    overflow-y: auto;
+  }
+
+  /* Hero section */
+  .hero {
+    padding: 40px 0 !important;
+  }
+
+  .hero__inner {
+    grid-template-columns: 1fr !important;
+    gap: 24px !important;
+  }
+
+  .hero h1 {
+    font-size: clamp(1.5rem, 5vw, 2rem) !important;
+  }
+
+  .hero p {
+    font-size: 14px !important;
+  }
+
+  /* Stats grid */
+  .stats-grid,
+  .stat-item {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  /* Footer */
+  .footer-content {
+    grid-template-columns: 1fr !important;
+    gap: 24px !important;
+    text-align: center !important;
+  }
+}
+
+/* Küçük mobil cihazlar (480px ve altı) */
+@media (max-width: 480px) {
+  .container {
+    padding: 0 12px !important;
+  }
+
+  .header__inner {
+    padding: 10px 12px !important;
+  }
+
+  .logo {
+    font-size: 1rem !important;
+  }
+
+  /* Küçük mobilde dil seçiciyi daha da kompakt yap */
+  .language-selector--horizontal {
+    gap: 2px !important;
+    max-width: calc(100vw - 100px);
+  }
+
+  .language-selector__flag-button {
+    width: 28px !important;
+    height: 20px !important;
+  }
+
+  .language-selector__flag {
+    width: 24px !important;
+    height: 16px !important;
+  }
+
+  /* Header'da çift dil seçici varsa birini gizle */
+  header > div > .language-selector:first-child {
+    display: none !important;
+  }
+
+  .hero {
+    padding: 24px 0 !important;
+  }
+
+  .hero h1 {
+    font-size: 1.5rem !important;
+  }
+
+  button,
+  .btn {
+    width: 100% !important;
+    margin-bottom: 8px !important;
+  }
+
+  .admin-card-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  .admin-card {
+    padding: 12px !important;
+  }
+
+  .admin-card__header h3 {
+    font-size: 14px !important;
+  }
+
+  .admin-card__content {
+    font-size: 24px !important;
+  }
+}
+
+/* Tablet görünümü (768px - 1024px) */
+@media (min-width: 769px) and (max-width: 1024px) {
+  .container {
+    padding: 0 20px !important;
+  }
+
+  .grid,
+  .category-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+
+  .admin-card-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+
+  .admin-chat {
+    grid-template-columns: 250px minmax(0, 1fr) !important;
+  }
+}
+
+/* Touch-friendly düzenlemeler (tüm mobil cihazlar) */
+@media (hover: none) and (pointer: coarse) {
+  /* Touch cihazlar için */
+  button,
+  a,
+  .clickable {
+    min-height: 44px !important;
+    min-width: 44px !important;
+  }
+
+  /* Hover efektlerini kaldır */
+  button:hover,
+  a:hover {
+    transform: none !important;
+  }
+
+  /* Focus durumlarını vurgula */
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible {
+    outline: 3px solid var(--primary, #2b5eff) !important;
+    outline-offset: 2px !important;
+  }
+}
+
+/* Landscape modu için düzenlemeler */
+@media (max-width: 768px) and (orientation: landscape) {
+  .hero {
+    padding: 24px 0 !important;
+  }
+
+  .nav__mobile {
+    max-height: calc(100vh - 50px);
+  }
+}
+
+/* Yüksek DPI ekranlar için */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+  .logo,
+  .icon-circle {
+    image-rendering: -webkit-optimize-contrast;
+    image-rendering: crisp-edges;
+  }
+}
+
+/* Dark mode desteği (mobil için) */
+@media (prefers-color-scheme: dark) {
+  @media (max-width: 768px) {
+    .header {
+      background: rgba(17, 24, 39, 0.92) !important;
+      border-bottom-color: rgba(255, 255, 255, 0.1) !important;
+    }
+
+    .nav__mobile {
+      background: #1f2937 !important;
+      border-top-color: rgba(255, 255, 255, 0.1) !important;
+    }
+  }
+}
+
+/* Print için gizle */
+@media print {
+  .mobile-menu-btn,
+  .nav__mobile,
+  .header__actions {
+    display: none !important;
+  }
+}
+

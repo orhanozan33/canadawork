@@ -46,6 +46,7 @@ export async function registerUser(data: RegisterInput) {
       isEmployer: data.isEmployer ?? false,
       serviceAreas: data.serviceAreas,
       serviceExpertise: allowedServiceExpertise,
+      // preferredLanguage: data.preferredLanguage ?? "en", // Kolon veritabanında yok, şimdilik kaldırıldı
       profile: {
         create: {
           firstName: data.firstName,
@@ -60,7 +61,19 @@ export async function registerUser(data: RegisterInput) {
       },
     },
     include: {
-      profile: true,
+      profile: {
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          province: true,
+          city: true,
+          district: true,
+          neighborhood: true,
+          addressLine: true,
+          postalCode: true,
+        },
+      },
     },
   });
 
@@ -68,6 +81,33 @@ export async function registerUser(data: RegisterInput) {
 
   if (user.role === Role.PROVIDER) {
     await backfillQuoteNotificationsForProvider(user.id);
+  }
+
+  // Yeni kullanıcıya otomatik olarak 1 puan ver (hoş geldin puanı)
+  try {
+    // İlk SUPER_ADMIN kullanıcısını bul (sistem kullanıcısı olarak)
+    const systemUser = await prisma.user.findFirst({
+      where: { role: Role.SUPER_ADMIN },
+      select: { id: true },
+    });
+
+    if (systemUser) {
+      await prisma.review.create({
+        data: {
+          reviewerId: systemUser.id,
+          revieweeId: user.id,
+          rating: 1,
+          comment: "Welcome bonus - New user registration",
+          offerId: null,
+        },
+      });
+      logger.info("Welcome rating (1 point) given to new user", { userId: user.id });
+    } else {
+      logger.warn("No SUPER_ADMIN user found to give welcome rating", { userId: user.id });
+    }
+  } catch (error) {
+    // Review tablosu yoksa veya başka bir hata varsa sessizce geç
+    logger.warn("Could not give welcome rating to new user", { userId: user.id, error: error instanceof Error ? error.message : String(error) });
   }
 
   logger.info("New user registered", { userId: user.id, role: user.role });
@@ -83,12 +123,38 @@ export async function validateUserByIdentifier(identifier: string, password: str
         { username: identifier },
       ],
     },
-    include: {
-      profile: true,
+    select: {
+      id: true,
+      email: true,
+      role: true,
+      serviceAreas: true,
+      serviceExpertise: true,
+      isEmployer: true,
+      // preferredLanguage: true, // Kolon veritabanında yok, şimdilik kaldırıldı
+      profile: {
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          province: true,
+          city: true,
+          district: true,
+          neighborhood: true,
+          addressLine: true,
+          postalCode: true,
+        },
+      },
+      passwordHash: true,
+      isActive: true,
     },
   });
 
   if (!user) {
+    return null;
+  }
+
+  if (!user.passwordHash) {
+    logger.warn("User has no password hash", { userId: user.id, email: user.email });
     return null;
   }
 
@@ -102,9 +168,21 @@ export async function validateUserByIdentifier(identifier: string, password: str
     throw new Error("User account is inactive");
   }
 
-  const tokens = createTokens(user.id, user.role);
-
-  return { user, tokens };
+  try {
+    console.log("🔑 Creating tokens for user:", { userId: user.id, role: user.role });
+    const tokens = createTokens(user.id, user.role);
+    console.log("✅ Tokens created successfully");
+    return { user, tokens };
+  } catch (tokenError: any) {
+    console.error("❌ Token creation failed:", {
+      message: tokenError.message,
+      stack: tokenError.stack,
+      userId: user.id,
+      role: user.role,
+    });
+    logger.error("Token creation failed", tokenError);
+    throw new Error("Token creation failed: " + (tokenError instanceof Error ? tokenError.message : String(tokenError)));
+  }
 }
 
 function createTokens(userId: string, role: Role): AuthTokens {

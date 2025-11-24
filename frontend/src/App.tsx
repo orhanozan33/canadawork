@@ -8,11 +8,15 @@ import { AdminCategoriesPage } from "./pages/AdminCategoriesPage";
 import { AdminServicesPage } from "./pages/AdminServicesPage";
 import { UserDashboardPage } from "./pages/UserDashboardPage";
 import { QuoteRequestDetailPage } from "./pages/QuoteRequestDetailPage";
-import { useBackgroundTranslation } from "./hooks/useBackgroundTranslation";
+// import { useSmartTranslationBot } from "./hooks/useSmartTranslationBot";
+// import { useBackgroundTranslation } from "./hooks/useBackgroundTranslation";
 
 function App() {
+  // Akıllı çeviri botu - otomatik olarak sayfadaki Türkçe metinleri çevirir
+  // ŞU ANDA DEVRE DIŞI - Kullanıcı komut verene kadar çalışmayacak
+  // useSmartTranslationBot();
   // Arka plan çevirisi - otomatik olarak sayfadaki Türkçe metinleri çevirir
-  useBackgroundTranslation();
+  // useBackgroundTranslation(); // ❌ DEVRE DIŞI BIRAKILDI
   const currentPath = useMemo(() => {
     const raw = window.location.pathname.toLowerCase();
     if (raw.length > 1 && raw.endsWith("/")) {

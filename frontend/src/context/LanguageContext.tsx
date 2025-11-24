@@ -21,7 +21,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
           return saved;
         }
       }
-    } catch (e) {
+    } catch {
       // ignore localStorage errors
     }
     return DEFAULT_LANGUAGE;
@@ -36,14 +36,16 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
         document.documentElement.lang = language;
         
         // Headless bot'u güncelle (eğer varsa)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         if ((window as any).headlessBot && typeof (window as any).headlessBot.updateLanguage === "function") {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           (window as any).headlessBot.updateLanguage(language);
         }
         
         // Custom event dispatch et
         window.dispatchEvent(new CustomEvent("languageChanged", { detail: { language } }));
       }
-    } catch (e) {
+    } catch {
       // ignore localStorage errors
     }
   }, [language]);
@@ -59,6 +61,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useLanguage() {
   const context = useContext(LanguageContext);
   if (context === undefined) {

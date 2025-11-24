@@ -10,13 +10,11 @@ import { useTranslations, type SupportedLanguage, refreshTranslationsFromDB } fr
  */
 export function useCommonTranslations() {
   const { language } = useLanguage();
-  const lang = (language || "tr") as SupportedLanguage;
+  const lang = (language || "en") as SupportedLanguage;
   const [updateKey, setUpdateKey] = useState(0);
   
-  // useTranslations'ı updateKey ile birlikte kullan (cache güncellendiğinde yeniden oluştur)
-  const t = useMemo(() => {
-    return useTranslations(lang);
-  }, [lang, updateKey]);
+  // useTranslations'ı direkt kullan (hook'lar useMemo içinde çağrılamaz)
+  const t = useTranslations(lang);
   
   // DB'den çevirileri yükle (sadece bir kez)
   useEffect(() => {
@@ -53,7 +51,7 @@ export function useCommonTranslations() {
         updateTimeout = setTimeout(async () => {
           lastUpdateTime = Date.now();
           // Cache'i arka planda sessizce yenile (console log yok, belirgin değil)
-          await refreshTranslationsFromDB(lang).catch((error) => {
+          await refreshTranslationsFromDB(lang).catch(() => {
             // Hata olsa bile sessizce devam et
           });
           // Component'i yumuşak bir şekilde güncelle (sayfa yenilemesi yok, sadece re-render - DALGALANMAYI ÖNLE)

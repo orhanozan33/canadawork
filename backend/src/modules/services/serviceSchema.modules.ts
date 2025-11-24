@@ -7,14 +7,14 @@ export type OptionSetMap = Record<string, RawOption[]>;
 
 export const OPTION_SETS: OptionSetMap = {
   mekan_turu: [
-    { value: "konut", label: "Konut" },
-    { value: "ticari", label: "Ticari" },
-    { value: "santiye", label: "Şantiye" },
-    { value: "diger", label: "Diğer" },
+    { value: "konut", label: "Residential" },
+    { value: "ticari", label: "Commercial" },
+    { value: "santiye", label: "Construction Site" },
+    { value: "diger", label: "Other" },
   ],
   gunler: [
-    { value: "hafta_ici", label: "Hafta içi" },
-    { value: "hafta_sonu", label: "Hafta sonu" },
+    { value: "hafta_ici", label: "Weekdays" },
+    { value: "hafta_sonu", label: "Weekend" },
   ],
   saat_araliklari: [
     { value: "09_12", label: "09:00-12:00" },
@@ -22,52 +22,52 @@ export const OPTION_SETS: OptionSetMap = {
     { value: "17_20", label: "17:00-20:00" },
   ],
   baslama_hedefi: [
-    { value: "acil_48s", label: "Acil (48 saat)" },
-    { value: "3_7_gun", label: "3-7 gün" },
-    { value: "2_4_hafta", label: "2-4 hafta" },
-    { value: "esnek", label: "Esnek" },
+    { value: "acil_48s", label: "Urgent (48 hours)" },
+    { value: "3_7_gun", label: "3-7 days" },
+    { value: "2_4_hafta", label: "2-4 weeks" },
+    { value: "esnek", label: "Flexible" },
   ],
   butce_araligi: [
     { value: "0_25k", label: "0-25.000 ₺" },
     { value: "25_75k", label: "25.000-75.000 ₺" },
     { value: "75_200k", label: "75.000-200.000 ₺" },
     { value: "200k_plus", label: "200.000+ ₺" },
-    { value: "bilmiyorum", label: "Bilmiyorum" },
+    { value: "bilmiyorum", label: "I don't know" },
   ],
   odeme_yontemi: [
-    { value: "nakit", label: "Nakit" },
-    { value: "eft_havale", label: "Havale/EFT" },
-    { value: "kredi_karti", label: "Kredi kartı" },
-    { value: "faturali", label: "Faturalı" },
+    { value: "nakit", label: "Cash" },
+    { value: "eft_havale", label: "Wire Transfer/EFT" },
+    { value: "kredi_karti", label: "Credit Card" },
+    { value: "faturali", label: "Invoiced" },
   ],
   ev_bolumleri: [
-    { value: "salon", label: "Salon" },
-    { value: "mutfak", label: "Mutfak" },
-    { value: "banyo", label: "Banyo" },
+    { value: "salon", label: "Living Room" },
+    { value: "mutfak", label: "Kitchen" },
+    { value: "banyo", label: "Bathroom" },
     { value: "wc", label: "WC" },
-    { value: "yatak_odasi", label: "Yatak Odası" },
-    { value: "cocuk_odasi", label: "Çocuk Odası" },
-    { value: "hol_koridor", label: "Hol/Koridor" },
-    { value: "balkon_teras", label: "Balkon/Teras" },
-    { value: "dis_cephe", label: "Dış Cephe" },
-    { value: "diger", label: "Diğer" },
+    { value: "yatak_odasi", label: "Bedroom" },
+    { value: "cocuk_odasi", label: "Children's Room" },
+    { value: "hol_koridor", label: "Hallway/Corridor" },
+    { value: "balkon_teras", label: "Balcony/Terrace" },
+    { value: "dis_cephe", label: "Exterior" },
+    { value: "diger", label: "Other" },
   ],
   ev_is_kalemi: [
-    { value: "boya", label: "Boya" },
-    { value: "alcipan", label: "Alçıpan/Bölme" },
-    { value: "asma_tavan", label: "Asma Tavan" },
-    { value: "zemin_kaplama", label: "Zemin Kaplama" },
-    { value: "mutfak", label: "Mutfak" },
-    { value: "banyo", label: "Banyo" },
-    { value: "kapi_pencere", label: "Kapı/Pencere" },
-    { value: "elektrik_mekanik", label: "Elektrik/Mekanik" },
-    { value: "yalitim", label: "Yalıtım" },
-    { value: "diger", label: "Diğer" },
+    { value: "boya", label: "Paint" },
+    { value: "alcipan", label: "Drywall/Partition" },
+    { value: "asma_tavan", label: "Suspended Ceiling" },
+    { value: "zemin_kaplama", label: "Flooring" },
+    { value: "mutfak", label: "Kitchen" },
+    { value: "banyo", label: "Bathroom" },
+    { value: "kapi_pencere", label: "Door/Window" },
+    { value: "elektrik_mekanik", label: "Electrical/Mechanical" },
+    { value: "yalitim", label: "Insulation" },
+    { value: "diger", label: "Other" },
   ],
   evrak_izin: [
-    { value: "var", label: "Var" },
-    { value: "yok", label: "Yok" },
-    { value: "emin_degilim", label: "Emin değilim" },
+    { value: "var", label: "Yes" },
+    { value: "yok", label: "No" },
+    { value: "emin_degilim", label: "Not sure" },
   ],
 };
 
@@ -103,58 +103,58 @@ export type ModuleDefinition = {
 
 export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
   tasarim_proje: {
-    label: "Tasarım / Proje",
+    label: "Design / Project",
     fields: [
       {
         id: "proje_turu",
-        label: "Proje Türü",
+        label: "Project Type",
         type: "select",
         required: true,
         options: [
-          { value: "konut", label: "Konut" },
+          { value: "konut", label: "Residential" },
           { value: "villa", label: "Villa" },
-          { value: "ofis", label: "Ofis" },
-          { value: "magaza", label: "Mağaza" },
-          { value: "kafe_restoran", label: "Kafe/Restoran" },
-          { value: "otel", label: "Otel" },
-          { value: "diger", label: "Diğer" },
+          { value: "ofis", label: "Office" },
+          { value: "magaza", label: "Store" },
+          { value: "kafe_restoran", label: "Cafe/Restaurant" },
+          { value: "otel", label: "Hotel" },
+          { value: "diger", label: "Other" },
         ],
       },
-      { id: "alan_m2", label: "Alan (m²)", type: "number", min: 1 },
+      { id: "alan_m2", label: "Area (m²)", type: "number", min: 1 },
       {
         id: "mevcut_plan",
-        label: "Mevcut Plan",
+        label: "Existing Plan",
         type: "select",
         options: [
-          { value: "var", label: "DWG/PDF var" },
-          { value: "yok", label: "Yok, ölçüm gerekli" },
+          { value: "var", label: "DWG/PDF available" },
+          { value: "yok", label: "No, measurement required" },
         ],
       },
       {
         id: "teslim_kapsami",
-        label: "Teslim",
+        label: "Deliverables",
         type: "multiselect",
         options: [
           { value: "model_3d", label: "3D model" },
           { value: "plan_2d", label: "2D plan" },
           { value: "render", label: "Render" },
-          { value: "animasyon", label: "Animasyon" },
-          { value: "sunum", label: "Sunum dosyası" },
+          { value: "animasyon", label: "Animation" },
+          { value: "sunum", label: "Presentation file" },
         ],
       },
       {
         id: "render_seviyesi",
-        label: "Render Seviyesi",
+        label: "Render Level",
         type: "select",
         options: [
-          { value: "konsept", label: "Konsept" },
-          { value: "orta", label: "Orta" },
-          { value: "fotogercekci", label: "Fotogerçekçi" },
+          { value: "konsept", label: "Concept" },
+          { value: "orta", label: "Medium" },
+          { value: "fotogercekci", label: "Photorealistic" },
         ],
       },
       {
         id: "gorsel_adedi",
-        label: "Görsel Adedi",
+        label: "Number of Images",
         type: "select",
         options: [
           { value: "1_2", label: "1-2" },
@@ -164,56 +164,56 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
       },
       {
         id: "revizyon",
-        label: "Revizyon",
+        label: "Revisions",
         type: "select",
         options: [
           { value: "1", label: "1" },
           { value: "2", label: "2" },
           { value: "3", label: "3" },
-          { value: "sinirsiz", label: "Sınırsız" },
+          { value: "sinirsiz", label: "Unlimited" },
         ],
       },
       {
         id: "malzeme_secimi",
-        label: "Malzeme/Ürün Seçimi",
+        label: "Material/Product Selection",
         type: "select",
         options: [
-          { value: "musteri", label: "Müşteri sağlar" },
-          { value: "tasarimci", label: "Tasarımcı önerir" },
+          { value: "musteri", label: "Customer provides" },
+          { value: "tasarimci", label: "Designer suggests" },
         ],
       },
       {
         id: "teslim_suresi",
-        label: "Teslim Süresi Hedefi",
+        label: "Delivery Time Target",
         type: "select",
         options: [
-          { value: "1hf", label: "1 hafta" },
-          { value: "2_3hf", label: "2-3 hafta" },
-          { value: "1ay_plus", label: "1 ay+" },
+          { value: "1hf", label: "1 week" },
+          { value: "2_3hf", label: "2-3 weeks" },
+          { value: "1ay_plus", label: "1 month+" },
         ],
       },
     ],
   },
   yeni_yapi_konstruksiyon: {
-    label: "Yeni Yapı / Ana Konstrüksiyon",
+    label: "New Construction / Main Structure",
     fields: [
       {
         id: "yapi_tipi",
-        label: "Yapı Tipi",
+        label: "Structure Type",
         type: "select",
         required: true,
         options: [
-          { value: "ahsap", label: "Ahşap" },
-          { value: "betonarme", label: "Betonarme" },
-          { value: "celik", label: "Çelik" },
-          { value: "prefabrik", label: "Prefabrik" },
-          { value: "bungalov", label: "Bungalov" },
-          { value: "prefabrik_ofis", label: "Prefabrik Ofis" },
+          { value: "ahsap", label: "Wood" },
+          { value: "betonarme", label: "Reinforced Concrete" },
+          { value: "celik", label: "Steel" },
+          { value: "prefabrik", label: "Prefabricated" },
+          { value: "bungalov", label: "Bungalow" },
+          { value: "prefabrik_ofis", label: "Prefabricated Office" },
         ],
       },
       {
         id: "kat_sayisi",
-        label: "Kat Sayısı",
+        label: "Number of Floors",
         type: "select",
         options: [
           { value: "1", label: "1" },
@@ -221,35 +221,35 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
           { value: "3_plus", label: "3+" },
         ],
       },
-      { id: "toplam_alan", label: "Toplam Alan (m²)", type: "number", min: 10 },
+      { id: "toplam_alan", label: "Total Area (m²)", type: "number", min: 10 },
       {
         id: "kapsam",
-        label: "Kapsam",
+        label: "Scope",
         type: "select",
         options: [
-          { value: "anahtar_teslim", label: "Anahtar teslim" },
-          { value: "kaba_insaat", label: "Kaba inşaat" },
-          { value: "ince_isler_dahil", label: "İnce işler dahil" },
+          { value: "anahtar_teslim", label: "Turnkey" },
+          { value: "kaba_insaat", label: "Rough Construction" },
+          { value: "ince_isler_dahil", label: "Including Finishing Work" },
         ],
       },
       {
         id: "projeler",
-        label: "Proje Disiplinleri",
+        label: "Project Disciplines",
         type: "multiselect",
         options: [
-          { value: "mimari", label: "Mimari" },
-          { value: "statik", label: "Statik" },
-          { value: "elektrik", label: "Elektrik" },
-          { value: "mekanik", label: "Mekanik" },
+          { value: "mimari", label: "Architectural" },
+          { value: "statik", label: "Structural" },
+          { value: "elektrik", label: "Electrical" },
+          { value: "mekanik", label: "Mechanical" },
         ],
       },
-      { id: "ruhsat", label: "Ruhsat", type: "select", optionsRef: "evrak_izin" },
+      { id: "ruhsat", label: "Permit", type: "select", optionsRef: "evrak_izin" },
       {
         id: "zemin_etudu",
-        label: "Zemin Etüdü",
+        label: "Soil Survey",
         type: "select",
         options: [
-          { value: "var", label: "Var" },
+          { value: "var", label: "Yes" },
           { value: "yok_istiyorum", label: "Yok (istiyorum)" },
         ],
       },
@@ -259,106 +259,106 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         type: "select",
         options: [
           { value: "radye", label: "Radye" },
-          { value: "mustakil", label: "Müstakil" },
-          { value: "kazikli", label: "Kazıklı" },
-          { value: "emin_degilim", label: "Emin değilim" },
+          { value: "mustakil", label: "Detached" },
+          { value: "kazikli", label: "Pile Foundation" },
+          { value: "emin_degilim", label: "Not sure" },
         ],
       },
       {
         id: "cati_tipi",
-        label: "Çatı",
+        label: "Roof",
         type: "select",
         options: [
-          { value: "besik", label: "Beşik" },
-          { value: "kirma", label: "Kırma" },
+          { value: "besik", label: "Gable" },
+          { value: "kirma", label: "Hipped" },
           { value: "teras", label: "Teras" },
         ],
       },
       {
         id: "dis_cephe",
-        label: "Dış Cephe",
+        label: "Exterior",
         type: "multiselect",
         options: [
           { value: "mantolama", label: "Mantolama" },
-          { value: "ahsap", label: "Ahşap" },
+          { value: "ahsap", label: "Wood" },
           { value: "kompozit", label: "Kompozit" },
-          { value: "tugla", label: "Tuğla" },
+          { value: "tugla", label: "Brick" },
           { value: "cam", label: "Cam" },
         ],
       },
       {
         id: "santiye_erisim",
-        label: "Şantiye Erişim",
+        label: "Site Access",
         type: "multiselect",
         options: [
-          { value: "vinc_girer", label: "Vinç girer" },
-          { value: "dar_sokak", label: "Dar sokak" },
-          { value: "elektrik_su_var", label: "Elektrik/Su var" },
+          { value: "vinc_girer", label: "Crane access" },
+          { value: "dar_sokak", label: "Narrow street" },
+          { value: "elektrik_su_var", label: "Electricity/Water available" },
         ],
       },
     ],
   },
   bina_guclendirme: {
-    label: "Bina Güçlendirme",
+    label: "Building Reinforcement",
     fields: [
-      { id: "bina_yasi", label: "Bina Yaşı", type: "number", min: 0 },
-      { id: "kat_sayisi", label: "Kat Sayısı", type: "number", min: 1 },
+      { id: "bina_yasi", label: "Building Age", type: "number", min: 0 },
+      { id: "kat_sayisi", label: "Number of Floors", type: "number", min: 1 },
       {
         id: "mevcut_rapor",
-        label: "Mevcut Proje/Rapor",
+        label: "Existing Project/Report",
         type: "multiselect",
         options: [
-          { value: "statik_proje", label: "Statik proje" },
+          { value: "statik_proje", label: "Structural project" },
           { value: "performans_analizi", label: "Performans analizi" },
         ],
       },
       {
         id: "guclendirme_yontemi",
-        label: "Yöntem Tercihi",
+        label: "Method Preference",
         type: "multiselect",
         options: [
           { value: "frp", label: "FRP karbon lif" },
-          { value: "celik", label: "Çelik güçlendirme" },
-          { value: "betonarme_mantolama", label: "Betonarme mantolama" },
-          { value: "zemin_iyilestirme", label: "Zemin iyileştirme" },
-          { value: "uzman_onerisi", label: "Uzman önerisi" },
+          { value: "celik", label: "Steel reinforcement" },
+          { value: "betonarme_mantolama", label: "Concrete cladding" },
+          { value: "zemin_iyilestirme", label: "Soil improvement" },
+          { value: "uzman_onerisi", label: "Expert recommendation" },
         ],
       },
       {
         id: "kullanim_devam",
-        label: "Kullanım Devam Edecek mi?",
+        label: "Will Usage Continue?",
         type: "radio",
         options: [
           { value: "evet", label: "Evet" },
-          { value: "hayir", label: "Hayır" },
+          { value: "hayir", label: "No" },
         ],
       },
-      { id: "ruhsat_izin", label: "Ruhsat/İzin", type: "select", optionsRef: "evrak_izin" },
+      { id: "ruhsat_izin", label: "Permit/License", type: "select", optionsRef: "evrak_izin" },
     ],
   },
   cati: {
-    label: "Çatı",
+        label: "Roof",
     fields: [
       {
         id: "cati_tipi",
-        label: "Çatı Tipi",
+        label: "Roof Type",
         type: "select",
         options: [
-          { value: "besik", label: "Beşik" },
-          { value: "kirma", label: "Kırma" },
+          { value: "besik", label: "Gable" },
+          { value: "kirma", label: "Hipped" },
           { value: "teras", label: "Teras" },
         ],
       },
       {
         id: "kaplama",
-        label: "Kaplama",
+        label: "Covering",
         type: "select",
         options: [
           { value: "kiremit", label: "Kiremit" },
           { value: "shingle", label: "Shingle" },
           { value: "metal", label: "Metal" },
           { value: "membran", label: "Membran" },
-          { value: "sandvic", label: "Sandviç panel" },
+          { value: "sandvic", label: "Sandwich Panel" },
         ],
       },
       {
@@ -367,39 +367,39 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         type: "multiselect",
         options: [
           { value: "akma", label: "Akma" },
-          { value: "kiremit_kirik", label: "Kırık kiremit" },
-          { value: "isi_kaybi", label: "Isı kaybı" },
-          { value: "baca_dibi", label: "Baca dibi" },
-          { value: "oluk_tikanikligi", label: "Oluk tıkanıklığı" },
+          { value: "kiremit_kirik", label: "Broken Tile" },
+          { value: "isi_kaybi", label: "Heat Loss" },
+          { value: "baca_dibi", label: "Chimney Base" },
+          { value: "oluk_tikanikligi", label: "Gutter Blockage" },
         ],
       },
-      { id: "alan_m2", label: "Alan (m²)", type: "number", min: 1 },
+      { id: "alan_m2", label: "Area (m²)", type: "number", min: 1 },
       {
         id: "egim",
-        label: "Eğim",
+        label: "Slope",
         type: "select",
         options: [
-          { value: "dusuk", label: "Düşük" },
-          { value: "orta", label: "Orta" },
-          { value: "yuksek", label: "Yüksek" },
+          { value: "dusuk", label: "Low" },
+          { value: "orta", label: "Medium" },
+          { value: "yuksek", label: "High" },
         ],
       },
       {
         id: "kapsam",
-        label: "Kapsam",
+        label: "Scope",
         type: "select",
         options: [
-          { value: "lokal_onarim", label: "Lokal onarım" },
+          { value: "lokal_onarim", label: "Local repair" },
           { value: "komple_yenileme", label: "Komple yenileme" },
         ],
       },
       {
         id: "izolasyon",
-        label: "İzolasyon",
+        label: "Insulation",
         type: "multiselect",
         options: [
-          { value: "su", label: "Su" },
-          { value: "isi", label: "Isı" },
+          { value: "su", label: "Water" },
+          { value: "isi", label: "Thermal" },
         ],
       },
       {
@@ -407,30 +407,30 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         label: "Oluk/Dereler",
         type: "multiselect",
         options: [
-          { value: "temizlik", label: "Temizlik" },
-          { value: "degisim_pvc", label: "Değişim (PVC)" },
-          { value: "degisim_aluminyum", label: "Değişim (Alüminyum)" },
-          { value: "degisim_bakir", label: "Değişim (Bakır)" },
+          { value: "temizlik", label: "Cleaning" },
+          { value: "degisim_pvc", label: "Replacement (PVC)" },
+          { value: "degisim_aluminyum", label: "Replacement (Aluminum)" },
+          { value: "degisim_bakir", label: "Replacement (Copper)" },
         ],
       },
       {
         id: "erisim",
-        label: "Erişim",
+        label: "Access",
         type: "multiselect",
         options: [
-          { value: "iskele", label: "İskele" },
-          { value: "sepetli_vinc", label: "Sepetli vinç" },
-          { value: "kolay_erisim", label: "Çatıya kolay erişim" },
+          { value: "iskele", label: "Scaffolding" },
+          { value: "sepetli_vinc", label: "Basket crane" },
+          { value: "kolay_erisim", label: "Easy roof access" },
         ],
       },
     ],
   },
   yalitim_mantolama: {
-    label: "Yalıtım / Mantolama",
+    label: "Insulation / Cladding",
     fields: [
       {
         id: "yalitim_turu",
-        label: "Tür",
+        label: "Type",
         type: "multiselect",
         options: [
           { value: "isi", label: "Isı" },
@@ -440,33 +440,33 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
       },
       {
         id: "bolge",
-        label: "Bölge",
+        label: "Area",
         type: "multiselect",
         options: [
-          { value: "dis_cephe", label: "Dış cephe" },
-          { value: "cati_teras", label: "Çatı/teras" },
+          { value: "dis_cephe", label: "Exterior facade" },
+          { value: "cati_teras", label: "Roof/terrace" },
           { value: "bodrum", label: "Bodrum" },
           { value: "ara_kat", label: "Ara kat" },
-          { value: "islak_hacim", label: "Islak hacim" },
+          { value: "islak_hacim", label: "Wet Area" },
         ],
       },
       {
         id: "malzeme",
-        label: "Malzeme",
+        label: "Material",
         type: "multiselect",
         options: [
           { value: "eps", label: "EPS" },
           { value: "xps", label: "XPS" },
-          { value: "tasyunu", label: "Taşyünü" },
-          { value: "camyunu", label: "Camyünü" },
+          { value: "tasyunu", label: "Rock wool" },
+          { value: "camyunu", label: "Glass wool" },
           { value: "epdm", label: "EPDM" },
-          { value: "bitum", label: "Bitümlü membran" },
-          { value: "poliure", label: "Poliüre" },
+          { value: "bitum", label: "Bituminous membrane" },
+          { value: "poliure", label: "Polyurethane" },
         ],
       },
       {
         id: "kalinlik_cm",
-        label: "Kalınlık (cm)",
+        label: "Thickness (cm)",
         type: "select",
         options: [
           { value: "2_4", label: "2-4" },
@@ -475,15 +475,15 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
           { value: "14_plus", label: "14+" },
         ],
       },
-      { id: "alan_m2", label: "Alan (m²)", type: "number", min: 1 },
+      { id: "alan_m2", label: "Area (m²)", type: "number", min: 1 },
       {
         id: "cephe_erisim",
-        label: "Cephe Erişimi",
+        label: "Facade Access",
         type: "select",
         options: [
-          { value: "iskele", label: "İskele" },
-          { value: "vinc", label: "Vinç" },
-          { value: "yok", label: "Yok" },
+          { value: "iskele", label: "Scaffolding" },
+          { value: "vinc", label: "Crane" },
+          { value: "yok", label: "No" },
         ],
       },
       {
@@ -492,25 +492,25 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         type: "multiselect",
         options: [
           { value: "nem", label: "Nem" },
-          { value: "kuf", label: "Küf" },
-          { value: "isi_koprusu", label: "Isı köprüsü" },
-          { value: "su_sizintisi", label: "Su sızıntısı" },
+          { value: "kuf", label: "Mold" },
+          { value: "isi_koprusu", label: "Thermal bridge" },
+          { value: "su_sizintisi", label: "Water leakage" },
         ],
       },
     ],
   },
   ic_bolme_alci_asma: {
-    label: "İç Bölme / Alçı / Asma Tavan",
+    label: "Interior Partition / Plaster / Suspended Ceiling",
     fields: [
       {
         id: "mekan",
         label: "Mekan",
         type: "multiselect",
         options: [
-          { value: "salon", label: "Salon" },
-          { value: "oda", label: "Oda" },
+          { value: "salon", label: "Living Room" },
+          { value: "oda", label: "Room" },
           { value: "ofis", label: "Ofis" },
-          { value: "magaza", label: "Mağaza" },
+          { value: "magaza", label: "Store" },
           { value: "koridor", label: "Koridor" },
           { value: "mutfak_banyo", label: "Mutfak/Banyo" },
         ],
@@ -522,12 +522,12 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         options: [
           { value: "asma_tavan", label: "Asma tavan" },
           { value: "gergi_tavan", label: "Gergi tavan" },
-          { value: "bolme_duvar", label: "Bölme duvar" },
-          { value: "nis_tv", label: "Niş/TV ünitesi" },
-          { value: "siva", label: "Sıva" },
-          { value: "alci", label: "Alçı" },
-          { value: "lambiri", label: "Lambiri kaplama" },
-          { value: "kose_supurgelik", label: "Köşe süpürgelik" },
+          { value: "bolme_duvar", label: "Partition wall" },
+          { value: "nis_tv", label: "Niche/TV unit" },
+          { value: "siva", label: "Plaster" },
+          { value: "alci", label: "Gypsum" },
+          { value: "lambiri", label: "Wainscoting" },
+          { value: "kose_supurgelik", label: "Corner baseboard" },
         ],
       },
       {
@@ -536,8 +536,8 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         type: "select",
         options: [
           { value: "standart", label: "Standart" },
-          { value: "neme_dayanikli", label: "Neme dayanıklı" },
-          { value: "yangina_dayanikli", label: "Yangına dayanıklı" },
+          { value: "neme_dayanikli", label: "Moisture resistant" },
+          { value: "yangina_dayanikli", label: "Fire resistant" },
           { value: "akustik", label: "Akustik" },
         ],
       },
@@ -554,7 +554,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
       },
       {
         id: "izolasyon",
-        label: "İzolasyon",
+        label: "Insulation",
         type: "multiselect",
         options: [
           { value: "ses", label: "Ses" },
@@ -564,32 +564,32 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
       { id: "toplam_alan_m2", label: "Toplam (m²)", type: "number", min: 1 },
       {
         id: "boya_dahil",
-        label: "Boya Dahil mi?",
+        label: "Paint Included?",
         type: "radio",
         options: [
           { value: "evet", label: "Evet" },
-          { value: "hayir", label: "Hayır" },
+          { value: "hayir", label: "No" },
         ],
       },
     ],
   },
   boya_duvar: {
-    label: "Boya / Duvar Kaplama / Duvar Örme",
+    label: "Paint / Wall Covering / Wall Construction",
     fields: [
       {
         id: "kapsam",
-        label: "Kapsam",
+        label: "Scope",
         type: "multiselect",
         options: [
-          { value: "ic_cephe_boya", label: "İç cephe boya" },
-          { value: "dis_cephe_boya", label: "Dış cephe boya" },
-          { value: "duvar_kagidi", label: "Duvar kağıdı" },
-          { value: "dekoratif_kaplama", label: "Dekoratif kaplama" },
-          { value: "duvar_orme", label: "Duvar örme (tuğla/gazbeton)" },
-          { value: "siva", label: "Sıva" },
+          { value: "ic_cephe_boya", label: "Interior paint" },
+          { value: "dis_cephe_boya", label: "Exterior paint" },
+          { value: "duvar_kagidi", label: "Wallpaper" },
+          { value: "dekoratif_kaplama", label: "Decorative covering" },
+          { value: "duvar_orme", label: "Wall construction (brick/aerated concrete)" },
+          { value: "siva", label: "Plaster" },
         ],
       },
-      { id: "alan_m2", label: "Alan (m²)", type: "number", min: 1 },
+      { id: "alan_m2", label: "Area (m²)", type: "number", min: 1 },
       {
         id: "renk_sayisi",
         label: "Renk sayısı",
@@ -618,9 +618,9 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         type: "select",
         options: [
           { value: "ekonomik", label: "Ekonomik" },
-          { value: "orta", label: "Orta" },
+          { value: "orta", label: "Medium" },
           { value: "premium", label: "Premium" },
-          { value: "musteri_saglar", label: "Müşteri sağlar" },
+          { value: "musteri_saglar", label: "Customer provides" },
         ],
       },
       {
@@ -638,8 +638,8 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         label: "İskele",
         type: "radio",
         options: [
-          { value: "var", label: "Var" },
-          { value: "yok", label: "Yok" },
+          { value: "var", label: "Yes" },
+          { value: "yok", label: "No" },
         ],
       },
     ],
@@ -649,7 +649,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
     fields: [
       {
         id: "kaplama",
-        label: "Kaplama",
+        label: "Covering",
         type: "multiselect",
         options: [
           { value: "laminat", label: "Laminat" },
@@ -663,7 +663,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
           { value: "epoksi", label: "Epoksi" },
         ],
       },
-      { id: "alan_m2", label: "Alan (m²)", type: "number", min: 1 },
+      { id: "alan_m2", label: "Area (m²)", type: "number", min: 1 },
       {
         id: "alt_zemin",
         label: "Alt Zemin",
@@ -724,11 +724,11 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
     ],
   },
   mutfak: {
-    label: "Mutfak",
+    label: "Kitchen",
     fields: [
       {
         id: "kapsam",
-        label: "Kapsam",
+        label: "Scope",
         type: "multiselect",
         options: [
           { value: "komple_yenileme", label: "Komple yenileme" },
@@ -752,7 +752,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
           { value: "ada", label: "Ada" },
         ],
       },
-      { id: "alan_m2", label: "Alan (m²)", type: "number", min: 1 },
+      { id: "alan_m2", label: "Area (m²)", type: "number", min: 1 },
       {
         id: "dolap_malzeme",
         label: "Dolap Malzemesi",
@@ -809,11 +809,11 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
     ],
   },
   banyo: {
-    label: "Banyo",
+    label: "Bathroom",
     fields: [
       {
         id: "kapsam",
-        label: "Kapsam",
+        label: "Scope",
         type: "multiselect",
         options: [
           { value: "komple_tadilat", label: "Komple tadilat" },
@@ -823,14 +823,14 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
           { value: "banyo_dolap", label: "Dolap" },
         ],
       },
-      { id: "alan_m2", label: "Alan (m²)", type: "number", min: 1 },
+      { id: "alan_m2", label: "Area (m²)", type: "number", min: 1 },
       {
         id: "su_yalitimi",
         label: "Su Yalıtımı",
         type: "radio",
         options: [
           { value: "evet", label: "Evet" },
-          { value: "hayir", label: "Hayır" },
+          { value: "hayir", label: "No" },
         ],
       },
       {
@@ -959,7 +959,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         options: [
           { value: "beyaz", label: "Beyaz" },
           { value: "antrasit", label: "Antrasit" },
-          { value: "ahsap", label: "Ahşap" },
+          { value: "ahsap", label: "Wood" },
         ],
       },
       {
@@ -1082,8 +1082,8 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         label: "Asansör",
         type: "radio",
         options: [
-          { value: "var", label: "Var" },
-          { value: "yok", label: "Yok" },
+          { value: "var", label: "Yes" },
+          { value: "yok", label: "No" },
         ],
       },
       { id: "site_izni", label: "Site İzni", type: "select", optionsRef: "evrak_izin" },
@@ -1094,7 +1094,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
     fields: [
       {
         id: "tur",
-        label: "Tür",
+        label: "Type",
         type: "select",
         options: [
           { value: "balkon", label: "Balkon" },
@@ -1105,7 +1105,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
       },
       {
         id: "malzeme",
-        label: "Malzeme",
+        label: "Material",
         type: "select",
         options: [
           { value: "aluminyum", label: "Alüminyum" },
@@ -1165,7 +1165,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
       },
       {
         id: "kapsam",
-        label: "Kapsam",
+        label: "Scope",
         type: "multiselect",
         options: [
           { value: "cim_ekimi", label: "Çim ekimi" },
@@ -1186,7 +1186,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         options: [
           { value: "tel_cit_pvc", label: "Tel çit (PVC)" },
           { value: "tel_cit_galvaniz", label: "Tel çit (Galvaniz)" },
-          { value: "ahsap", label: "Ahşap" },
+          { value: "ahsap", label: "Wood" },
           { value: "beton_duvar", label: "Beton duvar" },
           { value: "desenli_duvar", label: "Desenli duvar" },
         ],
@@ -1229,7 +1229,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         label: "Gölgelik/Pergola",
         type: "multiselect",
         options: [
-          { value: "ahsap", label: "Ahşap" },
+          { value: "ahsap", label: "Wood" },
           { value: "aluminyum", label: "Alüminyum" },
           { value: "bioclimatic", label: "Bioclimatic" },
           { value: "tente", label: "Tente" },
@@ -1243,7 +1243,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
     fields: [
       {
         id: "kapsam",
-        label: "Kapsam",
+        label: "Scope",
         type: "select",
         options: [
           { value: "komple", label: "Komple yenileme" },
@@ -1253,7 +1253,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
       },
       {
         id: "malzeme",
-        label: "Malzeme",
+        label: "Material",
         type: "select",
         options: [
           { value: "pprc", label: "PPRC" },
@@ -1278,7 +1278,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
           { value: "lavabo", label: "Lavabo" },
           { value: "dus", label: "Duş" },
           { value: "klozet", label: "Klozet" },
-          { value: "mutfak", label: "Mutfak" },
+          { value: "mutfak", label: "Kitchen" },
           { value: "camasir", label: "Çamaşır" },
         ],
       },
@@ -1302,8 +1302,8 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         label: "İnşaat Türü",
         type: "select",
         options: [
-          { value: "konut", label: "Konut" },
-          { value: "ticari", label: "Ticari" },
+          { value: "konut", label: "Residential" },
+          { value: "ticari", label: "Commercial" },
           { value: "sanayi", label: "Sanayi" },
           { value: "tarih_tarim", label: "Tarımsal" },
         ],
@@ -1333,7 +1333,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         type: "select",
         options: [
           { value: "duz", label: "Düz" },
-          { value: "orta", label: "Orta" },
+          { value: "orta", label: "Medium" },
           { value: "dik", label: "Dik" },
         ],
       },
@@ -1364,7 +1364,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
           { value: "c20", label: "C20" },
           { value: "c25", label: "C25" },
           { value: "c30", label: "C30" },
-          { value: "diger", label: "Diğer" },
+          { value: "diger", label: "Other" },
         ],
       },
       {
@@ -1372,31 +1372,31 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         label: "Pompa",
         type: "select",
         options: [
-          { value: "gerekli", label: "Gerekli" },
-          { value: "gereksiz", label: "Gerekli değil" },
+          { value: "gerekli", label: "Required" },
+          { value: "gereksiz", label: "Not Required" },
         ],
       },
       {
         id: "katki",
-        label: "Katkı",
+        label: "Additive",
         type: "multiselect",
         options: [
-          { value: "yavas_priz", label: "Yavaş priz" },
-          { value: "su_gecirimsiz", label: "Su geçirimsiz" },
+          { value: "yavas_priz", label: "Slow Setting" },
+          { value: "su_gecirimsiz", label: "Waterproof" },
           { value: "antifriz", label: "Antifriz" },
         ],
       },
       {
         id: "yuzey",
-        label: "Yüzey",
+        label: "Surface",
         type: "select",
         options: [
-          { value: "perdahli", label: "Perdahlı" },
-          { value: "helikopter", label: "Helikopter" },
-          { value: "puruzlu", label: "Pürüzlü" },
+          { value: "perdahli", label: "Smooth" },
+          { value: "helikopter", label: "Helicopter" },
+          { value: "puruzlu", label: "Rough" },
         ],
       },
-      { id: "erisim_kisit", label: "Erişim/Saat Kısıtı", type: "text" },
+      { id: "erisim_kisit", label: "Access/Hour Restriction", type: "text" },
     ],
   },
   ozel_somine: {
@@ -1418,8 +1418,8 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         label: "Baca",
         type: "select",
         options: [
-          { value: "var", label: "Var" },
-          { value: "yok", label: "Yok" },
+          { value: "var", label: "Yes" },
+          { value: "yok", label: "No" },
         ],
       },
       {
@@ -1449,7 +1449,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
       },
       {
         id: "malzeme",
-        label: "Malzeme",
+        label: "Material",
         type: "select",
         options: [
           { value: "mermer", label: "Mermer" },
@@ -1490,8 +1490,8 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         label: "Sigorta/İzin",
         type: "select",
         options: [
-          { value: "var", label: "Var" },
-          { value: "gerekli", label: "Gerekli" },
+          { value: "var", label: "Yes" },
+          { value: "gerekli", label: "Required" },
         ],
       },
     ],
@@ -1501,7 +1501,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
     fields: [
       {
         id: "tur",
-        label: "Tür",
+        label: "Type",
         type: "multiselect",
         options: [
           { value: "kapi_pencere_ayari", label: "Kapı-pencere ayarı" },
@@ -1509,7 +1509,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
           { value: "catlak_tamiri", label: "Çatlak tamiri" },
           { value: "kucuk_su_kacagi", label: "Küçük su kaçağı" },
           { value: "dolap_tamiri", label: "Dolap tamiri" },
-          { value: "diger", label: "Diğer" },
+          { value: "diger", label: "Other" },
         ],
       },
       {
@@ -1518,8 +1518,8 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         type: "select",
         options: [
           { value: "bugun_yarin", label: "Bugün-yarın" },
-          { value: "3_7_gun", label: "3-7 gün" },
-          { value: "esnek", label: "Esnek" },
+          { value: "3_7_gun", label: "3-7 days" },
+          { value: "esnek", label: "Flexible" },
         ],
       },
     ],
@@ -1556,7 +1556,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
     fields: [
       { id: "bolumler", label: "Bölümler", type: "multiselect", optionsRef: "ev_bolumleri" },
       { id: "is_kalemi", label: "İş Kalemleri", type: "multiselect", optionsRef: "ev_is_kalemi" },
-      { id: "toplam_alan_m2", label: "Toplam Alan (m²)", type: "number", min: 0 },
+      { id: "toplam_alan_m2", label: "Total Area (m²)", type: "number", min: 0 },
       {
         id: "kirim_enkaz",
         label: "Kırım/Enkaz",
@@ -1582,7 +1582,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
           { value: "hat_cekme", label: "Hat çekme" },
           { value: "proje", label: "Proje / keşif" },
           { value: "otomasyon", label: "Otomasyon" },
-          { value: "diger", label: "Diğer" },
+          { value: "diger", label: "Other" },
         ],
         required: true,
       },
@@ -1591,7 +1591,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         label: "Konum",
         type: "select",
         options: [
-          { value: "konut", label: "Konut" },
+          { value: "konut", label: "Residential" },
           { value: "isyeri", label: "İşyeri" },
           { value: "bina_ortak", label: "Bina ortak alan" },
           { value: "dis_cephe", label: "Dış cephe" },
@@ -1603,8 +1603,8 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         type: "select",
         options: [
           { value: "evet", label: "Evet" },
-          { value: "hayir", label: "Hayır" },
-          { value: "emin_degilim", label: "Emin değilim" },
+          { value: "hayir", label: "No" },
+          { value: "emin_degilim", label: "Not sure" },
         ],
       },
       {
@@ -1613,25 +1613,25 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         type: "select",
         options: [
           { value: "acil", label: "Acil (24 saat içinde)" },
-          { value: "hafta_ici", label: "Hafta içi uygun" },
-          { value: "hafta_sonu", label: "Hafta sonu" },
-          { value: "esnek", label: "Esnek" },
+          { value: "hafta_ici", label: "Weekdays Available" },
+          { value: "hafta_sonu", label: "Weekend" },
+          { value: "esnek", label: "Flexible" },
         ],
       },
-      { id: "devre_sayisi", label: "Sigorta devre sayısı", type: "number", min: 0 },
+      { id: "devre_sayisi", label: "Number of Circuit Breakers", type: "number", min: 0 },
       {
         id: "proje_var_mi",
-        label: "Proje / keşif dosyası",
+        label: "Project / Survey File",
         type: "select",
         options: [
-          { value: "var", label: "Var" },
-          { value: "yok", label: "Yok" },
-          { value: "hazirlanacak", label: "Hazırlanacak" },
+          { value: "var", label: "Yes" },
+          { value: "yok", label: "No" },
+          { value: "hazirlanacak", label: "To Be Prepared" },
         ],
       },
       {
         id: "ek_not",
-        label: "Ek Notlar",
+        label: "Additional Notes",
         type: "textarea",
         placeholder: "Örn. tavan içinden kablo çekilecek...",
       },
@@ -1656,12 +1656,12 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
       },
       {
         id: "bolge",
-        label: "Bölge",
+        label: "Area",
         type: "select",
         options: [
-          { value: "banyo", label: "Banyo" },
-          { value: "mutfak", label: "Mutfak" },
-          { value: "salon", label: "Salon" },
+          { value: "banyo", label: "Bathroom" },
+          { value: "mutfak", label: "Kitchen" },
+          { value: "salon", label: "Living Room" },
           { value: "bodrum", label: "Bodrum/otopark" },
           { value: "dis_alan", label: "Dış alan" },
         ],
@@ -1672,7 +1672,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         type: "select",
         options: [
           { value: "evet", label: "Evet" },
-          { value: "hayir", label: "Hayır" },
+          { value: "hayir", label: "No" },
           { value: "kismi", label: "Kısmen" },
         ],
       },
@@ -1683,7 +1683,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         options: [
           { value: "pprc", label: "PPRC plastik" },
           { value: "bakir", label: "Bakır" },
-          { value: "celik", label: "Çelik" },
+          { value: "celik", label: "Steel" },
           { value: "diger", label: "Diğer / bilinmiyor" },
         ],
       },
@@ -1694,7 +1694,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         options: [
           { value: "acil", label: "Acil" },
           { value: "24saat", label: "24 saat içinde" },
-          { value: "esnek", label: "Esnek" },
+          { value: "esnek", label: "Flexible" },
         ],
       },
       {
@@ -1720,7 +1720,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
           { value: "firin", label: "Fırın / ocak" },
           { value: "supurge", label: "Elektrikli süpürge" },
           { value: "termosifon", label: "Termosifon / şofben" },
-          { value: "diger", label: "Diğer" },
+          { value: "diger", label: "Other" },
         ],
         required: true,
       },
@@ -1749,7 +1749,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         options: [
           { value: "devam", label: "Devam ediyor" },
           { value: "bitti", label: "Süresi doldu" },
-          { value: "emin_degilim", label: "Emin değilim" },
+          { value: "emin_degilim", label: "Not sure" },
         ],
       },
       {
@@ -1799,8 +1799,8 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         options: [
           { value: "acil", label: "Acil" },
           { value: "bugun", label: "Bugün" },
-          { value: "hafta_ici", label: "Hafta içi" },
-          { value: "esnek", label: "Esnek" },
+          { value: "hafta_ici", label: "Weekdays" },
+          { value: "esnek", label: "Flexible" },
         ],
       },
       {
@@ -1809,12 +1809,12 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         type: "select",
         options: [
           { value: "evet", label: "Evet" },
-          { value: "hayir", label: "Hayır" },
+          { value: "hayir", label: "No" },
         ],
       },
       {
         id: "ek_not",
-        label: "Ek Notlar",
+        label: "Additional Notes",
         type: "textarea",
         placeholder: "Ölçüler, mevcut kilit tipi, cam kalınlığı...",
       },
@@ -1868,7 +1868,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         type: "select",
         options: [
           { value: "evet", label: "Evet" },
-          { value: "hayir", label: "Hayır" },
+          { value: "hayir", label: "No" },
           { value: "opsiyonel", label: "Opsiyonel" },
         ],
       },
@@ -1877,7 +1877,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         label: "Mülk Türü",
         type: "select",
         options: [
-          { value: "konut", label: "Konut" },
+          { value: "konut", label: "Residential" },
           { value: "site", label: "Site / apartman" },
           { value: "isyeri", label: "İşyeri" },
           { value: "depo", label: "Depo / fabrika" },
@@ -1909,7 +1909,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
           { value: "baza", label: "Baza / yatak" },
           { value: "stor_perde", label: "Stor perde mekanizması" },
           { value: "ikea", label: "Modüler / IKEA" },
-          { value: "diger", label: "Diğer" },
+          { value: "diger", label: "Other" },
         ],
         required: true,
       },
@@ -1932,7 +1932,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         type: "select",
         options: [
           { value: "beton", label: "Beton" },
-          { value: "tuğla", label: "Tuğla" },
+          { value: "tuğla", label: "Brick" },
           { value: "alcipan", label: "Alçıpan" },
           { value: "tavan", label: "Tavan" },
         ],
@@ -1944,12 +1944,12 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         options: [
           { value: "ben", label: "Ben sağlayacağım" },
           { value: "usta", label: "Usta getirsin" },
-          { value: "emin_degilim", label: "Emin değilim" },
+          { value: "emin_degilim", label: "Not sure" },
         ],
       },
       {
         id: "ek_not",
-        label: "Ek Notlar",
+        label: "Additional Notes",
         type: "textarea",
         placeholder: "Örn. tavan yüksekliği, elektrik bağlantısı...",
       },
@@ -1997,7 +1997,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         label: "Mülk Türü",
         type: "select",
         options: [
-          { value: "konut", label: "Konut" },
+          { value: "konut", label: "Residential" },
           { value: "isyeri", label: "İşyeri" },
           { value: "endustriyel", label: "Endüstriyel" },
         ],
@@ -2009,7 +2009,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         options: [
           { value: "degisecek", label: "Değişecek" },
           { value: "temizlenecek", label: "Temizlenecek" },
-          { value: "bilmiyorum", label: "Emin değilim" },
+          { value: "bilmiyorum", label: "Not sure" },
         ],
       },
       {
@@ -2045,7 +2045,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         options: [
           { value: "hazir", label: "Hazır / aktif" },
           { value: "cekilecek", label: "Çekilecek" },
-          { value: "emin_degilim", label: "Emin değilim" },
+          { value: "emin_degilim", label: "Not sure" },
         ],
       },
       { id: "cihaz_adedi", label: "Bağlanacak cihaz sayısı", type: "number", min: 0 },
@@ -2099,12 +2099,12 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         options: [
           { value: "devam", label: "Devam ediyor" },
           { value: "bitti", label: "Bitti" },
-          { value: "emin_degilim", label: "Emin değilim" },
+          { value: "emin_degilim", label: "Not sure" },
         ],
       },
       {
         id: "ek_not",
-        label: "Ek Notlar",
+        label: "Additional Notes",
         type: "textarea",
         placeholder: "Yedekleme, parola, aksesuar vb.",
       },
@@ -2155,7 +2155,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         type: "select",
         options: [
           { value: "evet", label: "Evet" },
-          { value: "hayir", label: "Hayır" },
+          { value: "hayir", label: "No" },
         ],
       },
       {
@@ -2171,7 +2171,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
     fields: [
       {
         id: "yapi_tipi",
-        label: "Yapı Tipi",
+        label: "Structure Type",
         type: "select",
         options: [
           { value: "apartman", label: "Apartman" },
@@ -2209,7 +2209,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         type: "select",
         options: [
           { value: "var", label: "Var (yenilenecek)" },
-          { value: "yok", label: "Yok" },
+          { value: "yok", label: "No" },
           { value: "gorusmek_istiyorum", label: "Görüşmek istiyorum" },
         ],
       },
@@ -2243,7 +2243,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
           { value: "ankastre_ocak", label: "Ankastre ocak" },
           { value: "evye", label: "Evye" },
           { value: "davlumbaz", label: "Davlumbaz çıkışı" },
-          { value: "diger", label: "Diğer" },
+          { value: "diger", label: "Other" },
         ],
       },
       { id: "adet", label: "Kesim adedi", type: "number", min: 1 },
@@ -2262,7 +2262,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         type: "select",
         options: [
           { value: "evet", label: "Evet" },
-          { value: "hayir", label: "Hayır" },
+          { value: "hayir", label: "No" },
         ],
       },
       {
@@ -2370,7 +2370,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
           { value: "koli", label: "Koli/ paket" },
           { value: "agir_esya", label: "Ağır eşyalar" },
           { value: "ofis", label: "Ofis ekipmanı" },
-          { value: "diger", label: "Diğer" },
+          { value: "diger", label: "Other" },
         ],
       },
       { id: "adet", label: "Yaklaşık Adet", type: "number", min: 1 },
@@ -2425,7 +2425,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
           { value: "motosiklet", label: "Motosiklet" },
           { value: "karavan", label: "Karavan" },
           { value: "tekne", label: "Tekne" },
-          { value: "diger", label: "Diğer" },
+          { value: "diger", label: "Other" },
         ],
         required: true,
       },
@@ -2471,7 +2471,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
       },
       {
         id: "notlar",
-        label: "Ek Notlar",
+        label: "Additional Notes",
         type: "textarea",
         placeholder: "Çekici erişimi, özel talimatlar vb.",
       },
@@ -2676,7 +2676,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
           { value: "banka", label: "Banka havalesi" },
           { value: "nakit", label: "Nakit teslim" },
           { value: "kapidan", label: "Kapıdan teslim" },
-          { value: "diger", label: "Diğer" },
+          { value: "diger", label: "Other" },
         ],
       },
       {
@@ -2715,7 +2715,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
           { value: "24s", label: "24 saat içinde" },
           { value: "48s", label: "48 saat" },
           { value: "3_5_gun", label: "3-5 gün" },
-          { value: "esnek", label: "Esnek" },
+          { value: "esnek", label: "Flexible" },
         ],
       },
       {
@@ -2765,7 +2765,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
           { value: "acil", label: "Acil (0-2 saat)" },
           { value: "aynı_gun", label: "Aynı gün" },
           { value: "ertesi_gun", label: "Ertesi gün" },
-          { value: "esnek", label: "Esnek" },
+          { value: "esnek", label: "Flexible" },
         ],
       },
       {
@@ -2804,7 +2804,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         label: "Depolama Süresi",
         type: "select",
         options: [
-          { value: "1_hafta", label: "1 hafta" },
+          { value: "1_hafta", label: "1 week" },
           { value: "1_ay", label: "1 ay" },
           { value: "3_ay", label: "3 ay" },
           { value: "6_ay_plus", label: "6 ay ve üzeri" },
@@ -2886,7 +2886,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         options: [
           { value: "en_hizli", label: "En hızlı olsun" },
           { value: "ekonomik", label: "Ekonomik çözüm" },
-          { value: "esnek", label: "Esnek" },
+          { value: "esnek", label: "Flexible" },
         ],
       },
       {
@@ -2908,7 +2908,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
           { value: "kopek", label: "Köpek" },
           { value: "kedi", label: "Kedi" },
           { value: "kus", label: "Kuş" },
-          { value: "diger", label: "Diğer" },
+          { value: "diger", label: "Other" },
         ],
         required: true,
       },
@@ -2976,7 +2976,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
           { value: "firin", label: "Fırın" },
           { value: "koltuk", label: "Koltuk / kanepe" },
           { value: "yatak", label: "Yatak / baza" },
-          { value: "diger", label: "Diğer" },
+          { value: "diger", label: "Other" },
         ],
         required: true,
       },
@@ -3078,7 +3078,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         options: [
           { value: "mesai_ici", label: "Mesai içi" },
           { value: "mesai_disi", label: "Mesai dışı / gece" },
-          { value: "hafta_sonu", label: "Hafta sonu" },
+          { value: "hafta_sonu", label: "Weekend" },
         ],
       },
     ],
@@ -3099,7 +3099,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
           { value: "acilis", label: "Açılış / gala" },
           { value: "kurumsal", label: "Kurumsal etkinlik" },
           { value: "dini", label: "Dini / kültürel" },
-          { value: "diger", label: "Diğer" },
+          { value: "diger", label: "Other" },
         ],
       },
       {
@@ -3910,7 +3910,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         options: [
           { value: "gunluk", label: "Günlük" },
           { value: "haftalik", label: "Haftalık" },
-          { value: "hafta_sonu", label: "Hafta sonu" },
+          { value: "hafta_sonu", label: "Weekend" },
           { value: "uzun_donem", label: "Uzun dönem" },
         ],
       },
@@ -3941,9 +3941,9 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         options: [
           { value: "binek", label: "Binek" },
           { value: "suv", label: "SUV" },
-          { value: "ticari", label: "Ticari" },
+          { value: "ticari", label: "Commercial" },
           { value: "motosiklet", label: "Motosiklet" },
-          { value: "diger", label: "Diğer" }
+          { value: "diger", label: "Other" }
         ]
       },
       {
@@ -3989,7 +3989,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
           { value: "dizel", label: "Dizel" },
           { value: "lpg", label: "LPG" },
           { value: "hibrit", label: "Hibrit" },
-          { value: "elektrik", label: "Elektrik" }
+          { value: "elektrik", label: "Electrical" }
         ]
       },
       {
@@ -4076,7 +4076,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         options: [
           { value: "acil", label: "Acil" },
           { value: "hafta_ici", label: "Bu hafta içinde" },
-          { value: "esnek", label: "Esnek" }
+          { value: "esnek", label: "Flexible" }
         ]
       },
       {
@@ -4109,7 +4109,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         options: [
           { value: "folyo", label: "Folyo kaplama" },
           { value: "seramik", label: "Seramik kaplama" },
-          { value: "boya", label: "Boya" },
+          { value: "boya", label: "Paint" },
           { value: "gocuk", label: "Boyasız göçük düzeltme" },
           { value: "cam_filmi", label: "Cam filmi" }
         ]
@@ -4193,7 +4193,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         type: "multiselect",
         options: [
           { value: "hafif", label: "Hafif" },
-          { value: "orta", label: "Orta" },
+          { value: "orta", label: "Medium" },
           { value: "agir", label: "Ağır" }
         ]
       },
@@ -4369,7 +4369,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         label: "Diagnostik cihaz bağlantısı",
         type: "select",
         options: [
-          { value: "gerekli", label: "Gerekli" },
+          { value: "gerekli", label: "Required" },
           { value: "gerekli_degil", label: "Gerekli değil" }
         ]
       },
@@ -4398,64 +4398,65 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         },
         {
           id: "lokasyon_bolge",
-          label: "Eyalet / Bölge",
+          label: "Province / Region",
           type: "text",
-          placeholder: "Örn. Ontario"
+          placeholder: "e.g. Ontario"
         },
         {
           id: "calisma_duzeni",
-          label: "Çalışma düzeni",
+          label: "Work Arrangement",
           type: "select",
           options: [
-            { value: "yerinde", label: "Yerinde" },
-            { value: "hibrit", label: "Hibrit" },
-            { value: "uzaktan", label: "Tam uzaktan" }
+            { value: "yerinde", label: "On-Site" },
+            { value: "hibrit", label: "Hybrid" },
+            { value: "uzaktan", label: "Remote" }
           ]
         },
         {
           id: "istihdam_turu",
-          label: "İstihdam türü",
+          label: "Working Style",
           type: "select",
           options: [
-            { value: "tam_zamanli", label: "Tam zamanlı" },
-            { value: "yari_zamanli", label: "Yarı zamanlı" },
-            { value: "donemsel", label: "Dönemsel / sezonluk" },
-            { value: "sozlesmeli", label: "Sözleşmeli" },
-            { value: "staj", label: "Staj" }
+            { value: "tam_zamanli", label: "Full-Time" },
+            { value: "yari_zamanli", label: "Part-Time" },
+            { value: "donemsel", label: "Seasonal / Temporary" },
+            { value: "sozlesmeli", label: "Contract" },
+            { value: "proje_bazli", label: "Project-Based" },
+            { value: "staj", label: "Internship" }
           ]
         },
         {
           id: "baslangic_tarihi",
-          label: "Başlangıç tarihi",
+          label: "Start Date",
           type: "text",
-          placeholder: "GG.AA.YYYY veya Esnek"
+          placeholder: "DD.MM.YYYY or Flexible"
         },
         {
           id: "ucret_tipi",
-          label: "Ücret tipi",
+          label: "Salary Type",
           type: "select",
           options: [
-            { value: "saatlik", label: "Saatlik" },
-            { value: "haftalik", label: "Haftalık" },
-            { value: "aylik", label: "Aylık" },
-            { value: "yillik", label: "Yıllık" }
+            { value: "saatlik", label: "Hourly" },
+            { value: "haftalik", label: "Weekly" },
+            { value: "aylik", label: "Monthly" },
+            { value: "yillik", label: "Yearly" }
           ]
         },
         {
           id: "ucret_min",
-          label: "Ücret (min)",
+          label: "Salary (min)",
           type: "number",
           min: 0
         },
         {
           id: "ucret_max",
-          label: "Ücret (max)",
+          label: "Salary (max)",
           type: "number",
           min: 0
         },
         {
           id: "para_birimi",
-          label: "Para birimi",
+          label: "Currency",
           type: "select",
           options: [
             { value: "cad", label: "CAD" }
@@ -4463,38 +4464,38 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         },
         {
           id: "pozisyon_ozet",
-          label: "Pozisyon özeti",
+          label: "Position Summary",
           type: "textarea",
-          placeholder: "Görevin genel amacı"
+          placeholder: "General purpose of the role"
         },
         {
           id: "sorumluluklar",
-          label: "Ana sorumluluklar",
+          label: "Key Responsibilities",
           type: "textarea",
-          placeholder: "Beklenen görevler"
+          placeholder: "Expected tasks"
         },
         {
           id: "yan_haklar",
-          label: "Yan haklar",
+          label: "Benefits",
           type: "textarea",
-          placeholder: "Ücretli izin, sağlık sigortası vb."
+          placeholder: "Paid leave, health insurance, etc."
         },
         {
           id: "iletisim_email",
-          label: "İletişim e-posta",
+          label: "Contact Email",
           type: "text",
-          placeholder: "hr@ornek.com"
+          placeholder: "hr@example.com"
         },
         {
           id: "iletisim_telefon",
-          label: "İletişim telefonu",
+          label: "Contact Phone",
           type: "text",
           placeholder: "+1 416 ..."
         }
       ]
     },
-  job_schedule: {
-      label: "Çalışma Zamanı",
+    job_schedule: {
+      label: "Working Hours",
       fields: [
         {
           id: "vardiya_turleri",
@@ -4503,9 +4504,9 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
           options: [
             { value: "gunduz", label: "Gündüz" },
             { value: "gece", label: "Gece" },
-            { value: "hafta_sonu", label: "Hafta sonu" },
+            { value: "hafta_sonu", label: "Weekend" },
             { value: "tatil", label: "Resmi tatil" },
-            { value: "esnek", label: "Esnek" }
+            { value: "esnek", label: "Flexible" }
           ]
         },
         {
@@ -4527,9 +4528,9 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
           label: "Fazla mesai",
           type: "select",
           options: [
-            { value: "zorunlu", label: "Zorunlu" },
+            { value: "zorunlu", label: "Required" },
             { value: "opsiyonel", label: "Opsiyonel" },
-            { value: "yok", label: "Yok" }
+            { value: "yok", label: "No" }
           ]
         },
         {
@@ -4552,153 +4553,153 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
       ]
     },
   job_requirements: {
-      label: "Gereklilikler",
+      label: "Requirements",
       fields: [
         {
           id: "deneyim_yili",
-          label: "Minimum deneyim (yıl)",
+          label: "Minimum Experience (years)",
           type: "number",
           min: 0
         },
         {
           id: "egitim_durumu",
-          label: "Eğitim seviyesi",
+          label: "Education Level",
           type: "select",
           options: [
-            { value: "lise", label: "Lise" },
-            { value: "onlisans", label: "Ön lisans" },
-            { value: "lisans", label: "Lisans" },
-            { value: "yuksek_lisans", label: "Yüksek lisans" },
-            { value: "doktora", label: "Doktora" },
-            { value: "sertifika", label: "Sertifika / Ustalık" }
+            { value: "lise", label: "High School" },
+            { value: "onlisans", label: "Associate Degree" },
+            { value: "lisans", label: "Bachelor's Degree" },
+            { value: "yuksek_lisans", label: "Master's Degree" },
+            { value: "doktora", label: "PhD" },
+            { value: "sertifika", label: "Certificate / Trade License" }
           ]
         },
         {
           id: "sertifikalar",
-          label: "Zorunlu sertifikalar",
+          label: "Required Certifications",
           type: "textarea",
-          placeholder: "Mesleki belge, ruhsat"
+          placeholder: "Professional license, permit"
         },
         {
           id: "diller",
-          label: "Gerekli diller",
+          label: "Required Languages",
           type: "multiselect",
           options: [
-            { value: "turkce", label: "Türkçe" },
-            { value: "ingilizce", label: "İngilizce" },
-            { value: "fransizca", label: "Fransızca" },
-            { value: "ispanyolca", label: "İspanyolca" },
-            { value: "diger", label: "Diğer" }
+            { value: "turkce", label: "Turkish" },
+            { value: "ingilizce", label: "English" },
+            { value: "fransizca", label: "French" },
+            { value: "ispanyolca", label: "Spanish" },
+            { value: "diger", label: "Other" }
           ]
         },
         {
           id: "guvenlik_taramasi",
-          label: "Güvenlik / sabıka kontrolü",
+          label: "Security / Background Check",
           type: "select",
           options: [
-            { value: "gerekli", label: "Gerekli" },
-            { value: "istege_bagli", label: "İsteğe bağlı" },
-            { value: "gerekmiyor", label: "Gerekli değil" }
+            { value: "gerekli", label: "Required" },
+            { value: "istege_bagli", label: "Optional" },
+            { value: "gerekmiyor", label: "Not Required" }
           ]
         },
         {
           id: "beceriler",
-          label: "Öne çıkan beceriler",
+          label: "Key Skills",
           type: "textarea",
-          placeholder: "Teknik ve sosyal beceriler"
+          placeholder: "Technical and social skills"
         }
       ]
     },
   job_hospitality: {
-      label: "Turizm / Ağırlama",
+      label: "Hospitality / Tourism",
       fields: [
         {
           id: "mekan_tipi",
-          label: "Mekan tipi",
+          label: "Venue Type",
           type: "select",
           options: [
-            { value: "restoran", label: "Restoran" },
-            { value: "otel", label: "Otel" },
-            { value: "kafe", label: "Kafe" },
-            { value: "bar", label: "Bar / gece kulübü" },
-            { value: "etkinlik", label: "Etkinlik / catering" }
+            { value: "restoran", label: "Restaurant" },
+            { value: "otel", label: "Hotel" },
+            { value: "kafe", label: "Cafe" },
+            { value: "bar", label: "Bar / Nightclub" },
+            { value: "etkinlik", label: "Event / Catering" }
           ]
         },
         {
           id: "servis_stili",
-          label: "Servis stili",
+          label: "Service Style",
           type: "multiselect",
           options: [
-            { value: "masa", label: "Masa servisi" },
-            { value: "self_servis", label: "Self-servis" },
-            { value: "buffet", label: "Açık büfe" },
-            { value: "oda_servisi", label: "Oda servisi" }
+            { value: "masa", label: "Table Service" },
+            { value: "self_servis", label: "Self-Service" },
+            { value: "buffet", label: "Buffet" },
+            { value: "oda_servisi", label: "Room Service" }
           ]
         },
         {
           id: "alkol_yetkisi",
-          label: "Alkol servis yetkisi",
+          label: "Alcohol Service License",
           type: "select",
           options: [
-            { value: "zorunlu", label: "Zorunlu" },
-            { value: "tercih", label: "Tercihen" },
-            { value: "gerekmiyor", label: "Gerekmiyor" }
+            { value: "zorunlu", label: "Required" },
+            { value: "tercih", label: "Preferred" },
+            { value: "gerekmiyor", label: "Not Required" }
           ]
         },
         {
           id: "pos_deneyimi",
-          label: "POS / kasa deneyimi",
+          label: "POS / Cash Register Experience",
           type: "select",
           options: [
-            { value: "zorunlu", label: "Zorunlu" },
-            { value: "tercih", label: "Tercihen" },
-            { value: "gerekmiyor", label: "Gerekmiyor" }
+            { value: "zorunlu", label: "Required" },
+            { value: "tercih", label: "Preferred" },
+            { value: "gerekmiyor", label: "Not Required" }
           ]
         },
         {
           id: "uniform",
-          label: "Üniforma",
+          label: "Uniform",
           type: "select",
           options: [
-            { value: "sirket_saglar", label: "Şirket sağlar" },
-            { value: "calisan_saglar", label: "Çalışan sağlar" }
+            { value: "sirket_saglar", label: "Company Provides" },
+            { value: "calisan_saglar", label: "Employee Provides" }
           ]
         }
       ]
     },
   job_healthcare: {
-      label: "Sağlık Hizmetleri",
+      label: "Healthcare Services",
       fields: [
         {
           id: "kurum_turu",
-          label: "Kurum türü",
+          label: "Institution Type",
           type: "select",
           options: [
-            { value: "hastane", label: "Hastane" },
-            { value: "klinik", label: "Klinik" },
-            { value: "bakim_evi", label: "Bakım evi" },
-            { value: "evde_bakim", label: "Evde bakım" }
+            { value: "hastane", label: "Hospital" },
+            { value: "klinik", label: "Clinic" },
+            { value: "bakim_evi", label: "Care Home" },
+            { value: "evde_bakim", label: "Home Care" }
           ]
         },
         {
           id: "hasta_grubu",
-          label: "Hasta / danışan grubu",
+          label: "Patient / Client Group",
           type: "multiselect",
           options: [
-            { value: "yenidogan", label: "Yenidoğan" },
-            { value: "cocuk", label: "Çocuk" },
-            { value: "yetiskin", label: "Yetişkin" },
-            { value: "yasli", label: "Yaşlı" }
+            { value: "yenidogan", label: "Newborn" },
+            { value: "cocuk", label: "Children" },
+            { value: "yetiskin", label: "Adult" },
+            { value: "yasli", label: "Elderly" }
           ]
         },
         {
           id: "lisans_durumu",
-          label: "Lisans / ruhsat durumu",
+          label: "License / Permit Status",
           type: "select",
           options: [
-            { value: "gecerli", label: "Geçerli" },
-            { value: "basvuru_asamasinda", label: "Başvuru aşamasında" },
-            { value: "gerekmiyor", label: "Gerekmiyor" }
+            { value: "gecerli", label: "Valid" },
+            { value: "basvuru_asamasinda", label: "Application in Progress" },
+            { value: "gerekmiyor", label: "Not Required" }
           ]
         },
         {
@@ -4755,7 +4756,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
           type: "select",
           options: [
             { value: "evet", label: "Evet" },
-            { value: "hayir", label: "Hayır" },
+            { value: "hayir", label: "No" },
             { value: "opsiyonel", label: "Opsiyonel" }
           ]
         }
@@ -4932,7 +4933,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
           label: "Çalışma alanı",
           type: "select",
           options: [
-            { value: "salon", label: "Salon" },
+            { value: "salon", label: "Living Room" },
             { value: "mobil", label: "Mobil" },
             { value: "ev", label: "Ev" }
           ]
@@ -4957,9 +4958,9 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
           label: "Güvenlik / izin düzeyi",
           type: "select",
           options: [
-            { value: "yok", label: "Yok" },
+            { value: "yok", label: "No" },
             { value: "talep", label: "Talep edilecek" },
-            { value: "var", label: "Var" }
+            { value: "var", label: "Yes" }
           ]
         },
         {
@@ -4967,9 +4968,9 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
           label: "Silah ruhsatı",
           type: "select",
           options: [
-            { value: "zorunlu", label: "Zorunlu" },
-            { value: "tercih", label: "Tercihen" },
-            { value: "gerekmiyor", label: "Gerekmiyor" }
+            { value: "zorunlu", label: "Required" },
+            { value: "tercih", label: "Preferred" },
+            { value: "gerekmiyor", label: "Not Required" }
           ]
         },
         {
@@ -5022,7 +5023,7 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         options: [
           { value: "gecerli", label: "Geçerli" },
           { value: "planli", label: "Planlı" },
-          { value: "gerekmiyor", label: "Gerekmiyor" }
+          { value: "gerekmiyor", label: "Not Required" }
         ]
       }
     ]
@@ -5056,8 +5057,8 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         label: "Forklift / ekipman sertifikası",
         type: "select",
         options: [
-          { value: "var", label: "Var" },
-          { value: "yok", label: "Yok" },
+          { value: "var", label: "Yes" },
+          { value: "yok", label: "No" },
           { value: "alinacak", label: "Alınabilir" }
         ]
       },
@@ -5072,9 +5073,9 @@ export const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
         label: "Gece vardiyası",
         type: "select",
         options: [
-          { value: "zorunlu", label: "Zorunlu" },
+          { value: "zorunlu", label: "Required" },
           { value: "opsiyonel", label: "Opsiyonel" },
-          { value: "yok", label: "Yok" }
+          { value: "yok", label: "No" }
         ]
       }
     ]

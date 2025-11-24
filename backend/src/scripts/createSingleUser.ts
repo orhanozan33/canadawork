@@ -32,7 +32,17 @@ async function main() {
         },
       },
     },
-    include: { profile: true },
+    select: {
+      id: true,
+      email: true,
+      profile: {
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+        },
+      },
+    },
   });
 
   // eslint-disable-next-line no-console

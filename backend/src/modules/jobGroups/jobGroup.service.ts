@@ -138,7 +138,7 @@ export async function updateJobGroup(id: number, data: UpdateJobGroupInput) {
   }
 
   if (data.isActive !== undefined) {
-    updateData.isActive = data.isActive;
+    updateData.isActive = data.isActive ?? undefined;
   }
 
   if (data.slug !== undefined || data.name !== undefined) {

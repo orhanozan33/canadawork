@@ -3,6 +3,7 @@ import {
   createJobService,
   deleteJobService,
   getPopularServicesByGroup,
+  getServiceMembers,
   listAdminJobServices,
   listPublicJobServices,
   toggleJobService,
@@ -82,5 +83,22 @@ export const JobServiceController = {
     
     const services = await getPopularServicesByGroup(groupSlug, limit);
     res.json({ services });
+  },
+
+  getMembers: async (req: Request, res: Response) => {
+    try {
+      const serviceName = typeof req.query.serviceName === "string" ? req.query.serviceName : undefined;
+      const categoryGroup = typeof req.query.categoryGroup === "string" ? req.query.categoryGroup : undefined;
+
+      if (!serviceName) {
+        return res.status(400).json({ message: "Service name is required" });
+      }
+
+      const result = await getServiceMembers(serviceName, categoryGroup);
+      res.json(result);
+    } catch (error) {
+      console.error("Error getting service members:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
   },
 };

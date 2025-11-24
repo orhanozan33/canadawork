@@ -5,7 +5,7 @@ export const layoutSectionSchema = z.object({
   type: z.enum(["hero", "categories", "howItWorks", "featured", "testimonials", "faq", "app", "custom"]),
   title: z.string().min(1),
   enabled: z.boolean().default(true),
-  settings: z.record(z.unknown()).optional(),
+  settings: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const layoutUpdateSchema = z.object({

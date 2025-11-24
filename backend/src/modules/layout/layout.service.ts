@@ -31,7 +31,7 @@ export async function getPageLayout(key: string) {
     data: {
       key,
       title: fallback.title,
-      layout: fallback.layout,
+      layout: JSON.parse(JSON.stringify(fallback.layout)) as Prisma.InputJsonValue,
     },
     select: layoutSelect,
   });
@@ -42,12 +42,12 @@ export async function updatePageLayout(key: string, data: { title: string; layou
     where: { key },
     update: {
       title: data.title,
-      layout: data.layout as unknown as Prisma.InputJsonValue,
+      layout: JSON.parse(JSON.stringify(data.layout)) as Prisma.InputJsonValue,
     },
     create: {
       key,
       title: data.title,
-      layout: data.layout as unknown as Prisma.InputJsonValue,
+      layout: JSON.parse(JSON.stringify(data.layout)) as Prisma.InputJsonValue,
     },
     select: layoutSelect,
   });

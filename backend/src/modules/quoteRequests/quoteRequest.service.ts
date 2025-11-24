@@ -2,6 +2,8 @@ import { Prisma, QuoteOfferType, Role, CategoryGroup, ServiceRequestStatus, Quot
 import { prisma } from "../../core/prisma";
 import { queueNotification } from "../notifications/notification.service";
 import { createServiceRequest } from "../requests/request.service";
+import { sendQuoteRequestEmailToProvider } from "../../services/emailService";
+import { env } from "../../core/env";
 
 const GROUP_SLUG_TO_CATEGORY: Partial<Record<string, CategoryGroup>> = {
   temizlik: CategoryGroup.TEMIZLIK,
@@ -29,12 +31,12 @@ export type QuoteFieldsInput = Record<string, unknown> | null | undefined;
 
 function toInputJson(value: unknown): Prisma.InputJsonValue {
   if (value === null || value === undefined) {
-    return Prisma.JsonNull;
+    return Prisma.JsonNull as unknown as Prisma.InputJsonValue;
   }
   try {
     return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
   } catch {
-    return Prisma.JsonNull;
+    return Prisma.JsonNull as unknown as Prisma.InputJsonValue;
   }
 }
 
@@ -108,6 +110,7 @@ function normalizeOfferPrice(raw?: unknown) {
 
 type JobGroupRecord = Awaited<ReturnType<typeof prisma.jobGroup.findUnique>>;
 type JobServiceRecord = Awaited<ReturnType<typeof prisma.jobService.findUnique>>;
+type JobServiceWithGroup = Awaited<ReturnType<typeof prisma.jobService.findUnique<{ where: { id: number }, include: { group: true } }>>> | null;
 type QuoteRequestWithRelations = Prisma.QuoteRequestGetPayload<{
   include: {
     group: true;
@@ -132,11 +135,30 @@ type QuoteRequestWithRelations = Prisma.QuoteRequestGetPayload<{
     };
   };
 }>;
+// QuoteRequestCustomerRecord type - using flexible type to match actual select/include usage
 export type QuoteRequestCustomerRecord = Prisma.QuoteRequestGetPayload<{
   include: {
     customer: {
-      include: {
-        profile: true;
+      select: {
+        id: true;
+        email: true;
+        profile: {
+          select: {
+            id: true;
+            firstName: true;
+            lastName: true;
+            province: true;
+            city: true;
+            district: true;
+            neighborhood: true;
+            addressLine: true;
+            postalCode: true;
+            avatarUrl: true;
+            userId: true;
+            country: true;
+            bio: true;
+          };
+        };
       };
     };
     service: {
@@ -151,8 +173,26 @@ export type QuoteRequestCustomerRecord = Prisma.QuoteRequestGetPayload<{
         offers: {
           include: {
             provider: {
-              include: {
-                profile: true;
+              select: {
+                id: true;
+                email: true;
+                profile: {
+                  select: {
+                    id: true;
+                    firstName: true;
+                    lastName: true;
+                    province: true;
+                    city: true;
+                    district: true;
+                    neighborhood: true;
+                    addressLine: true;
+                    postalCode: true;
+                    avatarUrl: true;
+                    userId: true;
+                    country: true;
+                    bio: true;
+                  };
+                };
               };
             };
           };
@@ -160,7 +200,28 @@ export type QuoteRequestCustomerRecord = Prisma.QuoteRequestGetPayload<{
       };
     };
   };
-}>;
+}> & {
+  // Override customer type to match actual select usage
+  customer: {
+    id: string;
+    email: string;
+    profile: {
+      id: string;
+      firstName: string;
+      lastName: string;
+      province: string | null;
+      city: string | null;
+      district: string | null;
+      neighborhood: string | null;
+      addressLine: string | null;
+      postalCode: string | null;
+      avatarUrl: string | null;
+      userId: string;
+      country: string | null;
+      bio: string | null;
+    } | null;
+  } | null;
+};
 
 type QuoteRequestWithProviderOffers = Prisma.QuoteRequestGetPayload<{
   include: {
@@ -205,8 +266,22 @@ export async function listQuoteRequestsForCustomerOffers(customerId: string): Pr
           offers: {
             include: {
               provider: {
-                include: {
-                  profile: true,
+                select: {
+                  id: true,
+                  email: true,
+                  profile: {
+                    select: {
+                      id: true,
+                      firstName: true,
+                      lastName: true,
+                      province: true,
+                      city: true,
+                      district: true,
+                      neighborhood: true,
+                      addressLine: true,
+                      postalCode: true,
+                    },
+                  },
                 },
               },
             },
@@ -230,7 +305,14 @@ function resolveCategoryGroupFromSlug(slug?: string | null): CategoryGroup | nul
 }
 
 function extractJsonObject(value: Prisma.JsonValue | null | undefined): Record<string, unknown> | null {
-  if (!value || value === Prisma.JsonNull) {
+  if (!value) {
+    return null;
+  }
+  // Check for JsonNull and DbNull - use type assertion to avoid TypeScript error
+  const valueAny = value as any;
+  if (valueAny === Prisma.JsonNull || valueAny === Prisma.DbNull || 
+      (typeof valueAny === "object" && valueAny !== null && valueAny.prisma__type === "JsonNull") ||
+      (typeof valueAny === "object" && valueAny !== null && valueAny.prisma__type === "DbNull")) {
     return null;
   }
   if (typeof value === "object" && value !== null && !Array.isArray(value)) {
@@ -251,9 +333,9 @@ function getStringField(source: Record<string, unknown> | null, key: string): st
 }
 
 function buildQuoteNotificationPayload(params: {
-  record: QuoteRequestWithRelations;
-  group: JobGroupRecord;
-  service: JobServiceRecord;
+  record: QuoteRequestWithRelations | any;
+  group: JobGroupRecord | null;
+  service: JobServiceWithGroup | null;
   input?: CreateQuoteRequestInput;
 }): Record<string, unknown> {
   const { record, group, service, input } = params;
@@ -285,6 +367,9 @@ function buildQuoteNotificationPayload(params: {
   const payloadAddress = address ? JSON.parse(JSON.stringify(address)) : null;
 
   const offerPriceValue = record.offerPrice ? Number(record.offerPrice) : derivedInput.offer?.price ?? null;
+  
+  // Teklif sayısını hesapla
+  const offerCount = record.serviceRequest?.offers?.length ?? 0;
 
   return {
     trackingCode: record.trackingCode,
@@ -292,6 +377,7 @@ function buildQuoteNotificationPayload(params: {
     serviceRequestId: record.serviceRequestId ?? record.serviceRequest?.id ?? null,
     serviceRequestStatus: record.serviceRequest?.status ?? null,
     serviceRequestTitle: record.serviceRequest?.title ?? null,
+    offerCount,
     serviceTitle:
       service?.name ??
       derivedInput.serviceLabel ??
@@ -337,10 +423,10 @@ async function queueQuoteNotificationForProvider(providerId: string, payload: Re
   ]);
 }
 
-async function notifyProvidersForQuoteRequest(params: {
+export async function notifyProvidersForQuoteRequest(params: {
   record: QuoteRequestWithRelations;
   group: JobGroupRecord;
-  service: JobServiceRecord;
+  service: JobServiceWithGroup;
   input?: CreateQuoteRequestInput;
   providerIds?: string[];
 }) {
@@ -353,10 +439,17 @@ async function notifyProvidersForQuoteRequest(params: {
       return;
     }
 
-    let providers: { id: string }[];
+    let providers: { id: string; email: string | null; username: string | null }[];
     if (providerIds && providerIds.length) {
       const unique = Array.from(new Set(providerIds));
-      providers = unique.map((id) => ({ id }));
+      providers = await prisma.user.findMany({
+        where: {
+          id: { in: unique },
+          isActive: true,
+          role: Role.PROVIDER,
+        },
+        select: { id: true, email: true, username: true },
+      });
     } else {
       providers = await prisma.user.findMany({
         where: {
@@ -374,7 +467,7 @@ async function notifyProvidersForQuoteRequest(params: {
               }
             : {}),
         },
-        select: { id: true },
+        select: { id: true, email: true, username: true },
       });
     }
 
@@ -383,7 +476,98 @@ async function notifyProvidersForQuoteRequest(params: {
     }
 
     const payload = buildQuoteNotificationPayload({ record, group, service, input });
-    await Promise.all(providers.map((provider) => queueQuoteNotificationForProvider(provider.id, payload)));
+    
+    // Notification ve e-posta gönder
+    await Promise.all(
+      providers.map(async (provider) => {
+        // In-app notification
+        await queueQuoteNotificationForProvider(provider.id, payload);
+        
+        // ⚠️ E-POSTA GÖNDERME GEÇİCİ OLARAK DEVRE DIŞI
+        // E-posta gönder (e-posta adresi varsa) - ŞİMDİLİK DEVRE DIŞI
+        /*
+        if (provider.email) {
+          try {
+            const serviceTitle = 
+              typeof payload.serviceTitle === "string" ? payload.serviceTitle :
+              service?.name ?? 
+              group?.name ?? 
+              "Yeni İş Talebi";
+            
+            const categoryLabel = 
+              typeof payload.categoryLabel === "string" ? payload.categoryLabel :
+              group?.name ?? 
+              service?.group?.name ?? 
+              "Genel";
+            
+            const description = 
+              typeof payload.note === "string" ? payload.note :
+              typeof payload.adDescription === "string" ? payload.adDescription :
+              "";
+            
+            const locationParts: string[] = [];
+            if (typeof payload.city === "string") locationParts.push(payload.city);
+            if (typeof payload.district === "string") locationParts.push(payload.district);
+            if (typeof payload.neighborhood === "string") locationParts.push(payload.neighborhood);
+            const location = locationParts.length > 0 ? locationParts.join(", ") : "";
+            
+            const budget = 
+              typeof payload.offerPrice === "number" 
+                ? `${payload.offerPrice} CAD`
+                : typeof payload.offerPrice === "string"
+                ? `${payload.offerPrice} CAD`
+                : undefined;
+            
+            const requestDate = 
+              typeof payload.createdAt === "string"
+                ? new Date(payload.createdAt).toLocaleDateString("tr-TR", {
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                  })
+                : new Date().toLocaleDateString("tr-TR", {
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                  });
+            
+            const trackingCode = 
+              typeof payload.trackingCode === "string" ? payload.trackingCode : undefined;
+            
+            const requestUrl = `${env.APP_URL}/ilan/${record.trackingCode || record.id}`;
+            
+            // Get provider's preferred language (default to "tr" since preferredLanguage column doesn't exist)
+            // const providerUser = await prisma.user.findUnique({
+            //   where: { id: provider.id },
+            //   select: { preferredLanguage: true },
+            // });
+            const providerLanguage = "tr"; // Default to Turkish since preferredLanguage column doesn't exist in DB
+            
+            await sendQuoteRequestEmailToProvider(
+              provider.email,
+              provider.username,
+              {
+                providerName: provider.username || "Değerli Usta",
+                serviceTitle,
+                categoryLabel,
+                description,
+                location,
+                budget,
+                requestDate,
+                trackingCode,
+                requestUrl,
+              },
+              providerLanguage
+            );
+          } catch (emailError) {
+            console.error(`E-posta gönderme hatası (${provider.email}):`, emailError);
+            // E-posta hatası notification'ı engellemez
+          }
+        }
+        */
+        console.log(`📧 E-posta gönderme devre dışı - Provider: ${provider.email || provider.id}`);
+      })
+    );
   } catch (error) {
     console.error("Quote request notification failed", error);
   }
@@ -392,7 +576,7 @@ async function notifyProvidersForQuoteRequest(params: {
 async function notifyProvidersOfReactivatedRequest(params: {
   record: QuoteRequestWithRelations;
   group: JobGroupRecord;
-  service: JobServiceRecord;
+  service: JobServiceWithGroup;
   input?: CreateQuoteRequestInput;
   providerIds: string[];
 }) {
@@ -411,7 +595,7 @@ async function notifyProvidersOfReactivatedRequest(params: {
     }
     const payload = {
       ...buildQuoteNotificationPayload({ record, group, service, input }),
-      message: "Bu ilan tekrar aktifleştirildi. Yeni bir teklif gönderebilirsiniz.",
+      message: "This listing has been reactivated. You can send a new offer.",
       reason: "REACTIVATED",
     };
     await Promise.all(
@@ -447,7 +631,7 @@ export async function createQuoteRequestRecord(input: CreateQuoteRequestInput) {
   // Otomatik ServiceRequest oluşturma devre dışı bırakıldı
   // Bu mekanizma her QuoteRequest için ayrı bir ServiceRequest oluşturuyordu
   // ve kullanıcıların beklenmedik ilanlar görmesine neden oluyordu
-  let serviceRequest: Awaited<ReturnType<typeof createServiceRequestFromQuote>> | null = null;
+  let serviceRequest: any = null;
   // if (input.customerId) {
   //   try {
   //     serviceRequest = await createServiceRequestFromQuote({
@@ -478,7 +662,7 @@ export async function createQuoteRequestRecord(input: CreateQuoteRequestInput) {
       groupId: group?.id ?? null,
       serviceId: service?.id ?? null,
       customerId: input.customerId ?? null,
-      serviceRequestId: serviceRequest?.id ?? null,
+      serviceRequestId: serviceRequest && serviceRequest.id ? String(serviceRequest.id) : null,
       offerType,
       offerPrice,
       scheduleStart,
@@ -504,8 +688,22 @@ export async function createQuoteRequestRecord(input: CreateQuoteRequestInput) {
           offers: {
             include: {
               provider: {
-                include: {
-                  profile: true,
+                select: {
+                  id: true,
+                  email: true,
+                  profile: {
+                    select: {
+                      id: true,
+                      firstName: true,
+                      lastName: true,
+                      province: true,
+                      city: true,
+                      district: true,
+                      neighborhood: true,
+                      addressLine: true,
+                      postalCode: true,
+                    },
+                  },
                 },
               },
             },
@@ -528,8 +726,26 @@ export async function listQuoteRequestsByCustomer(customerId: string): Promise<Q
       where: { customerId },
       include: {
         customer: {
-          include: {
-            profile: true,
+          select: {
+            id: true,
+            email: true,
+            profile: {
+              select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                province: true,
+                city: true,
+                district: true,
+                neighborhood: true,
+                addressLine: true,
+                postalCode: true,
+                avatarUrl: true,
+                userId: true,
+                country: true,
+                bio: true,
+              },
+            },
           },
         },
         service: {
@@ -544,8 +760,26 @@ export async function listQuoteRequestsByCustomer(customerId: string): Promise<Q
             offers: {
               include: {
                 provider: {
-                  include: {
-                    profile: true,
+                  select: {
+                    id: true,
+                    email: true,
+                    profile: {
+                      select: {
+                        id: true,
+                        firstName: true,
+                        lastName: true,
+                        province: true,
+                        city: true,
+                        district: true,
+                        neighborhood: true,
+                        addressLine: true,
+                        postalCode: true,
+                        avatarUrl: true,
+                        userId: true,
+                        country: true,
+                        bio: true,
+                      },
+                    },
                   },
                 },
               },
@@ -577,6 +811,29 @@ export async function getQuoteRequestForCustomer(params: {
   const record = await prisma.quoteRequest.findUnique({
     where: { id },
     include: {
+      customer: {
+        select: {
+          id: true,
+          email: true,
+          profile: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              province: true,
+              city: true,
+              district: true,
+              neighborhood: true,
+              addressLine: true,
+              postalCode: true,
+              avatarUrl: true,
+              userId: true,
+              country: true,
+              bio: true,
+            },
+          },
+        },
+      },
       service: {
         include: {
           group: true,
@@ -589,8 +846,22 @@ export async function getQuoteRequestForCustomer(params: {
           offers: {
             include: {
               provider: {
-                include: {
-                  profile: true,
+                select: {
+                  id: true,
+                  email: true,
+                  profile: {
+                    select: {
+                      id: true,
+                      firstName: true,
+                      lastName: true,
+                      province: true,
+                      city: true,
+                      district: true,
+                      neighborhood: true,
+                      addressLine: true,
+                      postalCode: true,
+                    },
+                  },
                 },
               },
             },
@@ -639,8 +910,26 @@ export async function getQuoteRequestPublic(params: {
     where: where as { id: bigint } | { trackingCode: string },
     include: {
       customer: {
-        include: {
-          profile: true,
+        select: {
+          id: true,
+          email: true,
+          profile: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              province: true,
+              city: true,
+              district: true,
+              neighborhood: true,
+              addressLine: true,
+              postalCode: true,
+              avatarUrl: true,
+              userId: true,
+              country: true,
+              bio: true,
+            },
+          },
         },
       },
       service: {
@@ -655,8 +944,22 @@ export async function getQuoteRequestPublic(params: {
           offers: {
             include: {
               provider: {
-                include: {
-                  profile: true,
+                select: {
+                  id: true,
+                  email: true,
+                  profile: {
+                    select: {
+                      id: true,
+                      firstName: true,
+                      lastName: true,
+                      province: true,
+                      city: true,
+                      district: true,
+                      neighborhood: true,
+                      addressLine: true,
+                      postalCode: true,
+                    },
+                  },
                 },
               },
             },
@@ -706,8 +1009,22 @@ export async function updateQuoteRequestDetails(params: {
           offers: {
             include: {
               provider: {
-                include: {
-                  profile: true,
+                select: {
+                  id: true,
+                  email: true,
+                  profile: {
+                    select: {
+                      id: true,
+                      firstName: true,
+                      lastName: true,
+                      province: true,
+                      city: true,
+                      district: true,
+                      neighborhood: true,
+                      addressLine: true,
+                      postalCode: true,
+                    },
+                  },
                 },
               },
             },
@@ -823,8 +1140,22 @@ export async function updateQuoteRequestDetails(params: {
           offers: {
             include: {
               provider: {
-                include: {
-                  profile: true,
+                select: {
+                  id: true,
+                  email: true,
+                  profile: {
+                    select: {
+                      id: true,
+                      firstName: true,
+                      lastName: true,
+                      province: true,
+                      city: true,
+                      district: true,
+                      neighborhood: true,
+                      addressLine: true,
+                      postalCode: true,
+                    },
+                  },
                 },
               },
             },
@@ -865,8 +1196,22 @@ export async function cancelQuoteRequest(params: {
           offers: {
             include: {
               provider: {
-                include: {
-                  profile: true,
+                select: {
+                  id: true,
+                  email: true,
+                  profile: {
+                    select: {
+                      id: true,
+                      firstName: true,
+                      lastName: true,
+                      province: true,
+                      city: true,
+                      district: true,
+                      neighborhood: true,
+                      addressLine: true,
+                      postalCode: true,
+                    },
+                  },
                 },
               },
             },
@@ -919,8 +1264,22 @@ export async function cancelQuoteRequest(params: {
           offers: {
             include: {
               provider: {
-                include: {
-                  profile: true,
+                select: {
+                  id: true,
+                  email: true,
+                  profile: {
+                    select: {
+                      id: true,
+                      firstName: true,
+                      lastName: true,
+                      province: true,
+                      city: true,
+                      district: true,
+                      neighborhood: true,
+                      addressLine: true,
+                      postalCode: true,
+                    },
+                  },
                 },
               },
             },
@@ -950,6 +1309,29 @@ export async function updateQuoteRequestActiveState(params: {
   const record = await prisma.quoteRequest.findUnique({
     where: { id },
     include: {
+      customer: {
+        select: {
+          id: true,
+          email: true,
+          profile: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              province: true,
+              city: true,
+              district: true,
+              neighborhood: true,
+              addressLine: true,
+              postalCode: true,
+              avatarUrl: true,
+              userId: true,
+              country: true,
+              bio: true,
+            },
+          },
+        },
+      },
       service: {
         include: {
           group: true,
@@ -962,8 +1344,22 @@ export async function updateQuoteRequestActiveState(params: {
           offers: {
             include: {
               provider: {
-                include: {
-                  profile: true,
+                select: {
+                  id: true,
+                  email: true,
+                  profile: {
+                    select: {
+                      id: true,
+                      firstName: true,
+                      lastName: true,
+                      province: true,
+                      city: true,
+                      district: true,
+                      neighborhood: true,
+                      addressLine: true,
+                      postalCode: true,
+                    },
+                  },
                 },
               },
             },
@@ -984,32 +1380,32 @@ export async function updateQuoteRequestActiveState(params: {
   const previousOfferProviderIds =
     active && record.serviceRequest
       ? record.serviceRequest.offers
-          .filter((offer) =>
-            [OfferStatus.SUBMITTED, OfferStatus.UNDER_REVIEW, OfferStatus.DECLINED, OfferStatus.APPROVED].includes(
-              offer.status,
-            ),
-          )
+          .filter((offer) => {
+            const statuses: OfferStatus[] = [OfferStatus.SUBMITTED, OfferStatus.UNDER_REVIEW, OfferStatus.DECLINED, OfferStatus.APPROVED];
+            return statuses.includes(offer.status);
+          })
           .map((offer) => offer.providerId)
           .filter((providerId): providerId is string => Boolean(providerId))
       : [];
   if (active && !serviceRequest) {
     const derivedInput = deriveQuoteInputFromRecord(record);
-    serviceRequest = await createServiceRequestFromQuote({
+    const createdServiceRequest = await createServiceRequestFromQuote({
       customerId: userId,
       trackingCode: record.trackingCode,
       input: derivedInput,
       group: record.group,
       service: record.service,
     });
+    serviceRequest = createdServiceRequest as any;
   }
 
-  const operations = [] as Parameters<typeof prisma.$transaction>[0];
+  const operations: Array<Prisma.PrismaPromise<unknown>> = [];
 
   if (active) {
     if (serviceRequest) {
       operations.push(
         prisma.serviceRequest.update({
-          where: { id: serviceRequest.id },
+          where: { id: String(serviceRequest.id) },
           data: {
             status: ServiceRequestStatus.PUBLISHED,
             publishedAt: serviceRequest.publishedAt ?? new Date(),
@@ -1022,7 +1418,7 @@ export async function updateQuoteRequestActiveState(params: {
         where: { id },
         data: {
           status: QuoteRequestStatus.IN_PROGRESS,
-          serviceRequestId: serviceRequest?.id ?? record.serviceRequestId,
+          serviceRequestId: serviceRequest ? String(serviceRequest.id) : record.serviceRequestId,
         },
       }),
     );
@@ -1030,7 +1426,7 @@ export async function updateQuoteRequestActiveState(params: {
     if (serviceRequest) {
       operations.push(
         prisma.serviceRequest.update({
-          where: { id: serviceRequest.id },
+          where: { id: String(serviceRequest.id) },
           data: {
             status: ServiceRequestStatus.CLOSED,
           },
@@ -1066,8 +1462,22 @@ export async function updateQuoteRequestActiveState(params: {
           offers: {
             include: {
               provider: {
-                include: {
-                  profile: true,
+                select: {
+                  id: true,
+                  email: true,
+                  profile: {
+                    select: {
+                      id: true,
+                      firstName: true,
+                      lastName: true,
+                      province: true,
+                      city: true,
+                      district: true,
+                      neighborhood: true,
+                      addressLine: true,
+                      postalCode: true,
+                    },
+                  },
                 },
               },
             },
@@ -1099,7 +1509,7 @@ export async function updateQuoteRequestActiveState(params: {
     }
   }
 
-  return updated;
+  return updated as any;
 }
 
 export async function listQuoteRequestsForProvider(userId: string): Promise<QuoteRequestCustomerRecord[]> {
@@ -1125,6 +1535,29 @@ export async function listQuoteRequestsForProvider(userId: string): Promise<Quot
         },
       },
       include: {
+        customer: {
+          select: {
+            id: true,
+            email: true,
+            profile: {
+              select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                province: true,
+                city: true,
+                district: true,
+                neighborhood: true,
+                addressLine: true,
+                postalCode: true,
+                avatarUrl: true,
+                userId: true,
+                country: true,
+                bio: true,
+              },
+            },
+          },
+        },
         service: {
           include: {
             group: true,
@@ -1142,8 +1575,26 @@ export async function listQuoteRequestsForProvider(userId: string): Promise<Quot
               },
               include: {
                 provider: {
-                  include: {
-                    profile: true,
+                  select: {
+                    id: true,
+                    email: true,
+                    profile: {
+                      select: {
+                        id: true,
+                        firstName: true,
+                        lastName: true,
+                        province: true,
+                        city: true,
+                        district: true,
+                        neighborhood: true,
+                        addressLine: true,
+                        postalCode: true,
+                        avatarUrl: true,
+                        userId: true,
+                        country: true,
+                        bio: true,
+                      },
+                    },
                   },
                 },
               },
@@ -1252,11 +1703,11 @@ export async function backfillQuoteNotificationsForProvider(providerId: string) 
 
     const derivedInput = deriveQuoteInputFromRecord(record);
     const payload = buildQuoteNotificationPayload({
-      record,
-      group: record.group,
-      service: record.service,
+      record: record as any,
+      group: record.group ?? null,
+      service: record.service ?? null,
       input: derivedInput,
-    });
+    } as any);
 
     await queueQuoteNotificationForProvider(providerId, payload);
   }
@@ -1336,7 +1787,7 @@ export async function acceptQuoteRequestFixedPrice(params: {
         amount,
         currency: "CAD",
         status: OfferStatus.APPROVED,
-        message: "Sabit fiyat kabul edildi",
+        message: "Fixed price accepted",
         reviewedAt: now,
       },
     });
@@ -1371,8 +1822,22 @@ export async function acceptQuoteRequestFixedPrice(params: {
             offers: {
               include: {
                 provider: {
-                  include: {
-                    profile: true,
+                  select: {
+                    id: true,
+                    email: true,
+                    profile: {
+                      select: {
+                        id: true,
+                        firstName: true,
+                        lastName: true,
+                        province: true,
+                        city: true,
+                        district: true,
+                        neighborhood: true,
+                        addressLine: true,
+                        postalCode: true,
+                      },
+                    },
                   },
                 },
               },
@@ -1388,7 +1853,7 @@ export async function acceptQuoteRequestFixedPrice(params: {
 
   if (record.customerId) {
     const payload = {
-      requestId: serviceRequest.id,
+      requestId: String(serviceRequest.id),
       serviceTitle: serviceRequest.title,
       amount,
       currency: "CAD",

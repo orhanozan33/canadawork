@@ -19,6 +19,7 @@ import { useLanguage } from "../context/LanguageContext";
 import { useCommonTranslations } from "../hooks/useCommonTranslations";
 import { SERVICE_TRANSLATIONS } from "./serviceTranslations";
 import LanguageSelector from "../components/LanguageSelector";
+import html2canvas from "html2canvas";
 
 const SERVICE_ICON_KEYWORDS: Array<{ keywords: string[]; icon: string }> = [
   { keywords: ["temiz", "hijyen", "halı", "koltuk", "cam"], icon: "🧽" },
@@ -82,14 +83,37 @@ const MAX_SUPPORT_ATTACHMENT_SIZE = 15 * 1024 * 1024; // 15 MB
 const MAX_SUPPORT_ATTACHMENT_MB = Math.round(MAX_SUPPORT_ATTACHMENT_SIZE / (1024 * 1024));
 
 const SERVICE_DESCRIPTION_MAP: Record<string, string> = {
-  "ev temizliği": "Profesyonel ekiplerle evinizi tertemiz yapıyoruz.",
-  "boş ev temizliği": "Taşınma öncesi ve sonrası detaylı temizlik desteği.",
-  "koltuk yıkama": "Evinde hijyenik koltuk temizliği için uzman yardım.",
-  "inşaat sonrası temizlik": "Şantiye tozu ve kalıntıları için detaylı temizlik.",
-  "cam silme": "Konforlu yaşam için parlak cam yüzeyler.",
-  "düğün organizasyonu": "Unutulmaz anlar için eksiksiz planlama.",
-  "nakliye": "Güvenli ve planlı taşıma çözümleri.",
-  "böcek ilaçlama": "Profesyonel ilaçlama ile hijyenik ortam.",
+  // Cleaning services
+  "ev temizliği": "Professional teams make your home spotless.",
+  "house cleaning": "Professional teams make your home spotless.",
+  "boş ev temizliği": "Detailed cleaning support before and after moving.",
+  "koltuk yıkama": "Expert help for hygienic sofa cleaning at home.",
+  "home sofa cleaning": "Expert help for hygienic sofa cleaning at home.",
+  "halı temizliği": "Professional carpet cleaning for a hygienic environment.",
+  "carpet cleaning": "Professional carpet cleaning for a hygienic environment.",
+  "halı temizleme makinesi kiralama": "Carpet cleaning machine rental service.",
+  "carpet cleaning machine rental": "Carpet cleaning machine rental service.",
+  "inşaat sonrası temizlik": "Detailed cleaning for construction dust and residues.",
+  "post-construction cleaning": "Detailed cleaning for construction dust and residues.",
+  "cam silme": "Bright glass surfaces for comfortable living.",
+  "window cleaning": "Bright glass surfaces for comfortable living.",
+  "dış cam temizliği": "Bright glass surfaces for comfortable living.",
+  "exterior window cleaning": "Bright glass surfaces for comfortable living.",
+  "ev cam temizliği": "Bright glass surfaces for comfortable living.",
+  "home window cleaning": "Bright glass surfaces for comfortable living.",
+  "mağaza temizliği": "Professional shop cleaning service.",
+  "shop cleaning": "Professional shop cleaning service.",
+  "buharlı ev temizliği": "Deep hygiene with steam cleaning.",
+  "steam house cleaning": "Deep hygiene with steam cleaning.",
+  // Pest control
+  "böcek ilaçlama": "Professional pest control for a hygienic environment.",
+  "pest control": "Professional pest control for a hygienic environment.",
+  "pest control / fumigation": "Professional pest control and fumigation service.",
+  "ilaçlama": "Professional pest control for a hygienic environment.",
+  // Organization
+  "düğün organizasyonu": "Complete planning for unforgettable moments.",
+  // Moving
+  "nakliye": "Safe and planned transportation solutions.",
 };
 
 const normalizeServiceName = (value: string) =>
@@ -281,6 +305,7 @@ type OfferSummary = {
   submittedAt: string | null;
   message: string | null;
   customerName: string | null;
+  customerId: string | null;
   contactPreference: string | null;
   contactValue: string | null;
   contactPhone: string | null;
@@ -448,10 +473,200 @@ function mapNotificationToOpportunity(notification: NotificationEntry, t: Return
   }
   const payload = notification.payload as Record<string, unknown>;
   const fallbackTexts = getTranslatedFallbackTexts(t);
-  const serviceTitle =
-    typeof payload.serviceTitle === "string" && payload.serviceTitle.trim()
-      ? payload.serviceTitle.trim()
-      : fallbackTexts.newServiceRequest;
+  
+  // DEBUG: Notification'un tamamını logla - MESSAGE ve TITLE kontrolü için
+  const notificationAny = notification as any;
+  // ÖNEMLİ: fields içindeki adTitle'ı ÖNCE kontrol et (cleanAllStringFields'den önce)
+  // Yapı: payload.fields.adTitle veya payload.fields.fields.adTitle
+  const fieldsObj = payload.fields && typeof payload.fields === "object" ? (payload.fields as any) : null;
+  const fieldsAdTitle = fieldsObj?.adTitle && typeof fieldsObj.adTitle === "string" ? fieldsObj.adTitle.trim() : 
+                       (fieldsObj?.fields?.adTitle && typeof fieldsObj.fields.adTitle === "string" ? fieldsObj.fields.adTitle.trim() : "");
+  const fieldsCategoryLabel = fieldsObj?.categoryLabel && typeof fieldsObj.categoryLabel === "string" ? fieldsObj.categoryLabel.trim() : 
+                              (fieldsObj?.fields?.categoryLabel && typeof fieldsObj.fields.categoryLabel === "string" ? fieldsObj.fields.categoryLabel.trim() : "");
+  
+  console.log("🔍 FIELDS YAPISI:", {
+    hasFields: !!fieldsObj,
+    fieldsKeys: fieldsObj ? Object.keys(fieldsObj) : null,
+    adTitleDirect: fieldsObj?.adTitle,
+    adTitleNested: fieldsObj?.fields?.adTitle,
+    categoryLabelDirect: fieldsObj?.categoryLabel,
+    categoryLabelNested: fieldsObj?.fields?.categoryLabel,
+    fieldsAdTitle: fieldsAdTitle,
+    fieldsCategoryLabel: fieldsCategoryLabel
+  });
+  
+  console.log("🔔 NOTIFICATION (TAM):", {
+    id: notification.id,
+    template: notification.template,
+    channel: notification.channel,
+    message: notificationAny.message,
+    title: notificationAny.title,
+    status: notification.status,
+    createdAt: notification.createdAt,
+    sentAt: notification.sentAt,
+    payloadKeys: Object.keys(payload),
+    fieldsAdTitle: fieldsAdTitle,
+    fieldsCategoryLabel: fieldsCategoryLabel,
+    fieldsDataKeys: fieldsObj?.fields ? Object.keys(fieldsObj.fields) : null,
+    fullNotification: JSON.parse(JSON.stringify(notification)) // Deep copy for logging
+  });
+  
+  // DEBUG: Backend'den gelen payload'ı logla - HER ZAMAN
+  console.log("📦 PAYLOAD:", JSON.stringify(payload, null, 2));
+  const hasMetadata = JSON.stringify(payload).match(/Category:|Ad\s+Title:|Date:/i);
+  if (hasMetadata) {
+    console.error("🚨 BACKEND PAYLOAD METADATA İÇERİYOR:", payload);
+  }
+  
+  // HELPER: Metadata temizleme fonksiyonu - ULTRA AGRESIF - KESIN COZUM
+  const cleanMetadata = (text: string): string => {
+    if (!text || typeof text !== "string") return text;
+    
+    // Normalize whitespace önce
+    let cleaned = text.replace(/\n/g, " ").replace(/\r/g, " ").replace(/\s+/g, " ").trim();
+    
+    // Eğer metadata içeriyorsa, sadece gerçek başlığı al
+    if (cleaned.match(/Category:|Ad\s+Title:|Date:/i)) {
+      // "Category:" varsa, ondan önceki kısmı al
+      const beforeCategory = cleaned.split(/Category:/i)[0].trim();
+      if (beforeCategory && beforeCategory.length > 0 && !beforeCategory.match(/Category:|Ad\s+Title:|Date:/i)) {
+        cleaned = beforeCategory;
+      } else {
+        // "Ad Title:" varsa, ondan sonraki kısmı al ama "Date:"'den önceki
+        const adTitleMatch = cleaned.match(/Ad\s+Title:\s*([^D]+?)(?:\s+Date:|$)/i);
+        if (adTitleMatch && adTitleMatch[1] && adTitleMatch[1].trim()) {
+          cleaned = adTitleMatch[1].trim();
+        } else {
+          // Hiçbiri çalışmazsa, boş string döndür
+          return "";
+        }
+      }
+    }
+    
+    // Tüm metadata kalıntılarını agresif şekilde temizle
+    cleaned = cleaned
+      .replace(/Category:.*$/i, "")
+      .replace(/Ad\s+Title:.*$/i, "")
+      .replace(/Date:.*$/i, "")
+      .replace(/New\s+Job\s+Opportunity.*$/i, "")
+      .replace(/Check\s+Details.*$/i, "")
+      .replace(/Submit\s+an\s+Offer.*$/i, "")
+      .replace(/-\s*Check\s+Details\s+and\s+Submit\s+an\s+Offer\.\.\..*$/i, "")
+      .replace(/Number\s+of\s+Offers\s+\d+.*$/i, "") // "Number of Offers 1" gibi metinleri kaldır
+      .replace(/numberOfOffers\s*\d*.*$/i, "") // "numberOfOffers1" gibi metinleri kaldır
+      .replace(/\s*New\s*$/i, "") // Sadece sonunda "New" varsa kaldır
+      .replace(/\s+/g, " ")
+      .trim();
+    
+    // Eğer hala metadata varsa, boş string döndür
+    if (cleaned.match(/Category:|Ad\s+Title:|Date:/i) ||
+        cleaned.toLowerCase().includes("new job opportunity") ||
+        cleaned.toLowerCase().includes("check details") ||
+        cleaned.toLowerCase().includes("submit an offer") ||
+        (cleaned.toLowerCase().endsWith(" new") && cleaned.length < 20)) {
+      return "";
+    }
+    
+    return cleaned;
+  };
+  
+  // Backend'den gelen TÜM string field'ları temizle
+  const cleanAllStringFields = (obj: Record<string, unknown>): void => {
+    for (const key in obj) {
+      if (typeof obj[key] === "string") {
+        const value = obj[key] as string;
+        if (value.match(/Category:|Ad\s+Title:|Date:|New\s+Job\s+Opportunity|Check\s+Details|Submit\s+an\s+Offer/i)) {
+          // Metadata içeriyorsa, temizle veya boş string yap
+          const cleaned = cleanMetadata(value);
+          obj[key] = cleaned || "";
+        }
+      } else if (obj[key] && typeof obj[key] === "object" && !Array.isArray(obj[key])) {
+        cleanAllStringFields(obj[key] as Record<string, unknown>);
+      }
+    }
+  };
+  
+  // ÖNEMLİ: serviceLabel ve categoryLabel'ı temizlemeden ÖNCE kaydet
+  // Çünkü cleanAllStringFields bunları temizleyebilir
+  // Ayrıca fields.fields içindeki adTitle'ı da kontrol et (yukarıda zaten tanımlandı)
+  const payloadServiceLabel = typeof payload.serviceLabel === "string" ? payload.serviceLabel.trim() : "";
+  const payloadCategoryLabel = typeof payload.categoryLabel === "string" ? payload.categoryLabel.trim() : "";
+  const rawServiceTitle = typeof payload.serviceTitle === "string" ? payload.serviceTitle.trim() : "";
+  
+  console.log("🔍 SERVICE TITLE KAYNAKLARI (TEMİZLENMEDEN ÖNCE):", { 
+    fieldsAdTitle, 
+    fieldsCategoryLabel, 
+    payloadServiceLabel, 
+    payloadCategoryLabel, 
+    rawServiceTitle,
+    fieldsDataKeys: fieldsObj?.fields ? Object.keys(fieldsObj.fields) : null
+  });
+  
+  // Backend'den gelen TÜM string field'ları temizle
+  cleanAllStringFields(payload);
+  
+  console.log("🔍 SERVICE TITLE KAYNAKLARI (TEMİZLENDİKTEN SONRA):", { 
+    payloadServiceLabel: typeof payload.serviceLabel === "string" ? payload.serviceLabel.trim() : "", 
+    payloadCategoryLabel: typeof payload.categoryLabel === "string" ? payload.categoryLabel.trim() : "", 
+    rawServiceTitle: typeof payload.serviceTitle === "string" ? payload.serviceTitle.trim() : "" 
+  });
+  
+  // ESKI KARTLARDAKI MANTIK: serviceLabel veya categoryLabel kullan, serviceTitle metadata içerebilir
+  // Önce temiz kaynakları kontrol et (eski kartlardaki gibi)
+  let serviceTitle: string;
+  
+  // Öncelik sırası: fields.fields.adTitle > serviceLabel > categoryLabel > serviceTitle
+  // Eğer fields.fields.adTitle varsa ve metadata içermiyorsa, onu kullan (en temiz kaynak)
+  if (fieldsAdTitle && !fieldsAdTitle.match(/Category:|Ad\s+Title:|Date:/i)) {
+    serviceTitle = fieldsAdTitle;
+    console.log("✅ FIELDS.FIELDS.ADTITLE KULLANILDI:", fieldsAdTitle);
+  }
+  // Eğer serviceLabel varsa ve metadata içermiyorsa, onu kullan
+  else if (payloadServiceLabel && !payloadServiceLabel.match(/Category:|Ad\s+Title:|Date:/i)) {
+    serviceTitle = payloadServiceLabel;
+    console.log("✅ PAYLOAD.SERVICELABEL KULLANILDI:", payloadServiceLabel);
+  }
+  // Eğer categoryLabel varsa ve metadata içermiyorsa, onu kullan
+  else if (payloadCategoryLabel && !payloadCategoryLabel.match(/Category:|Ad\s+Title:|Date:/i)) {
+    serviceTitle = payloadCategoryLabel;
+    console.log("✅ PAYLOAD.CATEGORYLABEL KULLANILDI:", payloadCategoryLabel);
+  }
+  // Son çare: serviceTitle (metadata içerebilir, temizle)
+  else if (rawServiceTitle) {
+    // Eğer metadata içeriyorsa, direkt fallback kullan
+    if (rawServiceTitle.match(/Category:|Ad\s+Title:|Date:/i) ||
+        rawServiceTitle.toLowerCase().includes("new job opportunity") ||
+        rawServiceTitle.toLowerCase().includes("check details") ||
+        rawServiceTitle.toLowerCase().includes("submit an offer") ||
+        rawServiceTitle.toLowerCase().includes("renovation") ||
+        rawServiceTitle.toLowerCase().includes("bahçe") ||
+        rawServiceTitle.toLowerCase().includes("peyzaj") ||
+        rawServiceTitle.toLowerCase().includes("devzal") ||
+        rawServiceTitle.match(/\d{2}\.\d{2}\.\d{4}/) ||
+        rawServiceTitle.match(/\d{2}\s+\d{2}\s+\d{4}/)) {
+      console.error("🚨 SERVICE TITLE METADATA İÇERİYOR, FALLBACK KULLANILIYOR:", rawServiceTitle);
+      serviceTitle = fallbackTexts.newServiceRequest;
+    } else {
+      serviceTitle = rawServiceTitle;
+    }
+  } else {
+    serviceTitle = fallbackTexts.newServiceRequest;
+  }
+  
+  // Son kontrol: Eğer hala metadata varsa, fallback kullan
+  if (serviceTitle && (
+      serviceTitle.match(/Category:|Ad\s+Title:|Date:/i) ||
+      serviceTitle.toLowerCase().includes("new job opportunity") ||
+      serviceTitle.toLowerCase().includes("check details") ||
+      serviceTitle.toLowerCase().includes("submit an offer") ||
+      serviceTitle.match(/\d{2}\.\d{2}\.\d{4}/) ||
+      serviceTitle.match(/\d{2}\s+\d{2}\s+\d{4}/)
+  )) {
+    console.error("🚨 SON KONTROL: SERVICE TITLE HALA METADATA İÇERİYOR, FALLBACK KULLANILIYOR:", serviceTitle);
+    serviceTitle = fallbackTexts.newServiceRequest;
+  }
+  
+  console.log("✅ FİNAL SERVICE TITLE:", serviceTitle);
   const customer =
     typeof payload.contactName === "string" && payload.contactName.trim()
       ? payload.contactName.trim()
@@ -465,10 +680,36 @@ function mapNotificationToOpportunity(notification: NotificationEntry, t: Return
       ? payload.scheduleStart
       : notification.createdAt ?? null;
   const date = scheduleStart ? new Date(scheduleStart).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
-  const note =
-    typeof payload.note === "string" && payload.note.trim()
-      ? payload.note.trim()
-      : fallbackTexts.viewRequestForDetails;
+  // Note ve adDescription'ı temizle
+  // ÖNEMLİ: notification.body'yi de kontrol et - bu metadata içerebilir
+  const notificationBody = (notification as any).body || "";
+  const payloadNote = typeof payload.note === "string" && payload.note.trim() ? payload.note.trim() : "";
+  
+  // Önce notification.body'yi temizle
+  const cleanedBody = cleanMetadata(notificationBody);
+  // Sonra payload.note'u temizle
+  const cleanedPayloadNote = cleanMetadata(payloadNote);
+  
+  // Eğer ikisi de metadata içeriyorsa veya boşsa, fallback kullan
+  let note = cleanedPayloadNote || cleanedBody || fallbackTexts.viewRequestForDetails;
+  
+  // SON KONTROL: Eğer hala metadata içeriyorsa (Category, Ad Title, Date, New Job Opportunity, Check Details, Submit an Offer), fallback kullan
+  if (note.match(/Category:|Ad\s+Title:|Date:|New\s+Job\s+Opportunity|Check\s+Details|Submit\s+an\s+Offer/i) ||
+      !note || note.length < 2) {
+    // "New Job Opportunity - Check Details and Submit an Offer..." metnini de kaldır
+    note = "";
+  }
+  
+  // adDescription varsa onu da temizle
+  let adDescription =
+    typeof payload.adDescription === "string" && payload.adDescription.trim()
+      ? cleanMetadata(payload.adDescription.trim())
+      : null;
+  
+  // Eğer adDescription metadata içeriyorsa, null yap
+  if (adDescription && (adDescription.length < 2 || adDescription.match(/Category:|Ad\s+Title:|Date:/i))) {
+    adDescription = null;
+  }
   const contactPreference =
     typeof payload.contactPreference === "string" ? payload.contactPreference.toLowerCase() : null;
   const preferredValue =
@@ -570,7 +811,7 @@ function mapNotificationToOpportunity(notification: NotificationEntry, t: Return
       serviceLabel,
       scheduleStart,
       scheduleEnd,
-      note,
+      note: adDescription || note,
       offerType,
       offerPriceLabel,
       offerPriceValue,
@@ -590,6 +831,14 @@ function mapNotificationToOpportunity(notification: NotificationEntry, t: Return
     const offerLabel = t("dashboard.offer");
     opportunity.badges.push(`${offerLabel}: ${offerPriceLabel}`);
   }
+  
+  // Teklif sayısını badge olarak ekle
+  const offerCount = typeof payload.offerCount === "number" ? payload.offerCount : 
+                     (typeof payload.totalOffers === "number" ? payload.totalOffers : null);
+  if (offerCount !== null && offerCount > 0) {
+    opportunity.badges.push(`${t("dashboard.numberOfOffers")} ${offerCount}`);
+  }
+  
   // İletişim bilgilerini badge olarak ekleme - PROVIDER ise ve teklif onaylanmamışsa gösterme
   // Bu kontrol opportunity oluşturulurken yapılamaz çünkü teklif durumu henüz bilinmiyor
   // Bu yüzden badge eklemeyi atlıyoruz - iletişim bilgileri sadece modal'da gösterilecek
@@ -602,27 +851,101 @@ function mapNotificationToOpportunity(notification: NotificationEntry, t: Return
 export function UserDashboardPage() {
   const { user, logout, updateServiceExpertise, tokens } = useAuth();
   const { language: languageFromContext } = useLanguage();
-  const language = languageFromContext || "tr"; // Fallback to Turkish if undefined
+  const language = languageFromContext || "en"; // Fallback to English if undefined
   const t = useCommonTranslations();
   const serviceIcons = getServiceIcons(t);
   
   // Helper function to translate service names
   const translateServiceName = useCallback((serviceName: string): string => {
-    if (!serviceName || language === "tr") {
+    if (!serviceName) {
       return serviceName;
     }
-    const normalizedName = serviceName.trim();
+    
+    // ÖNCE METADATA'YI TEMİZLE - ULTRA AGRESIF
+    let cleaned = serviceName.trim();
+    
+    // Eğer metadata içeriyorsa, direkt boş string döndür veya sadece gerçek başlığı al
+    if (cleaned.match(/Category:|Ad\s+Title:|Date:|New\s+Job\s+Opportunity|Check\s+Details|Submit\s+an\s+Offer/i)) {
+      // "Category:" varsa, ondan önceki kısmı al
+      const beforeCategory = cleaned.split(/Category:/i)[0].trim();
+      if (beforeCategory && beforeCategory.length > 0 && !beforeCategory.match(/Category:|Ad\s+Title:|Date:/i)) {
+        cleaned = beforeCategory;
+      } else {
+        // "Ad Title:" varsa, ondan sonraki kısmı al ama "Date:"'den önceki
+        const adTitleMatch = cleaned.match(/Ad\s+Title:\s*([^D]+?)(?:\s+Date:|$)/i);
+        if (adTitleMatch && adTitleMatch[1] && adTitleMatch[1].trim()) {
+          cleaned = adTitleMatch[1].trim();
+        } else {
+          // Hiçbiri çalışmazsa, boş string döndür
+          return "";
+        }
+      }
+    }
+    
+    // Tüm metadata kalıntılarını temizle
+    cleaned = cleaned
+      .replace(/Category:.*$/i, "")
+      .replace(/Ad\s+Title:.*$/i, "")
+      .replace(/Date:.*$/i, "")
+      .replace(/New\s+Job\s+Opportunity.*$/i, "")
+      .replace(/Check\s+Details.*$/i, "")
+      .replace(/Submit\s+an\s+Offer.*$/i, "")
+      .replace(/-\s*Check\s+Details\s+and\s+Submit\s+an\s+Offer\.\.\..*$/i, "")
+      .replace(/\s*New\s*$/i, "") // Sadece sonunda "New" varsa kaldır
+      .replace(/\s+/g, " ")
+      .trim();
+    
+    // Eğer hala metadata varsa, boş string döndür
+    if (cleaned.match(/Category:|Ad\s+Title:|Date:/i) ||
+        cleaned.toLowerCase().includes("new job opportunity") ||
+        cleaned.toLowerCase().includes("check details") ||
+        cleaned.toLowerCase().includes("submit an offer") ||
+        (cleaned.toLowerCase().endsWith(" new") && cleaned.length < 30)) {
+      return "";
+    }
+    
+    if (language === "tr") {
+      return cleaned;
+    }
+    const normalizedName = cleaned;
+    
+    // Normalize Turkish characters for better matching
+    const normalizeForMatch = (str: string): string => {
+      return str
+        .toLowerCase()
+        .replace(/ı/g, "i")
+        .replace(/ğ/g, "g")
+        .replace(/ü/g, "u")
+        .replace(/ş/g, "s")
+        .replace(/ö/g, "o")
+        .replace(/ç/g, "c")
+        .trim();
+    };
+    
     // Try exact match first
     if (SERVICE_TRANSLATIONS[normalizedName]?.[language]) {
       return SERVICE_TRANSLATIONS[normalizedName][language];
     }
+    
     // Try case-insensitive match
-    const lowerName = normalizedName.toLowerCase();
+    const normalizedInput = normalizeForMatch(normalizedName);
     for (const [key, value] of Object.entries(SERVICE_TRANSLATIONS)) {
-      if (key.toLowerCase() === lowerName && value[language]) {
+      const normalizedKey = normalizeForMatch(key);
+      if (normalizedKey === normalizedInput && value[language]) {
         return value[language];
       }
     }
+    
+    // Try partial match (if service name contains the key)
+    for (const [key, value] of Object.entries(SERVICE_TRANSLATIONS)) {
+      const normalizedKey = normalizeForMatch(key);
+      if (normalizedInput.includes(normalizedKey) || normalizedKey.includes(normalizedInput)) {
+        if (value[language]) {
+          return value[language];
+        }
+      }
+    }
+    
     // If no translation found, return original name
     return serviceName;
   }, [language]);
@@ -630,9 +953,12 @@ export function UserDashboardPage() {
   // Helper function to resolve service description with translations
   const resolveServiceDescription = useCallback((service: string, group: CategoryGroup): string => {
     const normalized = normalizeServiceName(service);
+    
+    // First check SERVICE_DESCRIPTION_MAP (all descriptions are in English)
     if (SERVICE_DESCRIPTION_MAP[normalized]) {
       const description = SERVICE_DESCRIPTION_MAP[normalized];
-      // For now, return the Turkish description. If needed, we can add translations for these too.
+      // Return English description for all languages
+      // TODO: Add translations for other languages if needed
       return description;
     }
     
@@ -646,8 +972,20 @@ export function UserDashboardPage() {
     } else if (language === "fr") {
       return `Service ${translatedServiceName} pour ${categoryLabel.toLowerCase()}, nos experts sont à vos côtés.`;
     } else {
-      // Turkish (default)
-      return `${service} hizmeti için ${categoryLabel.toLowerCase()} uzmanlarımız yanınızda.`;
+      // Turkish (default) - Translate to Turkish
+      const categoryLabelLower = categoryLabel.toLowerCase();
+      
+      // Service-specific descriptions in Turkish
+      const serviceLower = normalized;
+      if (serviceLower.includes("temizlik") || serviceLower.includes("cleaning")) {
+        return `${translatedServiceName} hizmeti için profesyonel temizlik ekibimiz yanınızda.`;
+      } else if (serviceLower.includes("ilaçlama") || serviceLower.includes("pest")) {
+        return `${translatedServiceName} hizmeti için profesyonel ilaçlama ekibimiz yanınızda.`;
+      } else if (serviceLower.includes("nakliye") || serviceLower.includes("moving")) {
+        return `${translatedServiceName} hizmeti için güvenilir taşıma ekibimiz yanınızda.`;
+      } else {
+        return `${translatedServiceName} hizmeti için ${categoryLabelLower} alanında uzmanlarımız yanınızda.`;
+      }
     }
   }, [language, t, translateServiceName]);
   
@@ -997,6 +1335,7 @@ export function UserDashboardPage() {
           submittedAt: offer.submittedAt,
           message: offer.message ?? null,
           customerName: offer.customer?.name ?? null,
+          customerId: (offer.customer as any)?.id ?? (offer as any).customerId ?? null,
           contactPreference: offer.contactPreference ?? null,
           contactValue: offer.contactValue ?? null,
           contactPhone: offer.contactPhone ?? null,
@@ -1307,7 +1646,53 @@ export function UserDashboardPage() {
           return true;
         });
         
-        const mapped = filtered;
+        // Aynı tracking code için duplicate'leri kaldır (en yeni olanı tut)
+        // Ayrıca kullanıcının teklif verdiği ilanları tamamen kaldır
+        const seenTrackingCodes = new Map<string, Opportunity>();
+        const uniqueByTrackingCode: Opportunity[] = [];
+        
+        for (const opp of filtered) {
+          const trackingCode = opp.detail.trackingCode;
+          
+          // Kullanıcının teklif verdiği ilanları tamamen atla
+          if (trackingCode && providerOfferRequestIds.trackingCodes.has(trackingCode)) {
+            continue; // Bu ilan için teklif var, tamamen atla
+          }
+          if (opp.detail.serviceRequestId && providerOfferRequestIds.requestIds.has(opp.detail.serviceRequestId)) {
+            continue; // Bu ilan için teklif var, tamamen atla
+          }
+          if (opp.detail.quoteRequestId && providerOfferRequestIds.requestIds.has(opp.detail.quoteRequestId)) {
+            continue; // Bu ilan için teklif var, tamamen atla
+          }
+          
+          if (trackingCode) {
+            const existing = seenTrackingCodes.get(trackingCode);
+            if (existing) {
+              // Eğer mevcut olan daha yeni ise, yenisini atla
+              // Eğer yeni olan daha yeni ise, eskisini değiştir
+              const existingDate = existing.date ? new Date(existing.date).getTime() : 0;
+              const newDate = opp.date ? new Date(opp.date).getTime() : 0;
+              if (newDate > existingDate) {
+                // Yeni olan daha yeni, eskisini değiştir
+                const index = uniqueByTrackingCode.indexOf(existing);
+                if (index !== -1) {
+                  uniqueByTrackingCode[index] = opp;
+                }
+                seenTrackingCodes.set(trackingCode, opp);
+              }
+              // Eğer mevcut olan daha yeni ise, yenisini atla (hiçbir şey yapma)
+            } else {
+              // İlk kez görülen tracking code
+              seenTrackingCodes.set(trackingCode, opp);
+              uniqueByTrackingCode.push(opp);
+            }
+          } else {
+            // Tracking code yoksa direkt ekle
+            uniqueByTrackingCode.push(opp);
+          }
+        }
+        
+        const mapped = uniqueByTrackingCode;
 
         const previousIds = opportunityIdsRef.current;
         const nextIds = new Set(mapped.map((item) => item.id));
@@ -1427,8 +1812,164 @@ export function UserDashboardPage() {
       setProviderOfferDialog(null);
     }
   }, [activeSection, providerOfferDialog]);
+
+  // Kullanıcı profil state'leri
+  const [userProfileDialog, setUserProfileDialog] = useState<{ userId: string; userName: string | null } | null>(null);
+  const [showEnlargedAvatar, setShowEnlargedAvatar] = useState<string | null>(null);
+  const [userProfileData, setUserProfileData] = useState<{
+    id: string;
+    firstName: string | null;
+    lastName: string | null;
+    city: string | null;
+    province: string | null;
+    district: string | null;
+    neighborhood: string | null;
+    addressLine: string | null;
+    postalCode: string | null;
+    avatarUrl: string | null;
+    averageRating: number | null;
+    totalRating: number;
+    totalReviews: number;
+    reviews: Array<{
+      id: string;
+      rating: number;
+      comment: string | null;
+      commenterName: string | null;
+      createdAt: string;
+    }>;
+  } | null>(null);
+  const [userProfileLoading, setUserProfileLoading] = useState(false);
+  const [userProfileError, setUserProfileError] = useState<string | null>(null);
+  const [reviewForm, setReviewForm] = useState<{
+    rating: number;
+    comment: string;
+  }>({
+    rating: 10,
+    comment: "",
+  });
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [showServiceList, setShowServiceList] = useState(false);
+  const [userServices, setUserServices] = useState<Array<{ id: string; name: string; category: string; categoryGroup?: string }>>([]);
+  const [userServicesLoading, setUserServicesLoading] = useState(false);
+  const [currentUserProfile, setCurrentUserProfile] = useState<{
+    averageRating: number | null;
+    totalRating: number;
+    totalReviews: number;
+    reviews?: Array<{
+      id: string;
+      rating: number;
+      comment: string | null;
+      commenterName: string | null;
+      createdAt: string;
+    }>;
+  } | null>(null);
+  const [showReviewsModal, setShowReviewsModal] = useState(false);
+
+  // Mevcut kullanıcının profil verilerini yükle (puan ve yorumlar için)
+  useEffect(() => {
+    if (!user?.id || !tokens?.accessToken) {
+      setCurrentUserProfile(null);
+      return;
+    }
+
+    const loadCurrentUserProfile = async () => {
+      try {
+        const response = await fetch(`/api/v1/users/${user.id}/profile`, {
+          headers: {
+            Authorization: `Bearer ${tokens.accessToken}`,
+          },
+        });
+        if (response.ok) {
+          const data = await response.json();
+          setCurrentUserProfile({
+            averageRating: data.averageRating,
+            totalRating: data.totalRating || 0,
+            totalReviews: data.totalReviews,
+            reviews: data.reviews || [],
+          });
+        }
+      } catch (error) {
+        console.error("Error loading current user profile:", error);
+      }
+    };
+
+    loadCurrentUserProfile();
+  }, [user?.id, tokens?.accessToken]);
+
+  // Kullanıcı profil yükleme
+  useEffect(() => {
+    console.log("🟢 userProfileDialog changed:", userProfileDialog);
+    if (!userProfileDialog || !tokens?.accessToken) {
+      setUserProfileData(null);
+      return;
+    }
+
+    const loadUserProfile = async () => {
+      console.log("🟢 Loading user profile for:", userProfileDialog.userId);
+      setUserProfileLoading(true);
+      setUserProfileError(null);
+      try {
+        const response = await fetch(`/api/v1/users/${userProfileDialog.userId}/profile`, {
+          headers: {
+            Authorization: `Bearer ${tokens.accessToken}`,
+          },
+        });
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error("🟢 Profile load error:", {
+            status: response.status,
+            statusText: response.statusText,
+            errorText,
+          });
+          let errorMessage = "Kullanıcı profili yüklenemedi";
+          try {
+            const errorData = JSON.parse(errorText);
+            errorMessage = errorData.message || errorMessage;
+          } catch {
+            // JSON parse failed, use default message
+          }
+          throw new Error(errorMessage);
+        }
+        const data = await response.json();
+        console.log("🟢 Profile data loaded:", data);
+        console.log("🟢 Avatar URL (raw):", data.avatarUrl ? data.avatarUrl.substring(0, 50) + "..." : "null", "Type:", typeof data.avatarUrl);
+        // avatarUrl'i normalize et - base64 data URL ise olduğu gibi bırak
+        if (data.avatarUrl && typeof data.avatarUrl === "string" && data.avatarUrl.trim() !== "") {
+          // Base64 data URL ise (data:image/ ile başlıyorsa), olduğu gibi bırak
+          if (data.avatarUrl.startsWith("data:image/")) {
+            console.log("🟢 Avatar URL is base64 data URL, keeping as is");
+            // Base64 data URL'i direkt kullan, normalize etme
+          } else if (!data.avatarUrl.startsWith("http://") && !data.avatarUrl.startsWith("https://")) {
+            // Relative path ise base URL ekle
+            if (!data.avatarUrl.startsWith("/")) {
+              data.avatarUrl = `/api/${data.avatarUrl}`;
+            } else if (!data.avatarUrl.startsWith("/api")) {
+              data.avatarUrl = `/api${data.avatarUrl}`;
+            }
+            console.log("🟢 Normalized Avatar URL:", data.avatarUrl);
+          }
+        } else {
+          // avatarUrl null, undefined, boş string veya geçersiz ise null yap
+          console.log("🟢 Avatar URL is invalid, setting to null");
+          data.avatarUrl = null;
+        }
+        setUserProfileData(data);
+      } catch (error) {
+        console.error("🟢 Kullanıcı profili yükleme hatası:", error);
+        setUserProfileError(error instanceof Error ? error.message : "Bilinmeyen hata");
+      } finally {
+        setUserProfileLoading(false);
+      }
+    };
+
+    void loadUserProfile();
+  }, [userProfileDialog, tokens?.accessToken]);
+
   const [profileImageName, setProfileImageName] = useState<string>("");
   const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
+  const [profileImageKey, setProfileImageKey] = useState<number>(0); // Cache busting için
+  const [profileImageLoaded, setProfileImageLoaded] = useState<boolean>(false); // Resim yüklendi mi kontrolü
   const [extraServices, setExtraServices] = useState<ServiceExtrasMap>(() => ({}));
   // Backend'den yüklenen hizmetler (kategori bazında)
   const [backendServicesByGroup, setBackendServicesByGroup] = useState<Record<CategoryGroup, string[]>>({} as Record<CategoryGroup, string[]>);
@@ -1954,6 +2495,531 @@ export function UserDashboardPage() {
     setOfferError(null);
   }, []);
 
+  // Paylaş fonksiyonu
+  // WANTED poster stili şablonu oluştur
+  const createListingShareCard = useCallback((data: {
+    serviceTitle: string;
+    categoryLabel: string;
+    description: string;
+    location: string;
+    budget?: string;
+    requestDate: string;
+    trackingCode: string;
+  }): string => {
+    return `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CanadaWork - Share Card</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rye&family=Special+Elite&family=Crimson+Text:wght@400;700;900&display=swap">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Crimson Text', serif; background: #1a1a1a; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+        .email-container { width: 820px; min-height: 312px; background: #e8dcc4; position: relative; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.4); }
+        .email-container::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-image: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(92, 64, 32, 0.03) 2px, rgba(92, 64, 32, 0.03) 4px); pointer-events: none; opacity: 0.6; }
+        .frame { position: absolute; top: 0; left: 0; right: 0; bottom: 0; border: 12px solid #3e2723; box-shadow: inset 0 0 0 3px #8b6f47; pointer-events: none; z-index: 10; }
+        .stain { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(101, 67, 33, 0.12), transparent 70%); }
+        .stain1 { width: 100px; height: 100px; top: 20px; right: 50px; }
+        .stain2 { width: 80px; height: 80px; bottom: 30px; left: 60px; }
+        .content { position: relative; z-index: 5; min-height: 100%; display: grid; grid-template-columns: 380px 1fr; gap: 0; padding: 20px 30px; }
+        .left-section { display: flex; flex-direction: column; justify-content: space-between; border-right: 4px double #3e2723; padding-right: 25px; min-height: 100%; }
+        .wanted-badge { text-align: center; margin-bottom: 8px; }
+        .wanted-badge .stars { font-size: 20px; color: #3e2723; letter-spacing: 8px; }
+        .wanted-title { font-family: 'Rye', cursive; font-size: 72px; text-align: center; color: #000; text-transform: uppercase; letter-spacing: 8px; line-height: 1; text-shadow: 3px 3px 0px rgba(0,0,0,0.1); margin-bottom: 8px; }
+        .subtitle { font-family: 'Special Elite', cursive; font-size: 18px; text-align: center; color: #3e2723; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 12px; }
+        .divider { height: 3px; background: repeating-linear-gradient(90deg, #3e2723 0px, #3e2723 8px, transparent 8px, transparent 12px); margin: 8px 0; }
+        .description { font-family: 'Crimson Text', serif; font-size: 15px; text-align: center; color: #2d1810; line-height: 1.4; }
+        .description strong { font-weight: 900; font-size: 17px; color: #000; }
+        .right-section { display: flex; flex-direction: column; justify-content: flex-start; padding-left: 25px; min-height: 100%; }
+        .info-box { background: #3e2723; color: #e8dcc4; padding: 12px; text-align: center; border: 3px double #8b6f47; }
+        .info-box .title { font-family: 'Special Elite', cursive; font-size: 16px; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 6px; }
+        .info-box .text { font-family: 'Crimson Text', serif; font-size: 13px; line-height: 1.3; }
+        .corner { position: absolute; width: 40px; height: 40px; border: 3px solid #3e2723; z-index: 11; }
+        .corner.tl { top: 18px; left: 18px; border-right: none; border-bottom: none; }
+        .corner.tr { top: 18px; right: 18px; border-left: none; border-bottom: none; }
+        .corner.bl { bottom: 18px; left: 18px; border-right: none; border-top: none; }
+        .corner.br { bottom: 18px; right: 18px; border-left: none; border-top: none; }
+    </style>
+</head>
+<body>
+    <div class="email-container">
+        <div class="frame"></div>
+        <div class="corner tl"></div>
+        <div class="corner tr"></div>
+        <div class="corner bl"></div>
+        <div class="corner br"></div>
+        <div class="stain stain1"></div>
+        <div class="stain stain2"></div>
+        <div class="content">
+            <div class="left-section">
+                <div class="wanted-badge">
+                    <div class="stars">★ ★ ★</div>
+                </div>
+                <h1 class="wanted-title">WANTED</h1>
+                <div class="divider"></div>
+                <h2 class="subtitle">${data.serviceTitle.toUpperCase()}<br>WANTED</h2>
+                <div class="divider"></div>
+                <div class="info-box" style="margin-top: 20px;">
+                    <div class="title">★ Special Benefits ★</div>
+                    <div class="text">AI Translation • Professional Tools • 24/7 Support</div>
+                </div>
+            </div>
+            <div class="right-section">
+                <div style="flex: 1;">
+                    <p class="description" style="text-align: left; margin-bottom: 15px; line-height: 1.6;">
+                        <strong>Ad No:</strong> ${data.trackingCode}<br>
+                        ${data.location ? `<strong>Location:</strong> ${data.location}<br>` : ''}
+                        <strong>Date:</strong> ${data.requestDate}
+                    </p>
+                    ${(() => {
+                      // Description'ı temizle ve kontrol et
+                      let desc = data.description || "";
+                      if (typeof desc === "string") {
+                        desc = desc.trim();
+                        // Eğer description serviceTitle ile aynıysa veya çok kısaysa, boşalt
+                        if (desc === data.serviceTitle || desc.length < 5) {
+                          desc = "";
+                        }
+                      }
+                      // Eğer description varsa göster, yoksa hiç gösterme
+                      if (desc && desc.length > 5) {
+                        return `<p class="description" style="text-align: left; margin-top: 15px; margin-bottom: 20px; line-height: 1.6; color: #2d1810; font-size: 14px;">
+                            <strong>Details:</strong><br>
+                            ${desc}
+                        </p>`;
+                      }
+                      return "";
+                    })()}
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+    `.trim();
+  }, []);
+
+  const handleShareListing = useCallback(async (
+    trackingCode?: string | null, 
+    requestId?: string | null, 
+    title?: string,
+    offerData?: OfferSummary,
+    requestData?: QuoteRequestSummary,
+    opportunityData?: Opportunity
+  ) => {
+    try {
+      let shareUrl = window.location.origin;
+      
+      if (trackingCode) {
+        shareUrl += `/quote/${trackingCode}`;
+      } else if (requestId) {
+        shareUrl += `/quote/${requestId}`;
+      } else {
+        showSiteMessage(t("dashboard.noRequestToShare") || "No request found to share.", "error");
+        return;
+      }
+
+      // İlan detaylarını hazırla - öncelik sırası: offerData > requestData > opportunityData
+      let shareCardData: {
+        serviceTitle: string;
+        categoryLabel: string;
+        description: string;
+        location: string;
+        budget?: string;
+        requestDate: string;
+        trackingCode: string;
+      };
+
+      // Tam adres oluşturma fonksiyonu (bina numarası olmadan)
+      const formatFullAddress = (address: any): string => {
+        if (!address) return "";
+        const parts: string[] = [];
+        if (address.city) parts.push(address.city);
+        if (address.province) parts.push(address.province);
+        if (address.postalCode) parts.push(address.postalCode);
+        return parts.join(", ");
+      };
+
+      // İlan detaylarını API'den çekme fonksiyonu
+      const fetchListingDetails = async (trackingCodeOrId: string | null | undefined): Promise<{ description?: string } | null> => {
+        if (!trackingCodeOrId || !tokens?.accessToken) return null;
+        try {
+          const response = await fetch(`/api/v1/quote-requests/${trackingCodeOrId}`, {
+            headers: {
+              Authorization: `Bearer ${tokens.accessToken}`,
+            },
+          });
+          if (response.ok) {
+            const responseText = await response.text();
+            let data: any = null;
+            try {
+              data = JSON.parse(responseText);
+            } catch (e) {
+              console.error("Failed to parse API response:", e);
+              return null;
+            }
+            
+            if (data && typeof data === "object") {
+              const request = data.request || data;
+              const fields = request.fields || {};
+              
+              // Tüm olası description kaynaklarını kontrol et
+              const description = request.note || 
+                fields.adDescription || 
+                fields.note || 
+                fields.description ||
+                fields.adTitle ||
+                fields.ad_title ||
+                fields.requestDescription ||
+                fields.request_description ||
+                (typeof fields === "object" && fields !== null 
+                  ? Object.entries(fields).find(([k, v]: [string, any]) => 
+                      typeof v === "string" && 
+                      v.length > 10 && 
+                      !k.toLowerCase().includes("price") &&
+                      !k.toLowerCase().includes("amount") &&
+                      !k.toLowerCase().includes("date") &&
+                      !k.toLowerCase().includes("time") &&
+                      !k.toLowerCase().includes("phone") &&
+                      !k.toLowerCase().includes("email") &&
+                      !k.toLowerCase().includes("address") &&
+                      !v.match(/^(CAD|USD|EUR|\d+)$/)
+                    )?.[1] as string
+                  : null) ||
+                null;
+              
+              if (description && description.trim().length > 0) {
+                return { description: description.trim() };
+              }
+            }
+          }
+        } catch (error) {
+          console.error("Error fetching listing details:", error);
+        }
+        return null;
+      };
+
+      if (offerData) {
+        // Teklif kartından
+        const offerFields = offerData.requestDetails?.fields as any;
+        // Description'ı note, fields.adDescription veya message'dan al
+        const description = (offerData.requestDetails?.note as string) || 
+          offerFields?.adDescription || 
+          offerFields?.note || 
+          offerFields?.description || 
+          offerData.message || 
+          "";
+        shareCardData = {
+          serviceTitle: offerData.requestTitle || title || "Service Request",
+          categoryLabel: (offerData.requestDetails?.fields?.categoryLabel as string) || "General",
+          description: description,
+          location: formatFullAddress(offerData.requestDetails?.address),
+          budget: offerData.amount ? `${offerData.currency} ${offerData.amount.toFixed(2)}` : undefined,
+          requestDate: offerData.submittedAt ? new Date(offerData.submittedAt).toLocaleDateString() : new Date().toLocaleDateString(),
+          trackingCode: offerData.trackingCode || trackingCode || "",
+        };
+      } else if (requestData) {
+        // İlan kartından
+        const address = requestData.address as any;
+        const fields = requestData.fields as any;
+        
+        // Description'ı tüm olası kaynaklardan al
+        let description = "";
+        
+        // Önce doğrudan note alanını kontrol et
+        if (requestData.note && typeof requestData.note === "string" && requestData.note.trim().length > 0) {
+          description = requestData.note.trim();
+        }
+        
+        // Sonra fields içindeki tüm olası alanları kontrol et
+        if (!description && fields && typeof fields === "object") {
+          // Öncelikli alanlar
+          const priorityFields = ['adDescription', 'note', 'description', 'adTitle', 'ad_title', 'requestDescription', 'request_description', 'details', 'jobDescription', 'job_description'];
+          for (const fieldName of priorityFields) {
+            if (fields[fieldName] && typeof fields[fieldName] === "string" && fields[fieldName].trim().length > 0) {
+              description = fields[fieldName].trim();
+              break;
+            }
+          }
+          
+          // Eğer hala boşsa, fields içindeki tüm string değerleri kontrol et
+          if (!description) {
+            for (const [key, value] of Object.entries(fields)) {
+              if (typeof value === "string" && 
+                  value.trim().length > 10 && 
+                  !key.toLowerCase().includes("price") &&
+                  !key.toLowerCase().includes("amount") &&
+                  !key.toLowerCase().includes("date") &&
+                  !key.toLowerCase().includes("time") &&
+                  !key.toLowerCase().includes("phone") &&
+                  !key.toLowerCase().includes("email") &&
+                  !key.toLowerCase().includes("address") &&
+                  !key.toLowerCase().includes("city") &&
+                  !key.toLowerCase().includes("province") &&
+                  !key.toLowerCase().includes("postal") &&
+                  !key.toLowerCase().includes("currency") &&
+                  !value.match(/^(CAD|USD|EUR|\d+)$/) &&
+                  value !== requestData.serviceRequest?.title &&
+                  value !== requestData.serviceLabel) {
+                description = value.trim();
+                break;
+              }
+            }
+          }
+        }
+        
+        // Eğer hala boşsa, API'den çek
+        if (!description && (requestData.trackingCode || requestData.id)) {
+          try {
+            const details = await fetchListingDetails(requestData.trackingCode || requestData.id);
+            if (details?.description && details.description.trim().length > 0) {
+              description = details.description.trim();
+            }
+          } catch (error) {
+            console.error("Error fetching listing details for share:", error);
+          }
+        }
+        
+        // Debug: Description'ı console'a yazdır
+        console.log("Share card description debug:", {
+          note: requestData.note,
+          fields: fields,
+          description: description,
+          serviceTitle: requestData.serviceRequest?.title || requestData.serviceLabel,
+        });
+        
+        shareCardData = {
+          serviceTitle: requestData.serviceRequest?.title || title || requestData.serviceLabel || "Service Request",
+          categoryLabel: requestData.categoryLabel || "General",
+          description: description,
+          location: formatFullAddress(address),
+          budget: requestData.offerPrice ? `CAD ${requestData.offerPrice.toFixed(2)}` : undefined,
+          requestDate: requestData.createdAt ? new Date(requestData.createdAt).toLocaleDateString() : new Date().toLocaleDateString(),
+          trackingCode: requestData.trackingCode || trackingCode || "",
+        };
+      } else if (opportunityData) {
+        // Fırsatlarım kartından
+        const address = opportunityData.detail.address;
+        const detailFields = opportunityData.detail.fields as any;
+        const detailPayload = opportunityData.detail.rawPayload as any;
+        // Description'ı note, fields.adDescription, rawPayload veya notes'dan al
+        const description = opportunityData.detail.note || 
+          opportunityData.notes || 
+          detailFields?.adDescription || 
+          detailFields?.note || 
+          detailFields?.description || 
+          detailPayload?.adDescription || 
+          detailPayload?.note || 
+          detailPayload?.description || 
+          "";
+        shareCardData = {
+          serviceTitle: opportunityData.title || opportunityData.detail.serviceLabel || "Service Request",
+          categoryLabel: opportunityData.detail.categoryLabel || "General",
+          description: description,
+          location: address ? formatFullAddress(address) : opportunityData.location || "",
+          budget: opportunityData.detail.offerPriceLabel || undefined,
+          requestDate: opportunityData.date || new Date().toLocaleDateString(),
+          trackingCode: opportunityData.detail.trackingCode || trackingCode || "",
+        };
+      } else {
+        // Varsayılan
+        shareCardData = {
+          serviceTitle: title || "Service Request",
+          categoryLabel: "General",
+          description: "",
+          location: "",
+          requestDate: new Date().toLocaleDateString(),
+          trackingCode: trackingCode || "",
+        };
+      }
+
+      // WANTED poster stili resim oluştur
+      try {
+        // HTML şablonunu oluştur (link olmadan)
+        const htmlContent = createListingShareCard(shareCardData);
+        
+        // Geçici bir iframe oluştur
+        const iframe = document.createElement("iframe");
+        iframe.style.position = "absolute";
+        iframe.style.left = "-9999px";
+        iframe.style.width = "820px";
+        iframe.style.height = "600px";
+        document.body.appendChild(iframe);
+        
+        const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
+        if (!iframeDoc) {
+          throw new Error("Cannot access iframe document");
+        }
+        
+        iframeDoc.open();
+        iframeDoc.write(htmlContent);
+        iframeDoc.close();
+        
+        // Canvas'a render et
+        await new Promise(resolve => setTimeout(resolve, 500)); // Fontların yüklenmesi için bekle
+        
+        const canvas = await html2canvas(iframeDoc.body, {
+          width: 820,
+          height: iframeDoc.body.scrollHeight,
+          backgroundColor: "#1a1a1a",
+          scale: 2,
+          useCORS: true,
+        });
+        
+        // Canvas'ı blob'a dönüştür
+        canvas.toBlob(async (blob) => {
+          if (!blob) {
+            showSiteMessage(t("dashboard.sharingFailed") || "Sharing failed. Please try again.", "error");
+            document.body.removeChild(iframe);
+            return;
+          }
+          
+          const file = new File([blob], `canadawork-listing-${shareCardData.trackingCode}.png`, { type: "image/png" });
+          const shareText = `${shareCardData.serviceTitle}\n\nView listing: ${shareUrl}`;
+          
+          // Web Share API ile paylaş (resim + link)
+          // Önce files ile deneyelim
+          if (navigator.share && navigator.canShare?.({ files: [file] })) {
+            try {
+              await navigator.share({
+                title: shareCardData.serviceTitle,
+                text: shareText,
+                url: shareUrl,
+                files: [file],
+              });
+              document.body.removeChild(iframe);
+              showSiteMessage(t("dashboard.shareListingSuccess") || "Shared successfully!", "success");
+              return;
+            } catch (error) {
+              if (error instanceof Error && error.name !== "AbortError") {
+                console.error("Share error:", error);
+                // Files ile paylaşım başarısız oldu, sadece text ve url ile dene
+                try {
+                  await navigator.share({
+                    title: shareCardData.serviceTitle,
+                    text: shareText,
+                    url: shareUrl,
+                  });
+                  // Resmi ayrıca indir
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `canadawork-listing-${shareCardData.trackingCode}.png`;
+                  document.body.appendChild(a);
+                  a.click();
+                  document.body.removeChild(a);
+                  URL.revokeObjectURL(url);
+                  document.body.removeChild(iframe);
+                  showSiteMessage(t("dashboard.shareListingSuccess") || "Shared successfully!", "success");
+                  return;
+                } catch (err2) {
+                  if (err2 instanceof Error && err2.name !== "AbortError") {
+                    console.error("Share error (text only):", err2);
+                  }
+                }
+              }
+            }
+          }
+          
+          // Web Share API yoksa veya files desteklenmiyorsa, sadece text ve url ile dene
+          if (navigator.share) {
+            try {
+              await navigator.share({
+                title: shareCardData.serviceTitle,
+                text: shareText,
+                url: shareUrl,
+              });
+              // Resmi ayrıca indir
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = `canadawork-listing-${shareCardData.trackingCode}.png`;
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+              URL.revokeObjectURL(url);
+              document.body.removeChild(iframe);
+              showSiteMessage(t("dashboard.shareListingSuccess") || "Shared successfully!", "success");
+              return;
+            } catch (error) {
+              if (error instanceof Error && error.name !== "AbortError") {
+                console.error("Share error:", error);
+              }
+            }
+          }
+          
+          // Fallback: Resmi indir ve linki panoya kopyala
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `canadawork-listing-${shareCardData.trackingCode}.png`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          
+          // URL'yi de panoya kopyala ve göster
+          try {
+            await navigator.clipboard.writeText(shareUrl);
+            showSiteMessage(`${t("dashboard.shareListingSuccess") || "Image downloaded!"} Link copied: ${shareUrl}`, "success");
+          } catch (err) {
+            showSiteMessage(`${t("dashboard.shareListingSuccess") || "Image downloaded!"} Link: ${shareUrl}`, "success");
+          }
+          
+          document.body.removeChild(iframe);
+        }, "image/png");
+        
+        return;
+      } catch (error) {
+        console.error("Share card creation error:", error);
+        // Hata durumunda normal paylaşıma dön
+        const shareText = title 
+          ? `${title} - ${shareUrl}`
+          : `${t("dashboard.shareAdDescription") || "Check out this listing"} - ${shareUrl}`;
+
+        if (navigator.share) {
+          try {
+            await navigator.share({
+              title: title || t("dashboard.shareAdDescription") || "Listing",
+              text: shareText,
+              url: shareUrl,
+            });
+            return;
+          } catch (error) {
+            if (error instanceof Error && error.name !== "AbortError") {
+              console.error("Share error:", error);
+            }
+          }
+        }
+
+        // Fallback: URL'yi panoya kopyala
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          showSiteMessage(t("dashboard.shareTextCopied")?.replace("{platform}", "clipboard") || "Link copied to clipboard!", "success");
+        } catch (error) {
+          const textArea = document.createElement("textarea");
+          textArea.value = shareUrl;
+          textArea.style.position = "fixed";
+          textArea.style.opacity = "0";
+          document.body.appendChild(textArea);
+          textArea.select();
+          try {
+            document.execCommand("copy");
+            showSiteMessage(t("dashboard.shareTextCopied")?.replace("{platform}", "clipboard") || "Link copied to clipboard!", "success");
+          } catch (err) {
+            showSiteMessage(t("dashboard.sharingFailed") || "Sharing failed. Please try again.", "error");
+          }
+          document.body.removeChild(textArea);
+        }
+      }
+    } catch (error) {
+      console.error("Share error:", error);
+      showSiteMessage(t("dashboard.sharingFailed") || "Sharing failed. Please try again.", "error");
+    }
+  }, [t, showSiteMessage, createListingShareCard]);
+
   const handleOfferAmountChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
     setOfferAmount(event.target.value);
     setOfferError(null);
@@ -2012,7 +3078,7 @@ export function UserDashboardPage() {
         throw new Error(errorMessage);
       }
 
-      showSiteMessage("Teklifiniz gönderildi.", "success");
+      showSiteMessage(t("dashboard.offerSentSuccessfully"), "success");
       setOfferAmount("");
       handleOpportunityClose();
       void loadProviderOffers();
@@ -2097,20 +3163,141 @@ export function UserDashboardPage() {
   }, []);
 
   useEffect(() => {
-    // User yüklendiğinde ve profileImageStorageKey değiştiğinde localStorage'dan yükle
+    // User yüklendiğinde database'den profil resmini yükle
+    // Sadece user.id veya tokens değiştiğinde çalış
+    // Eğer resim zaten yüklendiyse veya profileImageUrl varsa tekrar yükleme
+    if (profileImageLoaded || profileImageUrl) {
+      console.log("🟢 Profile image already loaded or exists, skipping reload");
+      return; // Resim zaten yüklendi, tekrar yükleme
+    }
+
+    if (!user?.id || !tokens?.accessToken) {
+      // Kullanıcı yoksa localStorage'dan yükle
     if (!profileImageStorageKey) {
       return;
     }
     try {
       const storedImage = localStorage.getItem(profileImageStorageKey);
       const storedName = localStorage.getItem(`${profileImageStorageKey}:name`);
+        if (storedImage) {
+          setProfileImageKey(prev => prev + 1);
       setProfileImageUrl(storedImage);
       setProfileImageName(storedName ?? "");
+          setProfileImageLoaded(true);
+        }
     } catch {
-      setProfileImageUrl(null);
-      setProfileImageName("");
+        // ignore
+      }
+      return;
     }
-  }, [profileImageStorageKey]);
+
+    let cancelled = false;
+
+    const loadProfileImage = async () => {
+      try {
+        console.log("🟢 Loading profile image from database for user:", user.id);
+        const response = await fetch(`/api/v1/users/${user.id}/profile`, {
+          headers: {
+            Authorization: `Bearer ${tokens.accessToken}`,
+          },
+        });
+
+        if (cancelled) return;
+
+        if (response.ok) {
+          const data = await response.json();
+          console.log("🟢 Profile data received, avatarUrl:", data.avatarUrl ? "exists" : "null");
+          if (data.avatarUrl && data.avatarUrl.trim() !== "") {
+            // Database'den gelen resmi kullan
+            if (!cancelled) {
+              // Base64 data URL ise direkt kullan, normalize etme
+              let finalAvatarUrl = data.avatarUrl;
+              // Eğer base64 data URL değilse ve http/https ile başlamıyorsa normalize et
+              if (!finalAvatarUrl.startsWith("data:") && !finalAvatarUrl.startsWith("http://") && !finalAvatarUrl.startsWith("https://")) {
+                // Relative path ise base URL ekle
+                const path = finalAvatarUrl.startsWith("/") ? finalAvatarUrl : `/${finalAvatarUrl}`;
+                finalAvatarUrl = `${window.location.origin}${path}`;
+              }
+              console.log("🟢 Setting profile image from database:", finalAvatarUrl.substring(0, 50) + "...");
+              setProfileImageKey(prev => prev + 1);
+              setProfileImageUrl(finalAvatarUrl);
+      setProfileImageName("");
+              setProfileImageLoaded(true);
+              // localStorage'a da kaydet (fallback için)
+              try {
+                localStorage.setItem(profileImageStorageKey, finalAvatarUrl);
+              } catch {
+                // ignore storage errors
+              }
+            }
+          } else {
+            // Database'de resim yoksa localStorage'dan yükle
+            if (!cancelled) {
+              console.log("🟢 No image in database, checking localStorage");
+              try {
+                const storedImage = localStorage.getItem(profileImageStorageKey);
+                const storedName = localStorage.getItem(`${profileImageStorageKey}:name`);
+                if (storedImage) {
+                  setProfileImageKey(prev => prev + 1);
+                  setProfileImageUrl(storedImage);
+                  setProfileImageName(storedName ?? "");
+                  setProfileImageLoaded(true);
+                } else {
+                  setProfileImageLoaded(true); // Resim yok ama yükleme tamamlandı
+                }
+              } catch {
+                setProfileImageLoaded(true); // Hata olsa bile yükleme tamamlandı
+              }
+            }
+          }
+        } else {
+          // API hatası durumunda localStorage'dan yükle
+          if (!cancelled) {
+            console.log("🟢 API error, checking localStorage");
+            try {
+              const storedImage = localStorage.getItem(profileImageStorageKey);
+              const storedName = localStorage.getItem(`${profileImageStorageKey}:name`);
+              if (storedImage) {
+                setProfileImageKey(prev => prev + 1);
+                setProfileImageUrl(storedImage);
+                setProfileImageName(storedName ?? "");
+                setProfileImageLoaded(true);
+              } else {
+                setProfileImageLoaded(true); // Resim yok ama yükleme tamamlandı
+              }
+            } catch {
+              setProfileImageLoaded(true); // Hata olsa bile yükleme tamamlandı
+            }
+          }
+        }
+      } catch (error) {
+        console.error("🟢 Error loading profile image:", error);
+        // Hata durumunda localStorage'dan yükle
+        if (!cancelled) {
+          try {
+            const storedImage = localStorage.getItem(profileImageStorageKey);
+            const storedName = localStorage.getItem(`${profileImageStorageKey}:name`);
+            if (storedImage) {
+              setProfileImageKey(prev => prev + 1);
+              setProfileImageUrl(storedImage);
+              setProfileImageName(storedName ?? "");
+              setProfileImageLoaded(true);
+            } else {
+              setProfileImageLoaded(true); // Resim yok ama yükleme tamamlandı
+            }
+          } catch {
+            setProfileImageLoaded(true); // Hata olsa bile yükleme tamamlandı
+          }
+        }
+      }
+    };
+
+    void loadProfileImage();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, tokens?.accessToken]); // profileImageLoaded ve profileImageUrl dependency'den çıkarıldı
 
   useEffect(() => {
     try {
@@ -2265,7 +3452,7 @@ export function UserDashboardPage() {
 
   const handleMessageSubmit = async () => {
     if (!tokens?.accessToken) {
-      showSiteMessage("Mesaj göndermek için giriş yapmalısınız.", "error");
+      showSiteMessage(t("dashboard.loginRequiredForMessage"), "error");
       return;
     }
     const trimmed = messageForm.body.trim();
@@ -2295,7 +3482,7 @@ export function UserDashboardPage() {
         throw new Error(payload?.message ?? "Mesaj gönderilirken bir sorun oluştu.");
       }
       handleMessageModalClose();
-      showSiteMessage("Mesajınız başarıyla iletildi.");
+      showSiteMessage(t("dashboard.messageSent"));
       await loadMessages({ silent: true });
     } catch (error) {
       const messageText = error instanceof Error ? error.message : "Mesaj gönderilemedi.";
@@ -2312,7 +3499,7 @@ export function UserDashboardPage() {
 
   const handleSupportReplySubmit = useCallback(async (conversationId: string) => {
     if (!tokens?.accessToken) {
-      showSiteMessage("Yanıt göndermek için giriş yapmalısınız.", "error");
+      showSiteMessage(t("dashboard.loginRequiredForReply"), "error");
       return;
     }
     const trimmed = (supportReplyBodies[conversationId] || "").trim();
@@ -2354,7 +3541,7 @@ export function UserDashboardPage() {
         throw new Error(payload?.message ?? "Yanıt gönderilirken bir sorun oluştu.");
       }
       setSupportReplyBodies((prev) => ({ ...prev, [conversationId]: "" }));
-      showSiteMessage("Yanıtınız başarıyla gönderildi.", "success");
+      showSiteMessage(t("dashboard.replySent"), "success");
       
       // Modal açıksa, yeni mesajı modal'a ekle
       if (activeSupportConversation && activeSupportConversation.conversationId === conversationId) {
@@ -2560,7 +3747,7 @@ export function UserDashboardPage() {
           // ignore storage errors
         }
       }
-      showSiteMessage(`${serviceName} hizmeti profilinizden kaldırıldı.`);
+      showSiteMessage(`${serviceName} ${t("dashboard.serviceRemoved")}`);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Hizmet kaldırılırken bir sorun oluştu.";
       showSiteMessage(message, "error");
@@ -2701,34 +3888,9 @@ export function UserDashboardPage() {
         // quote-request.new için özel içerik oluştur
         let serviceTitle: string | null = null;
         if (template === "quote-request.new") {
-          const categoryLabel = extractPayloadString(payload, ["categoryLabel", "category"]);
-          serviceTitle = extractPayloadString(payload, ["serviceTitle", "service"]);
-          const createdAt = typeof payload.createdAt === "string" ? payload.createdAt : null;
-          
-          let dateText: string | null = null;
-          if (createdAt) {
-            try {
-              const createdDate = new Date(createdAt);
-              if (!Number.isNaN(createdDate.getTime())) {
-                dateText = messageDateFormatter.format(createdDate);
-              }
-            } catch {
-              // ignore
-            }
-          }
-          
-          const categoryLabelText = t("dashboard.category");
-          const adTitleLabelText = t("dashboard.adTitle");
-          const dateLabelText = t("dashboard.date");
-          const opportunityText = t("dashboard.newJobOpportunity");
-          body = [
-            categoryLabel ? `${categoryLabelText}: ${categoryLabel}` : null,
-            serviceTitle ? `${adTitleLabelText}: ${serviceTitle}` : null,
-            dateText ? `${dateLabelText}: ${dateText}` : null,
-            opportunityText,
-          ]
-            .filter((item): item is string => item !== null)
-            .join("\n");
+          // KESIN COZUM: body'ye metadata EKLEME - Bu metin opportunity.notes'a atanıyor ve kartta görünüyor
+          // "New Job Opportunity - Check Details and Submit an Offer..." metnini de kaldır
+          body = ""; // Boş string - notes alanı zaten gösterilmiyor
         }
         const requestId =
           typeof payload.requestId === "string" ? payload.requestId :
@@ -3470,7 +4632,7 @@ export function UserDashboardPage() {
 
     // Eğer ne ekleme ne kaldırma yoksa
     if (additions.length === 0 && removals.length === 0) {
-      showSiteMessage("Değişiklik yapılmadı.", "info");
+      showSiteMessage(t("dashboard.noChangesMade"), "info");
       return;
     }
 
@@ -3552,7 +4714,7 @@ export function UserDashboardPage() {
         // ignore storage errors
       }
       handleServiceModalClose();
-      showSiteMessage("Seçtiğiniz hizmetler profilinize eklendi.");
+      showSiteMessage(t("dashboard.servicesAdded"));
     } catch (error) {
       console.error("Hizmet kaydetme hatası:", error);
       const message = error instanceof Error ? error.message : "Hizmetler eklenirken bir sorun oluştu.";
@@ -3575,22 +4737,75 @@ export function UserDashboardPage() {
     setPasswordForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleProfileSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleProfileSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    showSiteMessage("Profil bilgileriniz güncellendi.");
+    
+    if (!tokens?.accessToken) {
+      showSiteMessage(t("dashboard.loginRequired") || "Please login to update your profile", "error");
+      return;
+    }
+
+    try {
+      const response = await fetch("/api/v1/users/me/profile", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${tokens.accessToken}`,
+        },
+        body: JSON.stringify({
+          firstName: profileForm.firstName,
+          lastName: profileForm.lastName,
+          phone: profileForm.phone,
+          province: profileForm.province,
+          city: profileForm.city,
+          district: profileForm.district,
+          neighborhood: profileForm.neighborhood,
+          addressLine: profileForm.addressLine,
+          postalCode: profileForm.postalCode,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: "Failed to update profile" }));
+        throw new Error(errorData.message || "Failed to update profile");
+      }
+
+      const data = await response.json();
+      
+      // Kullanıcı bilgilerini güncelle
+      if (data.user) {
+        // Auth context'teki user bilgisini güncellemek için refresh yapabiliriz
+        // Veya sadece başarı mesajı gösterip sayfayı yenileyebiliriz
+        showSiteMessage(t("dashboard.profileUpdated"), "success");
+        
+        // Kullanıcı bilgilerini yeniden yükle
+        if (user?.id) {
+          // User bilgilerini yeniden fetch et
+          window.location.reload(); // Basit çözüm: sayfayı yenile
+        }
+      } else {
+        showSiteMessage(t("dashboard.profileUpdated"), "success");
+      }
+    } catch (error) {
+      console.error("Error updating profile:", error);
+      showSiteMessage(
+        error instanceof Error ? error.message : (t("dashboard.profileUpdateFailed") || "Failed to update profile"),
+        "error"
+      );
+    }
   };
 
   const handleEmailSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    showSiteMessage("E-posta değişiklik talebiniz alındı.", "info");
+    showSiteMessage(t("dashboard.emailChangeRequestReceived"), "info");
   };
 
   const handlePasswordSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    showSiteMessage("Şifre değişiklik talebiniz alındı.", "info");
+    showSiteMessage(t("dashboard.passwordChangeRequestReceived"), "info");
   };
 
-  const handleProfileImage = (event: ChangeEvent<HTMLInputElement>) => {
+  const handleProfileImage = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) {
       setProfileImageName("");
@@ -3603,19 +4818,80 @@ export function UserDashboardPage() {
       }
       return;
     }
+
+    // Dosya boyutu kontrolü (max 5MB)
+    const maxSize = 5 * 1024 * 1024; // 5MB
+    if (file.size > maxSize) {
+      setSiteMessage({ text: t("dashboard.profileImageTooLarge") || "Profile image is too large. Maximum size is 5MB.", tone: "error" });
+      return;
+    }
+
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       const result = typeof reader.result === "string" ? reader.result : null;
+      if (result) {
+        // Önce UI'da göster
+        setProfileImageKey(prev => prev + 1);
       setProfileImageName(file.name);
       setProfileImageUrl(result);
-      try {
-        if (result) {
+        // Flag'i false yapma, yeni resim yükleniyor ama eski resim hala görünür olmalı
+        
+        // Backend'e gönder
+        if (user?.id && tokens?.accessToken) {
+          try {
+            const response = await fetch("/api/v1/users/me/avatar", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${tokens.accessToken}`,
+              },
+              body: JSON.stringify({ avatarDataUrl: result }),
+            });
+
+            if (!response.ok) {
+              const errorData = await response.json().catch(() => ({ message: "Failed to upload profile image" }));
+              throw new Error(errorData.message || "Failed to upload profile image");
+            }
+
+            const data = await response.json();
+            console.log("🟢 Profile image uploaded successfully:", data);
+            
+            // Başarılı olduğunda localStorage'a kaydet ve flag'i set et
+            try {
           localStorage.setItem(profileImageStorageKey, result);
-        }
+              localStorage.setItem(`${profileImageStorageKey}:name`, file.name);
+            } catch {
+              // ignore storage errors
+            }
+
+            setProfileImageLoaded(true); // Resim başarıyla yüklendi
+            setSiteMessage({ text: t("dashboard.profileImageUpdated") || "Profile image updated successfully.", tone: "success" });
+          } catch (error) {
+            console.error("🟢 Error uploading profile image:", error);
+            setSiteMessage({ 
+              text: error instanceof Error ? error.message : (t("dashboard.profileImageUploadFailed") || "Failed to upload profile image."), 
+              tone: "error" 
+            });
+            // Hata durumunda resmi sıfırlama, sadece mesaj göster
+            // Kullanıcı tekrar deneyebilir, eski resim kalmalı
+            console.warn("🟢 Profile image upload failed, keeping current image");
+          }
+        } else {
+          // Kullanıcı giriş yapmamışsa sadece localStorage'a kaydet
+          try {
+            localStorage.setItem(profileImageStorageKey, result);
         localStorage.setItem(`${profileImageStorageKey}:name`, file.name);
       } catch {
         // ignore storage errors
+          }
+        }
       }
+    };
+    reader.onerror = () => {
+      console.error("Profil resmi okunamadı");
+      setProfileImageName("");
+      setProfileImageUrl(null);
+      setSiteMessage({ text: t("dashboard.profileImageReadFailed") || "Failed to read profile image.", tone: "error" });
     };
     reader.readAsDataURL(file);
   };
@@ -3656,7 +4932,7 @@ export function UserDashboardPage() {
         throw new Error(payload?.message ?? "Sabit fiyat kabul edilemedi.");
       }
 
-      showSiteMessage("Sabit fiyatı kabul ettiniz.", "success");
+      showSiteMessage(t("dashboard.fixedPriceAccepted"), "success");
       handleOpportunityClose();
       void loadProviderOffers();
       void loadOpportunities({ silent: true });
@@ -3669,17 +4945,22 @@ export function UserDashboardPage() {
     }
   }, [handleOpportunityClose, loadOpportunities, loadProviderOffers, loadQuoteRequests, selectedOpportunity, showSiteMessage, tokens?.accessToken]);
 
-  const handleRequestDetailOpen = useCallback((request: QuoteRequestSummary) => {
+  const handleRequestDetailOpen = useCallback((request: QuoteRequestSummary, skipApiCall = false) => {
     setRequestEditError(null);
     
     // Önce mevcut request objesini kullan - modal hemen açılsın
-    setRequestDialog({ request, mode: "view" });
+    const normalized = normalizeQuoteRequest(request);
+    setRequestDialog({ request: normalized, mode: "view" });
     
-    // Minimal request ise (status UNKNOWN veya id unknown) API çağrısı yapma
+    // skipApiCall true ise veya minimal request ise (status UNKNOWN veya id unknown) API çağrısı yapma
     const isMinimalRequest = request.status === "UNKNOWN" || request.id === "unknown";
     
+    if (skipApiCall || isMinimalRequest) {
+      return; // API çağrısı yapma, direkt kullan
+    }
+    
     // Arka planda API'den güncel veriyi yükle (opsiyonel)
-    if (!isMinimalRequest && tokens?.accessToken && request.id) {
+    if (tokens?.accessToken && request.id) {
       void (async () => {
         try {
           const response = await fetch(`/api/v1/quote-requests/${request.id}`, {
@@ -3696,6 +4977,7 @@ export function UserDashboardPage() {
           }
         } catch (error) {
           // Hata olsa bile mevcut request objesini kullan (zaten açılmış)
+          // Public endpoint'ten gelen ilanlar için 404 normal olabilir
         }
       })();
     }
@@ -3705,7 +4987,7 @@ export function UserDashboardPage() {
     async (trackingCode: string, isFromQuoteRequestNew = false) => {
       console.log("handleRequestDetailOpenByTrackingCode çağrıldı:", trackingCode);
       if (!tokens?.accessToken) {
-        showSiteMessage("İşlem gerçekleştirmek için giriş yapmalısınız.", "info");
+        showSiteMessage(t("dashboard.loginRequiredForAction"), "info");
         return false; // Başarısız
       }
       try {
@@ -3807,6 +5089,31 @@ export function UserDashboardPage() {
           console.error("Mine endpoint hatası:", error);
         }
         
+        // Son çare: Public endpoint ile trackingCode ile çek
+        try {
+          console.log("Public endpoint deneniyor (trackingCode):", trackingCode);
+          const publicResponse = await fetch(`/api/v1/quote/show?trackingCode=${encodeURIComponent(trackingCode)}`, {
+            headers: {
+              Authorization: `Bearer ${tokens.accessToken}`,
+            },
+          });
+          console.log("Public endpoint response status:", publicResponse.status);
+          
+          if (publicResponse.ok) {
+            const publicPayload = (await publicResponse.json().catch(() => null)) as { request?: QuoteRequestSummary } | null;
+            console.log("Public endpoint payload:", publicPayload);
+            if (publicPayload?.request) {
+              console.log("Public endpoint'ten ilan bulundu:", publicPayload.request.id);
+              const normalized = normalizeQuoteRequest(publicPayload.request);
+              setRequestEditError(null);
+              setRequestDialog({ request: normalized, mode: "view", isFromQuoteRequestNew });
+              return true; // Başarılı
+            }
+          }
+        } catch (error) {
+          console.error("Public endpoint hatası:", error);
+        }
+        
         console.error("İlan hiçbir listede bulunamadı");
         // Başarısız, false döndür
         return false; // Başarısız, handleMessageDetailOpen minimal request oluşturacak
@@ -3836,7 +5143,7 @@ export function UserDashboardPage() {
         payload?: Record<string, unknown>;
     }) => {
       if (!tokens?.accessToken) {
-        showSiteMessage("İşlem gerçekleştirmek için giriş yapmalısınız.", "info");
+        showSiteMessage(t("dashboard.loginRequiredForAction"), "info");
         return;
       }
       
@@ -4013,7 +5320,9 @@ export function UserDashboardPage() {
             console.log("Public endpoint payload:", payload);
             if (payload?.request) {
               console.log("Public endpoint'ten ilan bulundu:", payload.request.id);
-              handleRequestDetailOpen(payload.request);
+              // Public endpoint'ten gelen ilan için API çağrısı yapma (skipApiCall = true)
+              // Çünkü public endpoint zaten tam veriyi döndürüyor ve /api/v1/quote-requests/{id} 404 verebilir
+              handleRequestDetailOpen(payload.request, true);
               return;
             }
           } else {
@@ -4288,7 +5597,7 @@ export function UserDashboardPage() {
         setQuoteRequests((prev) => prev.map((item) => (item.id === normalized.id ? normalized : item)));
         setQuoteRequestsError(null);
         setRequestDialog({ request: normalized, mode: "view" });
-        showSiteMessage("İlan güncellendi.", "success");
+        showSiteMessage(t("dashboard.listingUpdated"), "success");
       } catch (error) {
         const message = error instanceof Error ? error.message : "İlan güncellenemedi.";
         setRequestEditError(message);
@@ -4302,7 +5611,7 @@ export function UserDashboardPage() {
   const handleRequestOfferDecision = useCallback(
     async (request: QuoteRequestSummary, offer: QuoteOfferSummary, decision: "APPROVED" | "DECLINED") => {
       if (!tokens?.accessToken) {
-        showSiteMessage("İşlem gerçekleştirmek için giriş yapmalısınız.", "info");
+        showSiteMessage(t("dashboard.loginRequiredForAction"), "info");
         return;
       }
       setRequestOfferAction({ requestId: request.id, offerId: offer.id });
@@ -4327,7 +5636,7 @@ export function UserDashboardPage() {
         if (decision === "APPROVED") {
           showSiteMessage(t("dashboard.listingAwardedToOfferCongratulations"), "success");
         } else {
-          showSiteMessage("Teklif reddedildi.", "info");
+          showSiteMessage(t("dashboard.offerDeclined"), "info");
         }
       } catch (error) {
         const message = error instanceof Error ? error.message : "İşlem gerçekleştirilemedi.";
@@ -4576,7 +5885,7 @@ const handleProviderOfferOpen = useCallback(
   const submitProviderOfferRequote = useCallback(
     async (offer: OfferSummary, amountValue: number) => {
       if (!tokens?.accessToken) {
-        showSiteMessage("Yeni teklif verebilmek için giriş yapmalısınız.", "info");
+        showSiteMessage(t("dashboard.loginRequiredForNewOffer"), "info");
         return;
       }
 
@@ -4596,10 +5905,15 @@ const handleProviderOfferOpen = useCallback(
         });
         if (!response.ok) {
           const payload = (await response.json().catch(() => null)) as { message?: string } | null;
-          throw new Error(payload?.message ?? "Teklif gönderilemedi.");
-        }
+                            const errorMessage = payload?.message ?? t("dashboard.offerSendFailed");
+                            // Backend'den gelen Türkçe hata mesajlarını çeviri anahtarlarına map et
+                            if (errorMessage === "Bu ilana ait bekleyen teklifiniz varken yeni teklif veremezsiniz.") {
+                              throw new Error(t("dashboard.offerCannotBeSubmittedPending"));
+                            }
+                            throw new Error(errorMessage);
+                          }
 
-        showSiteMessage("Teklifiniz güncellendi.", "success");
+        showSiteMessage(t("dashboard.offerUpdated"), "success");
         setProviderRequoteDialog(null);
         setProviderRequoteError(null);
         setProviderOfferDialog(null);
@@ -4664,7 +5978,7 @@ const handleProviderOfferOpen = useCallback(
   const handleQuoteToggle = useCallback(
     async (quote: QuoteRequestSummary, nextActive: boolean) => {
       if (!tokens?.accessToken) {
-        showSiteMessage("İşlem için giriş yapmalısınız.", "info");
+        showSiteMessage(t("dashboard.loginRequiredForAction"), "info");
         return;
       }
       setTogglingQuoteId(quote.id);
@@ -4688,7 +6002,7 @@ const handleProviderOfferOpen = useCallback(
           const normalized = normalizeQuoteRequest(data.request);
           setQuoteRequests((prev) => prev.map((item) => (item.id === quote.id ? normalized : item)));
           setQuoteRequestsError(null);
-          showSiteMessage(nextActive ? "İlan aktifleştirildi." : "İlan pasifleştirildi.", "success");
+          showSiteMessage(nextActive ? t("dashboard.listingActivated") : t("dashboard.listingDeactivated"), "success");
         } else {
           throw new Error("Yanıt işlenemedi.");
         }
@@ -4714,6 +6028,12 @@ const handleProviderOfferOpen = useCallback(
       return true; // Customer veya providerId yoksa tüm teklifleri göster
     });
   }, [activeRequestDialog?.offers, user?.role, user?.id]);
+  
+  // Check if request has an approved offer
+  const hasApprovedOffer = useMemo(() => {
+    if (!activeRequestDialog?.offers) return false;
+    return activeRequestDialog.offers.some((offer) => offer.status === "APPROVED");
+  }, [activeRequestDialog?.offers]);
   const isRequestEditMode = requestDialog?.mode === "edit";
   const messageOfferInfo = requestDialog?.messageOfferInfo;
   // İletişim bilgilerini filtrele - PROVIDER ise ve teklif onaylanmamışsa gösterme
@@ -4787,10 +6107,12 @@ const handleProviderOfferOpen = useCallback(
     : getNotSpecifiedText();
   const requestOfferPriceLabel = formatCurrency(activeRequestDialog?.offerPrice ?? null);
   const requestListingTitle = activeRequestDialog
-    ? activeRequestDialog.serviceLabel ??
-      activeRequestDialog.serviceRequest?.title ??
-      activeRequestDialog.categoryLabel ??
-      t("dashboard.serviceRequestFallback")
+    ? translateServiceName(
+        activeRequestDialog.serviceLabel ??
+        activeRequestDialog.serviceRequest?.title ??
+        activeRequestDialog.categoryLabel ??
+        t("dashboard.serviceRequestFallback")
+      )
     : "";
   const requestStatusLabel = activeRequestDialog ? formatRequestStatus(activeRequestDialog.status) : "";
   const isDeclinedOfferPopup = messageOfferInfo?.isDeclined ?? false;
@@ -4810,27 +6132,31 @@ const handleProviderOfferOpen = useCallback(
   const getOfferIlanNo = useCallback((offer: OfferSummary | null): string | null => {
     if (!offer) return null;
     
-    // Önce requestId ile dene
+    // Önce trackingCode'u kontrol et - trackingCode varsa her zaman orijinal formatını göster
+    // requestNumberMap'te trackingCode key'i ile bir değer olsa bile, trackingCode'u öncelikli göster
+    if (offer.trackingCode && offer.trackingCode.trim()) {
+      const trimmedTrackingCode = offer.trackingCode.trim();
+      // trackingCode'u direkt göster (orijinal formatı koru)
+      // CA- ile başlıyorsa direkt göster, değilse CA- ekle
+      if (trimmedTrackingCode.startsWith("CA-")) {
+        return trimmedTrackingCode;
+      } else {
+        return `CA-${trimmedTrackingCode}`;
+      }
+    }
+    
+    // trackingCode yoksa requestId ile dene
     if (offer.requestId) {
       const ilanNo = requestNumberMap.get(offer.requestId);
       if (ilanNo) return ilanNo;
     }
     
-    // Sonra trackingCode ile dene
-    if (offer.trackingCode) {
-      const ilanNo = requestNumberMap.get(offer.trackingCode);
-      if (ilanNo) return ilanNo;
-    }
-    
     // Son olarak quoteRequests'te ara
-    if (offer.requestId || offer.trackingCode) {
+    if (offer.requestId) {
       const relatedRequest = quoteRequests.find((req) => 
-        (offer.requestId && (
           req.id === offer.requestId ||
           req.serviceRequest?.id === offer.requestId ||
           String(req.serviceRequest?.id) === String(offer.requestId)
-        )) ||
-        (offer.trackingCode && req.trackingCode === offer.trackingCode)
       );
       if (relatedRequest?.id && /^\d+$/.test(relatedRequest.id)) {
         const numericId = parseInt(relatedRequest.id, 10);
@@ -4841,9 +6167,6 @@ const handleProviderOfferOpen = useCallback(
     }
     
     // Eğer hala bulunamadıysa, cache'den kontrol et
-    if (offer.trackingCode && providerOfferIlanNoCache.has(offer.trackingCode)) {
-      return providerOfferIlanNoCache.get(offer.trackingCode) ?? null;
-    }
     if (offer.requestId && providerOfferIlanNoCache.has(offer.requestId)) {
       return providerOfferIlanNoCache.get(offer.requestId) ?? null;
     }
@@ -4971,15 +6294,15 @@ const handleProviderOfferOpen = useCallback(
       <div className="user-dashboard">
       <header className="dashboard-header" style={{ position: "relative", marginTop: 0, paddingTop: 0 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "4px 20px", backgroundColor: "#fff", borderBottom: "1px solid #e2e8f0", marginTop: 0 }}>
-          <LanguageSelector reverse={true} />
-          <LanguageSelector />
-        </div>
-        <nav>
-          <a href="/" className="logo" aria-label="CanadaWork">
+          <div className="language-selector--mobile-compact">
+            <LanguageSelector reverse={true} />
+          </div>
+          <a href="/" className="logo" aria-label="CanadaWork" style={{ position: "absolute", left: "50%", transform: "translateX(-44%)", display: "flex", alignItems: "center", gap: "12px" }}>
             <img 
               src="/images/canada-flag.png" 
               alt={t("dashboard.canadaFlag")} 
               className="logo-flag"
+              style={{ marginRight: "0" }}
               onError={(e) => {
                 const target = e.currentTarget;
                 target.style.display = 'none';
@@ -4989,8 +6312,25 @@ const handleProviderOfferOpen = useCallback(
                 target.parentNode?.insertBefore(emoji, target);
               }}
             />
-            CanadaWork
+            <span style={{ margin: "0 8px" }}>CanadaWork</span>
+            <img 
+              src="/images/canada-flag.png" 
+              alt={t("dashboard.canadaFlag")} 
+              className="logo-flag logo-flag-right"
+              style={{ marginLeft: "0" }}
+              onError={(e) => {
+                const target = e.currentTarget;
+                target.style.display = 'none';
+                const emoji = document.createElement('span');
+                emoji.textContent = '🇨🇦';
+                emoji.className = 'logo-flag logo-flag-right';
+                target.parentNode?.insertBefore(emoji, target);
+              }}
+            />
           </a>
+          <LanguageSelector />
+        </div>
+        <nav>
           <ul className="nav-categories" aria-label={t("dashboard.serviceCategories")}>
             {getNavLinks(t).map((link) => {
               const iconKey = pathToServiceIconKey[link.href];
@@ -5087,7 +6427,32 @@ const handleProviderOfferOpen = useCallback(
               aria-label={t("dashboard.updateProfilePicture")}
             >
               {profileImageUrl ? (
-                <img src={profileImageUrl} alt={t("dashboard.userProfileImage")} />
+                <img 
+                  src={profileImageUrl.startsWith("data:") ? profileImageUrl : `${profileImageUrl}?t=${Date.now()}`}
+                  alt={t("dashboard.userProfileImage")}
+                  key={profileImageKey}
+                  onError={(e) => {
+                    // Resim yüklenemezse tekrar dene veya fallback göster
+                    console.warn("🟢 Profile image failed to load:", profileImageUrl?.substring(0, 50));
+                    const img = e.currentTarget;
+                    const currentSrc = img.src;
+                    // Base64 data URL ise cache busting ekleme
+                    if (currentSrc.startsWith("data:")) {
+                      // Base64 data URL yüklenemezse, görüntüyü gizle
+                      img.style.display = "none";
+                    } else if (!currentSrc.includes("?t=")) {
+                      // Cache busting ekle ve tekrar dene
+                      img.src = `${currentSrc}?t=${Date.now()}`;
+                    } else {
+                      // Zaten cache busting var, sadece görüntüyü gizle
+                      img.style.display = "none";
+                    }
+                  }}
+                  onLoad={() => {
+                    // Resim başarıyla yüklendiğinde cache'i güncelle
+                    setProfileImageKey(prev => prev);
+                  }}
+                />
               ) : (
                 <span aria-hidden="true">
                   {user?.profile?.firstName?.[0] ?? user?.email?.[0]?.toUpperCase() ?? "U"}
@@ -5103,6 +6468,43 @@ const handleProviderOfferOpen = useCallback(
               className="dashboard-main__avatar-input"
             />
             <span className="dashboard-main__greeting">{t("dashboard.welcome")}</span>, <span className="dashboard-main__user-name">{displayName}</span>
+            {currentUserProfile && currentUserProfile.totalRating > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowReviewsModal(true)}
+                style={{
+                  marginLeft: "8px",
+                  padding: "6px 14.4px",
+                  fontSize: "19.2px",
+                  fontWeight: "700",
+                  color: "#f59e0b",
+                  background: "#dcfce7",
+                  border: "1px solid #86efac",
+                  borderRadius: "8px",
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  gap: "2px",
+                  transition: "all 0.2s",
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.background = "#bbf7d0";
+                  e.currentTarget.style.transform = "translateY(-1px)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = "#dcfce7";
+                  e.currentTarget.style.transform = "translateY(0)";
+                }}
+              >
+                <span style={{ fontSize: "11px", fontWeight: "600", color: "#059669", textTransform: "uppercase", letterSpacing: "0.5px" }}>
+                  {t("dashboard.reviews")}
+                </span>
+                <span style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+                  ⭐ {currentUserProfile.totalRating}
+                </span>
+              </button>
+            )}
             <div className="dashboard-main__search">
               <label htmlFor="dashboard-search-input" className="sr-only">
                 {t("dashboard.searchListings")}
@@ -5206,11 +6608,12 @@ const handleProviderOfferOpen = useCallback(
                     } else {
                       cardToneClass = "is-idle";
                     }
-                    const listingTitle =
+                    const listingTitle = translateServiceName(
                       request.serviceLabel ??
                       request.serviceRequest?.title ??
                       request.categoryLabel ??
-                      t("dashboard.serviceRequest");
+                      t("dashboard.serviceRequest")
+                    );
                     const jobFields = request.fields ?? null;
                     const jobPayType =
                       jobFields && typeof jobFields["ucret_tipi"] === "string"
@@ -5251,6 +6654,35 @@ const handleProviderOfferOpen = useCallback(
                         <div className="dashboard-request-card__status-badge">
                           <span>{statusBadgeLabel}</span>
                           <small>{t("dashboard.numberOfOffers")} {offersList.length}</small>
+                          <button
+                            type="button"
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              const trackingCode = request.trackingCode || requestNumberMap.get(request.id);
+                              await handleShareListing(trackingCode, request.id, listingTitle, undefined, request);
+                            }}
+                            title="Share"
+                            style={{
+                              background: "none",
+                              border: "1px solid #3b82f6",
+                              color: "#3b82f6",
+                              cursor: "pointer",
+                              padding: "4px 8px",
+                              fontSize: "12px",
+                              fontWeight: "600",
+                              borderRadius: "8px",
+                              transition: "all 0.2s",
+                              marginLeft: "8px",
+                            }}
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.backgroundColor = "#eff6ff";
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.backgroundColor = "transparent";
+                            }}
+                          >
+                            Share
+                          </button>
                           </div>
                         <dl className="dashboard-request-card__details">
                           <div>
@@ -5275,7 +6707,22 @@ const handleProviderOfferOpen = useCallback(
                         <div className="dashboard-request-card__meta">
                           <span>{t("dashboard.created")}: {formatDateLabel(request.createdAt)}</span>
                           <span>{t("dashboard.plannedDate")}: {scheduleLabel}</span>
-                          <span>{t("dashboard.adNo")} {requestNumberMap.get(request.id) ?? getNotSpecifiedText()}</span>
+                          <span>{t("dashboard.adNo")} {(() => {
+                            // Önce trackingCode'u kontrol et - trackingCode varsa her zaman orijinal formatını göster
+                            if (request.trackingCode && request.trackingCode.trim()) {
+                              const trimmedTrackingCode = request.trackingCode.trim();
+                              // CA- ile başlıyorsa direkt göster, değilse CA- ekle
+                              if (trimmedTrackingCode.startsWith("CA-")) {
+                                return trimmedTrackingCode;
+                              } else {
+                                return `CA-${trimmedTrackingCode}`;
+                              }
+                            }
+                            // trackingCode yoksa requestNumberMap'e bak
+                            const number = requestNumberMap.get(request.id);
+                            if (number) return number;
+                            return getNotSpecifiedText();
+                          })()}</span>
                           <span>{t("dashboard.userLabel")}: {customerName}</span>
                         </div>
                         <div className="dashboard-request-card__offers" aria-label={t("dashboard.receivedOffers")}>
@@ -5287,7 +6734,39 @@ const handleProviderOfferOpen = useCallback(
                               const providerLabel = offer.providerName ?? getUnknownText(t);
                               return (
                                 <div key={offer.id} className="dashboard-request-card__offer-row">
-                                  <span className="dashboard-request-card__offer-provider">{providerLabel}</span>
+                                  <span className="dashboard-request-card__offer-provider">
+                                    {offer.providerName && offer.providerId ? (
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          e.preventDefault();
+                                          console.log("Provider clicked:", {
+                                            providerId: offer.providerId,
+                                            providerName: offer.providerName,
+                                          });
+                                          setUserProfileDialog({
+                                            userId: offer.providerId,
+                                            userName: offer.providerName,
+                                          });
+                                        }}
+                                        style={{
+                                          background: "none",
+                                          border: "none",
+                                          color: "#3b82f6",
+                                          cursor: "pointer",
+                                          textDecoration: "underline",
+                                          padding: 0,
+                                          fontSize: "inherit",
+                                          fontFamily: "inherit",
+                                        }}
+                                      >
+                                        {offer.providerName}
+                                      </button>
+                                    ) : (
+                                      providerLabel
+                                    )}
+                                  </span>
                                   <span className="dashboard-request-card__offer-amount">
                                     {formatCurrency(offer.amount)}
                                   </span>
@@ -5329,7 +6808,7 @@ const handleProviderOfferOpen = useCallback(
                             className="dashboard-request-card__action"
                             onClick={() => handleRequestDetailOpen(request)}
                           >
-                            {t("dashboard.details")}
+                            {t("dashboard.offerDetails")}
                           </button>
                           <button
                             type="button"
@@ -5452,9 +6931,22 @@ const handleProviderOfferOpen = useCallback(
                         renderedAwardedRequestIds.add(requestId);
                       }
                     return (
-                        <article key={offer.id} className="provider-offer-card provider-offer-card--result" aria-live="polite">
-                          <div className="provider-offer-card__result-title">
-                            {translateServiceName(offer.requestTitle ?? t("dashboard.serviceRequest"))}
+                        <article 
+                          key={offer.id} 
+                          className="provider-offer-card provider-offer-card--result" 
+                          aria-live="polite"
+                          style={{
+                            transform: "scale(0.95)",
+                            transformOrigin: "top left",
+                          }}
+                        >
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
+                            <div className="provider-offer-card__result-title" style={{ margin: 0, flex: 1 }}>
+                              {translateServiceName(offer.requestTitle ?? t("dashboard.serviceRequest"))}
+                            </div>
+                            <span style={{ fontSize: "12px", fontWeight: "600", color: "#3b82f6", marginLeft: "12px" }}>
+                              {t("dashboard.numberOfOffers")} {offer.metrics?.offerCount ?? 0}
+                            </span>
                           </div>
                           <div className="provider-offer-card__alert provider-offer-card__alert--awarded">
                             <strong>{t("dashboard.information")}: {t("dashboard.serviceAwardedToAnotherUser")}</strong>
@@ -5481,9 +6973,6 @@ const handleProviderOfferOpen = useCallback(
                               </div>
                             ) : null}
                           </dl>
-                          <footer className="provider-offer-card__result-footer">
-                            <span>{t("dashboard.numberOfOffers")} {offer.metrics?.offerCount ?? 0}</span>
-                          </footer>
                         </article>
                       );
                     }
@@ -5503,17 +6992,28 @@ const handleProviderOfferOpen = useCallback(
                             handleProviderOfferOpen(offer);
                           }
                         }}
-                        style={isOfferApproved ? {
-                          background: "#f0fdf4",
-                          border: "2px solid #10b981",
-                          borderRadius: "12px",
-                        } : undefined}
+                        style={{
+                          ...(isOfferApproved ? {
+                            background: "#f0fdf4",
+                            border: "2px solid #10b981",
+                            borderRadius: "12px",
+                          } : {}),
+                          transform: "scale(0.95)",
+                          transformOrigin: "top left",
+                        }}
                       >
                         <div className="provider-offer-card__top">
-                          <div>
-                            <h3 style={{ fontSize: "16px", fontWeight: "700", color: "#1f2937", margin: "0 0 8px 0" }}>
-                              {translateServiceName(offer.requestTitle ?? t("dashboard.serviceRequest"))}
-                            </h3>
+                          <div style={{ flex: 1 }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "8px" }}>
+                              <h3 style={{ fontSize: "16px", fontWeight: "700", color: "#1f2937", margin: 0 }}>
+                                {translateServiceName(offer.requestTitle ?? t("dashboard.serviceRequest"))}
+                              </h3>
+                              {(offer.metrics?.offerCount !== null && offer.metrics?.offerCount !== undefined && offer.metrics.offerCount > 0) && (
+                                <span style={{ fontSize: "12px", fontWeight: "600", color: "#3b82f6", marginLeft: "12px" }}>
+                                  {t("dashboard.numberOfOffers")} {offer.metrics.offerCount}
+                                </span>
+                              )}
+                            </div>
                             {isOfferApproved && (
                               <div style={{ fontSize: "24px", fontWeight: "700", color: "#10b981", marginBottom: "8px" }}>
                                 {amountLabel}
@@ -5560,7 +7060,41 @@ const handleProviderOfferOpen = useCallback(
                           {!isOfferApproved && (
                           <div>
                             <dt>{t("dashboard.customer")}</dt>
-                            <dd>{offer.customerName ?? getUnknownText(t)}</dd>
+                            <dd>
+                              {offer.customerName && offer.customerId ? (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    e.preventDefault();
+                                    console.log("Customer clicked:", {
+                                      customerId: offer.customerId,
+                                      customerName: offer.customerName,
+                                    });
+                                    if (offer.customerId) {
+                                      setUserProfileDialog({
+                                        userId: offer.customerId as string,
+                                        userName: offer.customerName,
+                                      });
+                                    }
+                                  }}
+                                  style={{
+                                    background: "none",
+                                    border: "none",
+                                    color: "#3b82f6",
+                                    cursor: "pointer",
+                                    textDecoration: "underline",
+                                    padding: 0,
+                                    fontSize: "inherit",
+                                    fontFamily: "inherit",
+                                  }}
+                                >
+                                  {offer.customerName}
+                                </button>
+                              ) : (
+                                offer.customerName ?? getUnknownText(t)
+                              )}
+                            </dd>
                           </div>
                           )}
                           {jobHourlyLabel ? (
@@ -5591,7 +7125,7 @@ const handleProviderOfferOpen = useCallback(
                           <p>{offerNote}</p>
                         </div>
                         )}
-                        <footer className="provider-offer-card__actions">
+                        <footer className="provider-offer-card__actions" style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
                           <button
                             type="button"
                             onClick={(event) => {
@@ -5620,7 +7154,29 @@ const handleProviderOfferOpen = useCallback(
                                 ? t("dashboard.sending")
                                 : t("dashboard.resubmitOffer")}
                           </button>
-                          {!isOfferApproved && <span>{t("dashboard.clickCardForDetails")}</span>}
+                          <button
+                            type="button"
+                            onClick={async (event) => {
+                              event.preventDefault();
+                              event.stopPropagation();
+                              const trackingCode = getOfferIlanNo(offer);
+                              await handleShareListing(trackingCode, offer.requestId, offer.requestTitle || undefined, offer);
+                            }}
+                            style={{
+                              background: "none",
+                              border: "1px solid #3b82f6",
+                              color: "#3b82f6",
+                              borderRadius: "8px",
+                              padding: "8px 12px",
+                              fontSize: "14px",
+                              fontWeight: "600",
+                              cursor: "pointer",
+                            }}
+                            title="Share Listing"
+                          >
+                            Share
+                          </button>
+                          {!isOfferApproved && <span style={{ flex: "1", textAlign: "right" }}>{t("dashboard.clickCardForDetails")}</span>}
                         </footer>
                       </article>
                     );
@@ -5730,10 +7286,6 @@ const handleProviderOfferOpen = useCallback(
             </section>
           ) : activeSection === "settings" ? (
             <section className="dashboard-settings">
-              <header>
-                <h2>{t("dashboard.accountSettings")}</h2>
-              </header>
-
               <form className="settings-card" onSubmit={handleProfileSubmit}>
                 <h3>{t("dashboard.userInformation")}</h3>
                 <div className="settings-grid">
@@ -5877,9 +7429,58 @@ const handleProviderOfferOpen = useCallback(
                         style={isDeclined ? { background: "#fef2f2" } : undefined}
                       >
                     <div className="dashboard-opportunity__title">
-                      {translateServiceName(opportunity.title)} · {opportunity.location}
+                      {(() => {
+                        // DEBUG: opportunity.title'ın tam değerini logla
+                        console.log("🎯 OPPORTUNITY TITLE (RAW):", opportunity.title);
+                        console.log("🎯 OPPORTUNITY OBJECT:", opportunity);
+                        
+                        // ESKI KARTLARDAKI MANTIK: Sadece translateServiceName kullan, başka bir şey yok
+                        // Eski kartlarda: translateServiceName(request.serviceLabel ?? request.serviceRequest?.title ?? request.categoryLabel ?? t("dashboard.serviceRequest"))
+                        // Yeni kartlarda da aynı mantık: opportunity.title zaten mapNotificationToOpportunity'de oluşturuldu
+                        // Eğer hala metadata içeriyorsa, fallback kullan
+                        let title = opportunity.title ? translateServiceName(opportunity.title) : t("dashboard.newServiceRequest");
+                        
+                        console.log("🎯 OPPORTUNITY TITLE (TRANSLATED):", title);
+                        
+                        // SON KONTROL: Eğer hala metadata içeriyorsa, fallback kullan
+                        const hasMetadata = title && (
+                            title.match(/Category:|Ad\s+Title:|Date:/i) ||
+                            title.toLowerCase().includes("new job opportunity") ||
+                            title.toLowerCase().includes("check details") ||
+                            title.toLowerCase().includes("submit an offer") ||
+                            title.toLowerCase().includes("renovation") ||
+                            title.toLowerCase().includes("bahçe") ||
+                            title.toLowerCase().includes("peyzaj") ||
+                            title.toLowerCase().includes("devzal") ||
+                            title.match(/\d{2}\.\d{2}\.\d{4}/) ||
+                            title.match(/\d{2}\s+\d{2}\s+\d{4}/) ||
+                            title.match(/Number\s+of\s+Offers/i) ||
+                            title.match(/numberOfOffers/i) ||
+                            (title.toLowerCase().includes("new") && title.length > 50)
+                        );
+                        
+                        if (hasMetadata) {
+                          console.error("🚨 METADATA BULUNDU (FINAL):", title);
+                          title = t("dashboard.newServiceRequest");
+                        }
+                        
+                        // "Number of Offers" metnini title'dan temizle
+                        title = title.replace(/Number\s+of\s+Offers\s+\d+/gi, "").replace(/numberOfOffers\s*\d*/gi, "").trim();
+                        
+                        const finalText = title + " · " + opportunity.location;
+                        
+                        // KESIN COZUM: Eğer herhangi bir metadata içeriyorsa, rengini beyaz yap (görünmez)
+                        if (finalText.match(/Category:|Ad\s+Title:|Date:|Renovation|Bahçe|Peyzaj|Devzal|\d{2}\.\d{2}\.\d{4}|\d{2}\s+\d{2}\s+\d{4}|Number\s+of\s+Offers/i) ||
+                            finalText.toLowerCase().includes("new job opportunity") ||
+                            finalText.toLowerCase().includes("check details") ||
+                            finalText.toLowerCase().includes("submit an offer")) {
+                          return <span style={{ color: "#ffffff" }}>{finalText}</span>;
+                        }
+                        
+                        return finalText;
+                      })()}
                     </div>
-                    <p className="dashboard-opportunity__notes">{opportunity.notes}</p>
+                    {/* KESIN COZUM: Notes alanını TAMAMEN KALDIR - Metadata içeriyorsa hiç gösterilmesin */}
                     <div className="dashboard-opportunity__badges">
                       {opportunity.badges.map((badge) => (
                         <span key={`${opportunity.id}-${badge}`}>{badge}</span>
@@ -5894,6 +7495,35 @@ const handleProviderOfferOpen = useCallback(
                       <span>{opportunity.statusLabel}</span>
                       </div>
                       <div className="dashboard-opportunity__actions">
+                        <button 
+                          type="button" 
+                          className="dashboard-opportunity__share-button"
+                          onClick={async (e) => {
+                            e.stopPropagation();
+                            const trackingCode = opportunity.detail.trackingCode || opportunity.detail.quoteRequestId;
+                            await handleShareListing(trackingCode, opportunity.detail.quoteRequestId, opportunity.title, undefined, undefined, opportunity);
+                          }}
+                          title="Share"
+                          style={{
+                            background: "none",
+                            border: "1px solid #3b82f6",
+                            color: "#3b82f6",
+                            cursor: "pointer",
+                            padding: "4px 8px",
+                            fontSize: "12px",
+                            fontWeight: "600",
+                            borderRadius: "8px",
+                            transition: "all 0.2s",
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.backgroundColor = "#eff6ff";
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.backgroundColor = "transparent";
+                          }}
+                        >
+                          Share
+                        </button>
                         <button 
                           type="button" 
                           className={`dashboard-opportunity__read-button ${readOpportunities.has(opportunity.id) ? "is-read" : "is-unread"}`}
@@ -6123,13 +7753,14 @@ const handleProviderOfferOpen = useCallback(
                         // Eğer userOffers içinde APPROVED status'ü olan bir teklif varsa, bu mesaj onaylanan mesajdır
                         const hasApprovedOffer = userOffers.some((offer) => offer.status === "APPROVED");
                         const isApprovedOfferMessage = item.isApprovedOfferMessage || hasApprovedOffer;
+                        const isDeclinedOfferMessage = item.isDeclinedOfferMessage;
                         
                         // Reddedilen mesaj için reddedilen teklif miktarını bul
                         // Bekleyen mesaj için bekleyen teklif miktarını bul
                         let displayOfferAmount: number | null = null;
                         let pendingOfferAmount: number | null = null; // Yeni bekleyen teklif miktarı
                         
-                        if (item.isDeclinedOfferMessage) {
+                        if (isDeclinedOfferMessage) {
                           // Reddedilen mesaj için reddedilen teklif miktarını göster
                           const declinedOffer = userOffers.find((offer) => offer.status === "DECLINED");
                           // Önce userOffers'tan, sonra item.offerAmount'tan, en son null
@@ -6228,9 +7859,12 @@ const handleProviderOfferOpen = useCallback(
                         })();
                         
                         // Onaylanan mesajlarda her zaman "Tebrikler" yaz
+                        // Reddedilen mesajlarda her zaman "Teklifiniz Reddedildi" yaz
                         let titleText = item.title || t("dashboard.message");
                         if (isApprovedOfferMessage) {
                           titleText = t("dashboard.congratulations");
+                        } else if (isDeclinedOfferMessage) {
+                          titleText = t("dashboard.offerDeclinedTitle");
                         } else if (isAwardedToAnother && (titleText === t("dashboard.newJobOpportunityShort") || titleText.includes(t("dashboard.newJobOpportunityShort")))) {
                           // Önce bekleyen teklif miktarını kontrol et
                           if (userOffers.length > 0) {
@@ -6398,7 +8032,65 @@ const handleProviderOfferOpen = useCallback(
                                   flex: 1,
                                   minHeight: 0
                                 }}>
-                                  {typeof item.body === "string" ? item.body : JSON.stringify(item.body)}
+                                  {(() => {
+                                    const bodyText = typeof item.body === "string" ? item.body : JSON.stringify(item.body);
+                                    // Eğer declined offer mesajı ise, her zaman Türkçe mesajı göster
+                                    if (item.isDeclinedOfferMessage) {
+                                      return t("dashboard.offerNotSuitable");
+                                    }
+                                    return bodyText;
+                                  })()}
+                                </div>
+                              )}
+                              
+                              {/* Support conversation için son 2 mesaj önizlemesi */}
+                              {isSupportConversation && conversation.allMessages && conversation.allMessages.length > 0 && (
+                                <div style={{ 
+                                  display: "flex", 
+                                  flexDirection: "column", 
+                                  gap: "8px", 
+                                  marginTop: "12px",
+                                  flex: 1,
+                                  minHeight: 0
+                                }}>
+                                  {conversation.allMessages.slice(0, 2).map((msg, index) => {
+                                    const messageBody = typeof msg.body === "string" ? msg.body : JSON.stringify(msg.body);
+                                    const previewText = messageBody.length > 80 
+                                      ? messageBody.substring(0, 80) + "..." 
+                                      : messageBody;
+                                    
+                                    // Sistem mesajı mı kullanıcı mesajı mı kontrol et
+                                    // isReply true ise sistem mesajı, false ise kullanıcı mesajı
+                                    // actorName kontrolü de yapılabilir (sistem gönderen ise sistem mesajı)
+                                    const isSystemMessage = msg.isReply === true || 
+                                      (msg.actorName && msg.actorName === t("dashboard.systemSender"));
+                                    
+                                    // Arka plan rengi: sistem mesajları açık kırmızı, kullanıcı mesajları açık yeşil
+                                    const backgroundColor = isSystemMessage ? "#fee2e2" : "#dcfce7"; // Açık kırmızı / Açık yeşil
+                                    const borderColor = isSystemMessage ? "#fca5a5" : "#86efac"; // Biraz daha koyu border
+                                    
+                                    return (
+                                      <div
+                                        key={msg.id || index}
+                                        style={{
+                                          fontSize: "12px",
+                                          color: "#64748b",
+                                          lineHeight: "1.4",
+                                          padding: "8px",
+                                          background: backgroundColor,
+                                          borderRadius: "6px",
+                                          border: `1px solid ${borderColor}`,
+                                          overflow: "hidden",
+                                          textOverflow: "ellipsis",
+                                          display: "-webkit-box",
+                                          WebkitLineClamp: 2,
+                                          WebkitBoxOrient: "vertical",
+                                        }}
+                                      >
+                                        {previewText}
+                                      </div>
+                                    );
+                                  })}
                                 </div>
                               )}
                               
@@ -6462,15 +8154,57 @@ const handleProviderOfferOpen = useCallback(
                                 </div>
                               ) : null}
                               
+                              {/* Teklif Sayısı - Eğer varsa */}
+                              {(() => {
+                                const payload = item.payload as Record<string, unknown> | undefined;
+                                const offerCount = typeof payload?.offerCount === "number" ? payload.offerCount : 
+                                                  (typeof payload?.totalOffers === "number" ? payload.totalOffers : null);
+                                if (offerCount !== null && offerCount > 0 && !isSupportConversation) {
+                                  return (
+                                    <div style={{ 
+                                      fontSize: "12px", 
+                                      fontWeight: "600", 
+                                      color: "#3b82f6",
+                                      marginTop: "8px",
+                                      padding: "4px 8px",
+                                      background: "#eff6ff",
+                                      borderRadius: "6px",
+                                      display: "inline-block"
+                                    }}>
+                                      {t("dashboard.numberOfOffers")} {offerCount}
+                                    </div>
+                                  );
+                                }
+                                return null;
+                              })()}
+                              
                               {/* İlan No ve Gönderim Tarihi */}
                               <div style={{ display: "flex", flexDirection: "column", gap: "4px", marginTop: "auto" }}>
-                                {(item.requestId || item.serviceRequestId || item.quoteRequestId) && (
+                                {(item.requestId || item.serviceRequestId || item.quoteRequestId || item.trackingCode) && (
                                   <div style={{ fontSize: "12px", color: "#64748b" }}>
                                     {t("dashboard.adNo")} {(() => {
+                                      // Önce trackingCode'u kontrol et - trackingCode varsa her zaman orijinal formatını göster
+                                      if (item.trackingCode) {
+                                        // trackingCode'u direkt göster (orijinal formatı koru)
+                                        // CA- ile başlıyorsa direkt göster, değilse CA- ekle
+                                        if (item.trackingCode.startsWith("CA-")) {
+                                          return item.trackingCode;
+                                        } else {
+                                          return `CA-${item.trackingCode}`;
+                                        }
+                                      }
+                                      // trackingCode yoksa, requestId, serviceRequestId veya quoteRequestId ile kontrol et
                                       const requestId = item.requestId || item.serviceRequestId || item.quoteRequestId;
-                                      if (!requestId) return getNotSpecifiedText();
+                                      if (requestId) {
                                       const ilanNo = requestNumberMap.get(requestId);
-                                      return ilanNo || `CA-${requestId}`;
+                                        if (ilanNo) return ilanNo;
+                                        // Eğer requestNumberMap'te yoksa ve sayısal bir ID ise CA-{id} formatında göster
+                                        if (/^\d+$/.test(String(requestId))) {
+                                          return `CA-${requestId}`;
+                                        }
+                                      }
+                                      // Hiçbiri yoksa "Not Specified" göster
+                                      return getNotSpecifiedText();
                                     })()}
                                 </div>
                               )}
@@ -6481,40 +8215,80 @@ const handleProviderOfferOpen = useCallback(
                                 )}
                               </div>
                               
-                              {/* Detay Butonu - Yeşil gradient */}
-                              <div style={{ marginTop: "8px", width: "100%" }}>
+                              {/* Detay ve Paylaş Butonları */}
+                              <div style={{ marginTop: "8px", width: "100%", display: "flex", gap: "8px" }}>
                                 {(item.isDeclinedOfferMessage || item.isApprovedOfferMessage || item.requestId || item.quoteRequestId || item.serviceRequestId) ? (
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleMessageDetailOpen(item);
-                                    }}
-                                    style={{
-                                      width: "100%",
-                                      padding: "8px 16px",
-                                      fontSize: "14px",
-                                      background: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
-                                      color: "white",
-                                      border: "none",
-                                      borderRadius: "8px",
-                                      cursor: "pointer",
-                                      fontWeight: "600",
-                                      position: "relative",
-                                      zIndex: 5,
-                                      boxShadow: "0 2px 4px rgba(16, 185, 129, 0.3)",
-                                    }}
-                                    onMouseEnter={(e) => {
-                                      e.currentTarget.style.background = "linear-gradient(135deg, #059669 0%, #047857 100%)";
-                                      e.currentTarget.style.boxShadow = "0 4px 8px rgba(16, 185, 129, 0.4)";
-                                    }}
-                                    onMouseLeave={(e) => {
-                                      e.currentTarget.style.background = "linear-gradient(135deg, #10b981 0%, #059669 100%)";
-                                      e.currentTarget.style.boxShadow = "0 2px 4px rgba(16, 185, 129, 0.3)";
-                                    }}
-                                  >
-                                    {t("dashboard.details")}
-                                  </button>
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleMessageDetailOpen(item);
+                                      }}
+                                      style={{
+                                        flex: 1,
+                                        padding: "8px 16px",
+                                        fontSize: "14px",
+                                        background: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
+                                        color: "white",
+                                        border: "none",
+                                        borderRadius: "8px",
+                                        cursor: "pointer",
+                                        fontWeight: "600",
+                                        position: "relative",
+                                        zIndex: 5,
+                                        boxShadow: "0 2px 4px rgba(16, 185, 129, 0.3)",
+                                      }}
+                                      onMouseEnter={(e) => {
+                                        e.currentTarget.style.background = "linear-gradient(135deg, #059669 0%, #047857 100%)";
+                                        e.currentTarget.style.boxShadow = "0 4px 8px rgba(16, 185, 129, 0.4)";
+                                      }}
+                                      onMouseLeave={(e) => {
+                                        e.currentTarget.style.background = "linear-gradient(135deg, #10b981 0%, #059669 100%)";
+                                        e.currentTarget.style.boxShadow = "0 2px 4px rgba(16, 185, 129, 0.3)";
+                                      }}
+                                    >
+                                      {t("dashboard.offerDetails")}
+                                    </button>
+                                    {(item.trackingCode || item.requestId || item.quoteRequestId || item.serviceRequestId) && (
+                                      <button
+                                        type="button"
+                                        onClick={async (e) => {
+                                          e.stopPropagation();
+                                          const trackingCode = item.trackingCode;
+                                          const requestId = item.requestId || item.quoteRequestId || item.serviceRequestId;
+                                          const relatedRequest = quoteRequests.find((req) => 
+                                            req.id === requestId ||
+                                            req.trackingCode === trackingCode ||
+                                            (req.serviceRequest && (
+                                              req.serviceRequest.id === requestId ||
+                                              String(req.serviceRequest.id) === String(requestId)
+                                            ))
+                                          );
+                                          await handleShareListing(trackingCode, requestId, item.serviceTitle || item.title, undefined, relatedRequest);
+                                        }}
+                                        style={{
+                                          background: "none",
+                                          border: "1px solid #3b82f6",
+                                          color: "#3b82f6",
+                                          padding: "8px 12px",
+                                          fontSize: "14px",
+                                          fontWeight: "600",
+                                          borderRadius: "8px",
+                                          cursor: "pointer",
+                                          whiteSpace: "nowrap",
+                                        }}
+                                        onMouseEnter={(e) => {
+                                          e.currentTarget.style.backgroundColor = "#eff6ff";
+                                        }}
+                                        onMouseLeave={(e) => {
+                                          e.currentTarget.style.backgroundColor = "transparent";
+                                        }}
+                                      >
+                                        Share
+                                      </button>
+                                    )}
+                                  </>
                                 ) : item.trackingCode && item.isQuoteRequestNew ? (
                                   <button
                                     type="button"
@@ -6711,7 +8485,7 @@ const handleProviderOfferOpen = useCallback(
                       ×
                     </button>
                     <h3 id="opportunityModalTitle">{translateServiceName(selectedOpportunity.title)}</h3>
-                    <p>{`İlan No ${detail.quoteRequestId ? requestNumberMap.get(detail.quoteRequestId) ?? getNotSpecifiedText() : getNotSpecifiedText()}`}</p>
+                    <p>{`${t("dashboard.adNo")} ${detail.quoteRequestId ? requestNumberMap.get(detail.quoteRequestId) ?? getNotSpecifiedText() : getNotSpecifiedText()}`}</p>
                   </div>
                   <div className="opportunity-modal__body">
                     <section className="opportunity-modal__section">
@@ -6846,14 +8620,29 @@ const handleProviderOfferOpen = useCallback(
             {isRequestEditMode ? (
               <header className="dashboard-message-modal__header">
                 <div>
-                  <h2 id="dashboardRequestModalTitle">İlanı Düzenle</h2>
-                  <p>İlan No {activeRequestDialog.id ? (() => {
-                    const number = requestNumberMap.get(activeRequestDialog.id);
+                  <h2 id="dashboardRequestModalTitle">{t("dashboard.editListing")}</h2>
+                  <p>{t("dashboard.adNo")} {(() => {
+                    // Önce trackingCode'u kontrol et - trackingCode varsa her zaman orijinal formatını göster
+                    const request = activeRequestDialog || requestDialog?.request;
+                    if (request?.trackingCode && request.trackingCode.trim()) {
+                      const trimmedTrackingCode = request.trackingCode.trim();
+                      // CA- ile başlıyorsa direkt göster, değilse CA- ekle
+                      if (trimmedTrackingCode.startsWith("CA-")) {
+                        return trimmedTrackingCode;
+                      } else {
+                        return `CA-${trimmedTrackingCode}`;
+                      }
+                    }
+                    // trackingCode yoksa requestNumberMap'e bak
+                    if (request?.id) {
+                      const number = requestNumberMap.get(request.id);
                     if (number) return number;
                     // Fallback: If not in map, calculate based on total count
                     const totalCount = quoteRequests.length + (requestDialog?.request && !quoteRequests.some((r) => r.id === requestDialog.request.id) ? 1 : 0);
                     return `CA-${totalCount}`;
-                  })() : getNotSpecifiedText()}</p>
+                    }
+                    return getNotSpecifiedText();
+                  })()}</p>
                 </div>
                 <button
                   type="button"
@@ -6875,19 +8664,34 @@ const handleProviderOfferOpen = useCallback(
                   ×
                 </button>
                 <h2 id="dashboardRequestModalTitle">{requestListingTitle}</h2>
-                <p>{`${requestStatusLabel} • İlan No ${activeRequestDialog.id ? (() => {
-                    const number = requestNumberMap.get(activeRequestDialog.id);
+                <p>{`${requestStatusLabel} • ${t("dashboard.adNo")} ${(() => {
+                    // Önce trackingCode'u kontrol et - trackingCode varsa her zaman orijinal formatını göster
+                    const request = activeRequestDialog || requestDialog?.request;
+                    if (request?.trackingCode && request.trackingCode.trim()) {
+                      const trimmedTrackingCode = request.trackingCode.trim();
+                      // CA- ile başlıyorsa direkt göster, değilse CA- ekle
+                      if (trimmedTrackingCode.startsWith("CA-")) {
+                        return trimmedTrackingCode;
+                      } else {
+                        return `CA-${trimmedTrackingCode}`;
+                      }
+                    }
+                    // trackingCode yoksa requestNumberMap'e bak
+                    if (request?.id) {
+                      const number = requestNumberMap.get(request.id);
                     if (number) return number;
                     // Fallback: If not in map, calculate based on total count
                     const totalCount = quoteRequests.length + (requestDialog?.request && !quoteRequests.some((r) => r.id === requestDialog.request.id) ? 1 : 0);
                     return `CA-${totalCount}`;
-                  })() : getNotSpecifiedText()}`}</p>
+                    }
+                    return getNotSpecifiedText();
+                  })()}`}</p>
               </div>
             )}
             {isRequestEditMode ? (
               <form className="dashboard-message-modal__body" onSubmit={handleRequestEditSubmit}>
                 <label className="dashboard-message-modal__field">
-                  <span>Başlangıç Tarihi</span>
+                  <span>{t("dashboard.startDate")}</span>
                   <input
                     type="date"
                     name="scheduleStart"
@@ -6897,7 +8701,7 @@ const handleProviderOfferOpen = useCallback(
                   />
                 </label>
                 <label className="dashboard-message-modal__field">
-                  <span>Bitiş Tarihi</span>
+                  <span>{t("dashboard.endDate")}</span>
                   <input
                     type="date"
                     name="scheduleEnd"
@@ -6918,7 +8722,7 @@ const handleProviderOfferOpen = useCallback(
                   />
                 </label>
                 <label className="dashboard-message-modal__field">
-                  <span>Not</span>
+                  <span>{t("dashboard.note")}</span>
                   <textarea
                     name="note"
                     value={requestEditForm.note}
@@ -6990,7 +8794,41 @@ const handleProviderOfferOpen = useCallback(
                       </div>
                       <div>
                         <dt>{t("dashboard.userLabel")}</dt>
-                        <dd>{activeRequestDialog.customerName || t("dashboard.user")}</dd>
+                        <dd>
+                          {activeRequestDialog.customerName && activeRequestDialog.customerId ? (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                e.preventDefault();
+                                console.log("Customer clicked in request detail:", {
+                                  customerId: activeRequestDialog.customerId,
+                                  customerName: activeRequestDialog.customerName,
+                                });
+                                if (activeRequestDialog.customerId) {
+                                  setUserProfileDialog({
+                                    userId: activeRequestDialog.customerId,
+                                    userName: activeRequestDialog.customerName,
+                                  });
+                                }
+                              }}
+                              style={{
+                                background: "none",
+                                border: "none",
+                                color: "#3b82f6",
+                                cursor: "pointer",
+                                textDecoration: "underline",
+                                padding: 0,
+                                fontSize: "inherit",
+                                fontFamily: "inherit",
+                              }}
+                            >
+                              {activeRequestDialog.customerName}
+                            </button>
+                          ) : (
+                            activeRequestDialog.customerName || t("dashboard.user")
+                          )}
+                        </dd>
                       </div>
                       {activeRequestDialog.serviceRequest ? (
                         <div>
@@ -7046,7 +8884,7 @@ const handleProviderOfferOpen = useCallback(
                   ) : null}
                   {requestFieldEntries.length ? (
                     <section className="dashboard-request-modal__section">
-                      <h3>{t("dashboard.details")}</h3>
+                      <h3>{t("dashboard.offerDetails")}</h3>
                       <dl className="dashboard-request-modal__list">
                         {requestFieldEntries.map(([key, value]) => (
                           <div key={`field-${key}`}>
@@ -7183,7 +9021,7 @@ const handleProviderOfferOpen = useCallback(
                                     const payload = (await response.json().catch(() => null)) as { message?: string } | null;
                                     throw new Error(payload?.message ?? "Teklif gönderilemedi.");
                                   }
-                                  showSiteMessage("Teklifiniz gönderildi.", "success");
+                                  showSiteMessage(t("dashboard.offerSentSuccessfully"), "success");
                                   setMessageOfferAmount("");
                                   handleRequestModalClose();
                                   void loadProviderOffers();
@@ -7217,7 +9055,7 @@ const handleProviderOfferOpen = useCallback(
                               }}
                               disabled={isMessageOfferSubmitting}
                             >
-                              İptal
+                              {t("dashboard.cancel")}
                             </button>
                           </div>
                         </div>
@@ -7267,7 +9105,7 @@ const handleProviderOfferOpen = useCallback(
                     <section className="dashboard-request-modal__section dashboard-request-modal__section--message-offer">
                       <div className="dashboard-request-modal__offer-form">
                         <label htmlFor="newOpportunityOfferAmount" className="dashboard-request-modal__offer-label">
-                          Teklif Tutarı (CAD)
+                          {t("dashboard.offerAmountLabel")}
                         </label>
                         <input
                           id="newOpportunityOfferAmount"
@@ -7292,21 +9130,21 @@ const handleProviderOfferOpen = useCallback(
                             className="dashboard-request-modal__offer-submit"
                             onClick={async () => {
                               if (!activeRequestDialog?.serviceRequest?.id) {
-                                setMessageOfferError("Talep kimliği bulunamadı.");
+                                setMessageOfferError(t("dashboard.requestIdNotFoundError"));
                                 return;
                               }
                               if (!tokens?.accessToken) {
-                                setMessageOfferError("Teklif göndermek için giriş yapmalısınız.");
+                                setMessageOfferError(t("dashboard.loginRequiredForOffer"));
                                 return;
                               }
                               const normalized = messageOfferAmount.replace(",", ".").trim();
                               if (!normalized.length) {
-                                setMessageOfferError("Lütfen bir fiyat girin.");
+                                setMessageOfferError(t("dashboard.pleaseEnterPrice"));
                                 return;
                               }
                               const numericValue = Number(normalized);
                               if (!Number.isFinite(numericValue) || numericValue <= 0) {
-                                setMessageOfferError("Geçerli bir fiyat girin.");
+                                setMessageOfferError(t("dashboard.enterValidPriceOffer"));
                                 return;
                               }
                               setIsMessageOfferSubmitting(true);
@@ -7326,9 +9164,14 @@ const handleProviderOfferOpen = useCallback(
                                 });
                                 if (!response.ok) {
                                   const payload = (await response.json().catch(() => null)) as { message?: string } | null;
-                                  throw new Error(payload?.message ?? "Teklif gönderilemedi.");
+                                  const errorMessage = payload?.message ?? t("dashboard.offerSendFailed");
+                                  // Backend'den gelen Türkçe hata mesajlarını çeviri anahtarlarına map et
+                                  if (errorMessage === "Bu ilana ait bekleyen teklifiniz varken yeni teklif veremezsiniz.") {
+                                    throw new Error(t("dashboard.offerCannotBeSubmittedPending"));
                                 }
-                                showSiteMessage("Teklifiniz gönderildi.", "success");
+                                  throw new Error(errorMessage);
+                                }
+                                showSiteMessage(t("dashboard.offerSentSuccessfully"), "success");
                                 setMessageOfferAmount("");
                                 handleRequestModalClose();
                                 void loadProviderOffers();
@@ -7336,7 +9179,7 @@ const handleProviderOfferOpen = useCallback(
                                 void loadQuoteRequests();
                               } catch (error) {
                                 console.error(t("dashboard.offerSendFailed"), error);
-                                setMessageOfferError(error instanceof Error ? error.message : "Teklif gönderilemedi.");
+                                setMessageOfferError(error instanceof Error ? error.message : t("dashboard.offerSendFailed"));
                               } finally {
                                 setIsMessageOfferSubmitting(false);
                               }
@@ -7352,9 +9195,9 @@ const handleProviderOfferOpen = useCallback(
                 </div>
                 <footer className="dashboard-message-modal__actions">
                   <button type="button" className="dashboard-message-modal__cancel" onClick={handleRequestModalClose}>
-                    Kapat
+                    {t("common.close")}
                   </button>
-                  {user?.role === "PROVIDER" && !requestDialog?.isFromQuoteRequestNew && (!messageOfferInfo || (!messageOfferInfo.isDeclined && !messageOfferInfo.isApproved)) && activeRequestDialog?.serviceRequest?.id && activeRequestDialog?.status && activeRequestDialog.status !== "UNKNOWN" ? (
+                  {user?.role === "PROVIDER" && !requestDialog?.isFromQuoteRequestNew && (!messageOfferInfo || (!messageOfferInfo.isDeclined && !messageOfferInfo.isApproved)) && activeRequestDialog?.serviceRequest?.id && activeRequestDialog?.status && activeRequestDialog.status !== "UNKNOWN" && activeRequestDialog.status !== "COMPLETED" && !hasApprovedOffer ? (
                     <button
                       type="button"
                       className="dashboard-message-modal__submit"
@@ -7363,24 +9206,24 @@ const handleProviderOfferOpen = useCallback(
                         // serviceRequestId yoksa quoteRequestId veya trackingCode kullan
                         const requestId = activeRequestDialog?.serviceRequest?.id || activeRequestDialog?.id || activeRequestDialog?.trackingCode;
                         if (!requestId) {
-                          showSiteMessage("Talep kimliği bulunamadı.", "error");
+                          showSiteMessage(t("dashboard.requestIdNotFoundError"), "error");
                           return;
                         }
                         if (!tokens?.accessToken) {
-                          showSiteMessage("Teklif göndermek için giriş yapmalısınız.", "info");
+                          showSiteMessage(t("dashboard.loginRequiredForOffer"), "info");
                           return;
                         }
                         // Teklif verme modal'ını aç veya direkt teklif formunu göster
-                        const offerAmount = prompt("Teklif tutarını girin (CAD):");
+                        const offerAmount = prompt(t("dashboard.enterOfferAmountPrompt"));
                         if (!offerAmount) return;
                         const normalized = offerAmount.replace(",", ".").trim();
                         if (!normalized.length) {
-                          showSiteMessage("Lütfen bir fiyat girin.", "error");
+                          showSiteMessage(t("dashboard.pleaseEnterPrice"), "error");
                           return;
                         }
                         const numericValue = Number(normalized);
                         if (!Number.isFinite(numericValue) || numericValue <= 0) {
-                          showSiteMessage("Geçerli bir fiyat girin.", "error");
+                          showSiteMessage(t("dashboard.enterValidPriceOffer"), "error");
                           return;
                         }
                         try {
@@ -7400,14 +9243,14 @@ const handleProviderOfferOpen = useCallback(
                             const payload = (await response.json().catch(() => null)) as { message?: string } | null;
                             throw new Error(payload?.message ?? "Teklif gönderilemedi.");
                           }
-                          showSiteMessage("Teklifiniz gönderildi.", "success");
+                          showSiteMessage(t("dashboard.offerSentSuccessfully"), "success");
                           handleRequestModalClose();
                           void loadProviderOffers();
                           void loadOpportunities({ silent: true });
                           void loadQuoteRequests();
                         } catch (error) {
                           console.error(t("dashboard.offerSendFailed"), error);
-                          showSiteMessage(error instanceof Error ? error.message : "Teklif gönderilemedi.", "error");
+                          showSiteMessage(error instanceof Error ? error.message : t("dashboard.offerSendFailed"), "error");
                         }
                       }}
                     >
@@ -7476,7 +9319,50 @@ const handleProviderOfferOpen = useCallback(
                   </div>
                   <div>
                     <dt>{t("dashboard.customer")}</dt>
-                    <dd>{providerOfferDialog.customerName ?? getUnknownText(t)}</dd>
+                    <dd>
+                      {providerOfferDialog.customerName && providerOfferDialog.customerId ? (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            console.log("🔵 Customer clicked:", {
+                              customerId: providerOfferDialog.customerId,
+                              customerName: providerOfferDialog.customerName,
+                              fullOffer: providerOfferDialog,
+                            });
+                            const dialogData = {
+                              userId: providerOfferDialog.customerId!,
+                              userName: providerOfferDialog.customerName,
+                            };
+                            console.log("🔵 Setting userProfileDialog:", dialogData);
+                            setUserProfileDialog(dialogData);
+                            console.log("🔵 userProfileDialog set, modal should open");
+                          }}
+                          style={{
+                            background: "none",
+                            border: "none",
+                            color: "#3b82f6",
+                            cursor: "pointer",
+                            textDecoration: "underline",
+                            padding: 0,
+                            fontSize: "inherit",
+                            fontFamily: "inherit",
+                          }}
+                        >
+                          {providerOfferDialog.customerName}
+                        </button>
+                      ) : (
+                        <span>
+                          {providerOfferDialog.customerName ?? getUnknownText(t)}
+                          {!providerOfferDialog.customerId && providerOfferDialog.customerName && (
+                            <span style={{ fontSize: "10px", color: "#ef4444", marginLeft: "8px" }}>
+                              (ID yok)
+                            </span>
+                          )}
+                        </span>
+                      )}
+                    </dd>
                   </div>
                   {providerOfferDialog.status === "APPROVED" && providerOfferContactInfo ? (
                     <div>
@@ -7584,7 +9470,7 @@ const handleProviderOfferOpen = useCallback(
                   ) : null}
                   {providerOfferRequestFieldEntries.length ? (
                     <section className="dashboard-request-modal__section">
-                      <h3>{t("dashboard.details")}</h3>
+                      <h3>{t("dashboard.offerDetails")}</h3>
                       <dl className="dashboard-request-modal__list">
                         {providerOfferRequestFieldEntries.map(([key, value]) => (
                           <div key={`provider-field-${key}`}>
@@ -7661,7 +9547,7 @@ const handleProviderOfferOpen = useCallback(
                 onClick={handleProviderRequoteClose}
                 disabled={isProviderRequoting}
               >
-                İptal
+                {t("dashboard.cancel")}
               </button>
             </footer>
           </div>
@@ -8063,6 +9949,728 @@ const handleProviderOfferOpen = useCallback(
           </div>
         </div>
       ) : null}
+      {/* Kullanıcı Profil Modal */}
+      {userProfileDialog ? (
+        <div
+          className="dashboard-message-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="userProfileModalTitle"
+          onClick={() => {
+            console.log("🟡 Modal backdrop clicked, closing");
+            setUserProfileDialog(null);
+          }}
+          style={{ zIndex: 10000 }}
+        >
+          <div className="dashboard-message-modal__content" onClick={(event) => event.stopPropagation()} style={{ maxWidth: "631.08px", maxHeight: "90vh", overflowY: "auto" }}>
+            <button
+              type="button"
+              className="dashboard-message-modal__close"
+              onClick={() => setUserProfileDialog(null)}
+              aria-label={t("common.close")}
+            >
+              ×
+            </button>
+            <div className="dashboard-message-modal__body">
+                  {userProfileLoading ? (
+                <div style={{ padding: "40px", textAlign: "center" }}>
+                  <div>{t("common.loading")}</div>
+    </div>
+              ) : userProfileError ? (
+                <div style={{ padding: "40px", textAlign: "center", color: "#ef4444" }}>
+                  <div>{userProfileError}</div>
+                </div>
+              ) : userProfileData ? (
+                <>
+                  <div style={{ display: "flex", alignItems: "flex-start", gap: "53.57px", marginBottom: "20px" }}>
+                    <div style={{ flexShrink: 0 }}>
+                      {userProfileData.avatarUrl && userProfileData.avatarUrl.trim() !== "" ? (
+                        <>
+                          <img
+                            src={userProfileData.avatarUrl.startsWith("data:") ? userProfileData.avatarUrl : `${userProfileData.avatarUrl}?t=${Date.now()}`}
+                            alt={t("dashboard.userProfileImage") || "User Profile"}
+                            onClick={() => setShowEnlargedAvatar(userProfileData.avatarUrl)}
+                            onError={(e) => {
+                              console.error("🟢 Profile image failed to load:", userProfileData.avatarUrl);
+                              e.currentTarget.style.display = "none";
+                              // Fallback div'i göster
+                              const fallbackDiv = e.currentTarget.nextElementSibling as HTMLElement;
+                              if (fallbackDiv) {
+                                fallbackDiv.style.display = "flex";
+                              }
+                            }}
+                            onLoad={() => {
+                              console.log("🟢 Profile image loaded successfully:", userProfileData.avatarUrl);
+                            }}
+                            style={{
+                              width: "120px",
+                              height: "120px",
+                              borderRadius: "0",
+                              objectFit: "cover",
+                              border: "none",
+                              display: "block",
+                              cursor: "pointer",
+                              transition: "transform 0.2s",
+                            }}
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.transform = "scale(1.05)";
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.transform = "scale(1)";
+                            }}
+                          />
+                          <div
+                            style={{
+                              width: "120px",
+                              height: "120px",
+                              borderRadius: "0",
+                              backgroundColor: "#3b82f6",
+                              color: "white",
+                              display: "none",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              fontSize: "48px",
+                              fontWeight: "700",
+                              border: "none",
+                            }}
+                          >
+                            {(userProfileData.firstName?.[0] ?? userProfileData.lastName?.[0] ?? "U").toUpperCase()}
+                          </div>
+                        </>
+                      ) : (
+                        <div
+                          style={{
+                            width: "120px",
+                            height: "120px",
+                            borderRadius: "0",
+                            backgroundColor: "#3b82f6",
+                            color: "white",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            fontSize: "48px",
+                            fontWeight: "700",
+                            border: "none",
+                          }}
+                        >
+                          {(userProfileData.firstName?.[0] ?? userProfileData.lastName?.[0] ?? "U").toUpperCase()}
+                        </div>
+                      )}
+                    </div>
+                    <div style={{ flex: 1, textAlign: "left" }}>
+                      <h2 style={{ margin: "0 0 8px 0", fontSize: "21.6px", fontWeight: "700", color: "#1f2937" }}>
+                        {[userProfileData.firstName, userProfileData.lastName].filter(Boolean).join(" ") || userProfileDialog.userName || t("dashboard.user")}
+                      </h2>
+                      {userProfileData.totalRating !== undefined && userProfileData.totalRating > 0 && (
+                        <div style={{ fontSize: "25.2px", fontWeight: "700", color: "#f59e0b", marginTop: "4px", display: "flex", alignItems: "center", gap: "4px", marginBottom: "8px" }}>
+                          <span>{t("dashboard.totalRating")}:</span>
+                          <span style={{ fontSize: "28.8px", fontWeight: "800", color: "#f59e0b" }}>{userProfileData.totalRating}</span>
+                          <span>⭐</span>
+                        </div>
+                      )}
+                      {userProfileData.averageRating !== null && (
+                        <div style={{ display: "flex", flexDirection: "column", gap: "4px", marginTop: "4px", marginBottom: "8px" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                            <span style={{ fontSize: "18px", fontWeight: "600", color: "#f59e0b" }}>
+                              ⭐ {userProfileData.averageRating.toFixed(1)}
+                            </span>
+                            <span style={{ fontSize: "12.6px", color: "#6b7280" }}>
+                              ({userProfileData.totalReviews} {t("dashboard.reviews")})
+                            </span>
+                          </div>
+                          <div style={{ fontSize: "14.4px", fontWeight: "600", color: "#1f2937" }}>
+                            {t("dashboard.averageRating")} {userProfileData.averageRating.toFixed(1)}/10.0
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <section className="dashboard-request-modal__section">
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
+                      <h3 style={{ margin: 0 }}>{t("dashboard.contactInformation")}</h3>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!userProfileDialog || !tokens?.accessToken) {
+                            return;
+                          }
+                          setShowServiceList(true);
+                          setUserServicesLoading(true);
+                          try {
+                            const response = await fetch(`/api/v1/users/${userProfileDialog.userId}/services`, {
+                              headers: {
+                                Authorization: `Bearer ${tokens.accessToken}`,
+                              },
+                            });
+                            if (response.ok) {
+                              const data = await response.json();
+                              setUserServices(data.services || []);
+                            } else {
+                              setUserServices([]);
+                            }
+                          } catch (error) {
+                            console.error("Error fetching user services:", error);
+                            setUserServices([]);
+                          } finally {
+                            setUserServicesLoading(false);
+                          }
+                        }}
+                        style={{
+                          padding: "6px 12px",
+                          fontSize: "13px",
+                          fontWeight: "600",
+                          background: "linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)",
+                          color: "white",
+                          border: "none",
+                          borderRadius: "6px",
+                          cursor: "pointer",
+                          transition: "all 0.2s",
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.transform = "translateY(-1px)";
+                          e.currentTarget.style.boxShadow = "0 2px 4px rgba(59, 130, 246, 0.3)";
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.transform = "translateY(0)";
+                          e.currentTarget.style.boxShadow = "none";
+                        }}
+                      >
+                        {t("dashboard.serviceList")}
+                      </button>
+                    </div>
+                    <dl className="dashboard-request-modal__list">
+                      {userProfileData.province && (
+                        <div>
+                          <dt>{t("dashboard.province")}</dt>
+                          <dd>{userProfileData.province}</dd>
+                        </div>
+                      )}
+                      {userProfileData.city && (
+                        <div>
+                          <dt>{t("dashboard.city")}</dt>
+                          <dd>{userProfileData.city}</dd>
+                        </div>
+                      )}
+                    </dl>
+                  </section>
+
+                  {/* Yorum Ekleme Formu - Sadece kendi profiline değilse */}
+                  {userProfileDialog && userProfileDialog.userId !== user?.id && (
+                    <section className="dashboard-request-modal__section">
+                      <h3>{t("dashboard.addReview")}</h3>
+                      <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                        <div>
+                          <label style={{ display: "block", marginBottom: "8px", fontSize: "14px", fontWeight: "600", color: "#1f2937" }}>
+                            {t("dashboard.reviewRating")}
+                          </label>
+                          <div style={{ display: "flex", gap: "4px", alignItems: "center", flexWrap: "nowrap", overflowX: "auto", paddingBottom: "4px" }}>
+                            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => {
+                              const isSelected = num <= reviewForm.rating;
+                              return (
+                                <button
+                                  key={num}
+                                  type="button"
+                                  onClick={() => setReviewForm(prev => ({ ...prev, rating: num }))}
+                                  style={{
+                                    width: "37.08px",
+                                    height: "37.08px",
+                                    borderRadius: "50%",
+                                    border: "2px solid",
+                                    borderColor: isSelected ? "#10b981" : "#d1d5db",
+                                    backgroundColor: isSelected ? "#10b981" : "#ffffff",
+                                    color: isSelected ? "#ffffff" : "#6b7280",
+                                    cursor: "pointer",
+                                    fontSize: "14.42px",
+                                    fontWeight: "600",
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    transition: "all 0.2s",
+                                    padding: 0,
+                                    flexShrink: 0,
+                                  }}
+                                  onMouseEnter={(e) => {
+                                    if (!isSelected) {
+                                      e.currentTarget.style.borderColor = "#10b981";
+                                      e.currentTarget.style.backgroundColor = "#d1fae5";
+                                      e.currentTarget.style.color = "#10b981";
+                                    }
+                                  }}
+                                  onMouseLeave={(e) => {
+                                    if (!isSelected) {
+                                      e.currentTarget.style.borderColor = "#d1d5db";
+                                      e.currentTarget.style.backgroundColor = "#ffffff";
+                                      e.currentTarget.style.color = "#6b7280";
+                                    }
+                                  }}
+                                >
+                                  {num}
+                                </button>
+                              );
+                            })}
+                            <span style={{ fontSize: "14px", color: "#6b7280", marginLeft: "8px" }}>
+                              {reviewForm.rating}/10
+                            </span>
+                          </div>
+                        </div>
+                        <div>
+                          <label style={{ display: "block", marginBottom: "8px", fontSize: "14px", fontWeight: "600", color: "#1f2937" }}>
+                            {t("dashboard.reviewComment")} ({t("common.optional") || "Optional"})
+                          </label>
+                          <textarea
+                            value={reviewForm.comment}
+                            onChange={(e) => setReviewForm(prev => ({ ...prev, comment: e.target.value }))}
+                            placeholder={t("dashboard.writeReview")}
+                            rows={4}
+                            style={{
+                              width: "100%",
+                              padding: "12px",
+                              border: "1px solid #d1d5db",
+                              borderRadius: "8px",
+                              fontSize: "14px",
+                              fontFamily: "inherit",
+                              resize: "vertical",
+                              boxSizing: "border-box",
+                            }}
+                          />
+                        </div>
+                        {reviewError && (
+                          <div style={{ padding: "8px 12px", background: "#fee2e2", border: "1px solid #fca5a5", borderRadius: "6px", color: "#dc2626", fontSize: "13px" }}>
+                            {reviewError}
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (!userProfileDialog || !tokens?.accessToken) {
+                              return;
+                            }
+                            setReviewSubmitting(true);
+                            setReviewError(null);
+                            try {
+                              const response = await fetch("/api/v1/reviews", {
+                                method: "POST",
+                                headers: {
+                                  "Content-Type": "application/json",
+                                  Authorization: `Bearer ${tokens.accessToken}`,
+                                },
+                                body: JSON.stringify({
+                                  revieweeId: userProfileDialog.userId,
+                                  rating: reviewForm.rating,
+                                  comment: reviewForm.comment.trim() || null,
+                                }),
+                              });
+                              if (!response.ok) {
+                                const errorData = await response.json().catch(() => ({ message: "Yorum eklenemedi" }));
+                                throw new Error(errorData.message || "Yorum eklenemedi");
+                              }
+                              // Profili yeniden yükle
+                              const profileResponse = await fetch(`/api/v1/users/${userProfileDialog.userId}/profile`, {
+                                headers: {
+                                  Authorization: `Bearer ${tokens.accessToken}`,
+                                },
+                              });
+                              if (profileResponse.ok) {
+                                const data = await profileResponse.json();
+                                setUserProfileData(data);
+                              }
+                              // Formu sıfırla
+                              setReviewForm({ rating: 5, comment: "" });
+                            } catch (error) {
+                              console.error("Review submission error:", error);
+                              setReviewError(error instanceof Error ? error.message : "Bilinmeyen hata");
+                            } finally {
+                              setReviewSubmitting(false);
+                            }
+                          }}
+                          disabled={reviewSubmitting}
+                          style={{
+                            padding: "12px 24px",
+                            fontSize: "14px",
+                            fontWeight: "600",
+                            background: reviewSubmitting ? "#9ca3af" : "linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)",
+                            color: "white",
+                            border: "none",
+                            borderRadius: "8px",
+                            cursor: reviewSubmitting ? "not-allowed" : "pointer",
+                            transition: "all 0.2s",
+                          }}
+                        >
+                          {reviewSubmitting ? t("common.submitting") : t("dashboard.submitReview")}
+                        </button>
+                      </div>
+                    </section>
+                  )}
+
+                  {userProfileData.reviews.length > 0 && (
+                    <section className="dashboard-request-modal__section">
+                      <h3>{t("dashboard.reviews")} ({userProfileData.totalReviews})</h3>
+                      <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                        {userProfileData.reviews.map((review) => (
+                          <div
+                            key={review.id}
+                            style={{
+                              padding: "16px",
+                              backgroundColor: "#f9fafb",
+                              borderRadius: "8px",
+                              border: "1px solid #e5e7eb",
+                            }}
+                          >
+                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "8px" }}>
+                              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                                <span style={{ fontSize: "16px", fontWeight: "600", color: "#1f2937" }}>
+                                  {review.commenterName || t("common.notSpecified")}
+                                </span>
+                                <span style={{ fontSize: "14px", color: "#f59e0b" }}>
+                                  {"⭐".repeat(review.rating)}
+                                </span>
+                              </div>
+                              <span style={{ fontSize: "12px", color: "#6b7280" }}>
+                                {new Date(review.createdAt).toLocaleDateString()}
+                              </span>
+                            </div>
+                            {review.comment && (
+                              <p style={{ margin: 0, fontSize: "14px", color: "#374151", lineHeight: "1.6" }}>
+                                {review.comment}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+                </>
+              ) : null}
+            </div>
+            <footer className="dashboard-message-modal__actions">
+              <button type="button" className="dashboard-message-modal__cancel" onClick={() => setUserProfileDialog(null)}>
+                {t("common.close")}
+              </button>
+            </footer>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Enlarged Avatar Modal */}
+      {showEnlargedAvatar && (
+        <div
+          className="dashboard-message-modal"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setShowEnlargedAvatar(null)}
+          style={{ zIndex: 10001 }}
+        >
+          <div className="dashboard-message-modal__content" onClick={(event) => event.stopPropagation()} style={{ maxWidth: "90vw", maxHeight: "90vh", padding: "20px" }}>
+            <button
+              type="button"
+              className="dashboard-message-modal__close"
+              onClick={() => setShowEnlargedAvatar(null)}
+              aria-label={t("common.close")}
+            >
+              ×
+            </button>
+            <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "400px" }}>
+              <img
+                src={showEnlargedAvatar.startsWith("data:") ? showEnlargedAvatar : `${showEnlargedAvatar}?t=${Date.now()}`}
+                alt={t("dashboard.userProfileImage") || "User Profile"}
+                style={{
+                  maxWidth: "100%",
+                  maxHeight: "80vh",
+                  objectFit: "contain",
+                  borderRadius: "0",
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Service List Modal */}
+      {showServiceList && (
+        <div
+          className="dashboard-message-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="serviceListModalTitle"
+          onClick={() => setShowServiceList(false)}
+          style={{ zIndex: 10001 }}
+        >
+          <div className="dashboard-message-modal__content" onClick={(event) => event.stopPropagation()} style={{ maxWidth: "550px", maxHeight: "85vh", overflowY: "auto" }}>
+            <button
+              type="button"
+              className="dashboard-message-modal__close"
+              onClick={() => setShowServiceList(false)}
+              aria-label={t("common.close")}
+            >
+              ×
+            </button>
+            <div className="dashboard-message-modal__body">
+              <h2 style={{ margin: "0 0 20px 0", fontSize: "20px", fontWeight: "700", color: "#1f2937" }}>
+                {t("dashboard.serviceList")}
+              </h2>
+              {userServicesLoading ? (
+                <div style={{ padding: "40px", textAlign: "center" }}>
+                  <div>{t("common.loading")}</div>
+                </div>
+              ) : userServices.length === 0 ? (
+                <div style={{ padding: "40px", textAlign: "center", color: "#6b7280" }}>
+                  <div>{t("common.noData") || "No services found"}</div>
+                </div>
+              ) : (
+                <div style={{ 
+                  display: "grid", 
+                  gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", 
+                  gap: "16px",
+                  padding: "8px"
+                }}>
+                  {userServices.map((service) => {
+                    // Kategori etiketini belirle - serviceExpertise'den gelen veriler için
+                    let categoryGroup: CategoryGroup = "TEMIZLIK";
+                    let categoryLabel = service.category || "Cleaning";
+                    
+                    // categoryGroup varsa direkt kullan
+                    if (service.categoryGroup) {
+                      categoryGroup = service.categoryGroup as CategoryGroup;
+                      // CategoryGroup'dan label'ı belirle
+                      const categoryGroupMap: Record<string, string> = {
+                        TEMIZLIK: "Cleaning",
+                        TADILAT: "Renovation",
+                        NAKLIYAT: "Moving",
+                        TRANSFER: "Transfer",
+                        TAMIR: "Repair",
+                        OZEL_DERS: "Private Lessons",
+                        ORGANIZASYON: "Organization",
+                        DIGER: "Other",
+                      };
+                      categoryLabel = categoryGroupMap[service.categoryGroup] || service.category || "Cleaning";
+                    } else {
+                      // categoryGroup yoksa category'den tahmin et
+                      const categoryLower = service.category.toLowerCase();
+                      if (categoryLower.includes("cleaning") || categoryLower.includes("temizlik")) {
+                        categoryGroup = "TEMIZLIK";
+                      } else if (categoryLower.includes("renovation") || categoryLower.includes("tadilat")) {
+                        categoryGroup = "TADILAT";
+                      } else if (categoryLower.includes("moving") || categoryLower.includes("nakliyat")) {
+                        categoryGroup = "NAKLIYAT";
+                      } else if (categoryLower.includes("transfer")) {
+                        categoryGroup = "TRANSFER";
+                      } else if (categoryLower.includes("repair") || categoryLower.includes("tamir")) {
+                        categoryGroup = "TAMIR";
+                      } else if (categoryLower.includes("private") || categoryLower.includes("lessons") || categoryLower.includes("ozel_ders")) {
+                        categoryGroup = "OZEL_DERS";
+                      } else if (categoryLower.includes("organization") || categoryLower.includes("organizasyon")) {
+                        categoryGroup = "ORGANIZASYON";
+                      } else {
+                        categoryGroup = "DIGER";
+                      }
+                    }
+                    
+                    // İkon belirle
+                    const serviceIcon = resolveServiceIcon(service.name, categoryGroup);
+                    
+                    // Hizmet ismini İngilizce'ye çevir (her zaman İngilizce göster)
+                    const normalizedName = normalizeServiceName(service.name);
+                    let translatedServiceName = service.name;
+                    
+                    // SERVICE_TRANSLATIONS'dan İngilizce çeviriyi al
+                    if (SERVICE_TRANSLATIONS[normalizedName]?.["en"]) {
+                      translatedServiceName = SERVICE_TRANSLATIONS[normalizedName]["en"];
+                    } else {
+                      // Partial match dene
+                      const normalizeForMatch = (str: string): string => {
+                        return str
+                          .toLowerCase()
+                          .replace(/ı/g, "i")
+                          .replace(/ğ/g, "g")
+                          .replace(/ü/g, "u")
+                          .replace(/ş/g, "s")
+                          .replace(/ö/g, "o")
+                          .replace(/ç/g, "c")
+                          .trim();
+                      };
+                      const normalizedInput = normalizeForMatch(normalizedName);
+                      for (const [key, value] of Object.entries(SERVICE_TRANSLATIONS)) {
+                        const normalizedKey = normalizeForMatch(key);
+                        if ((normalizedKey === normalizedInput || normalizedInput.includes(normalizedKey) || normalizedKey.includes(normalizedInput)) && value["en"]) {
+                          translatedServiceName = value["en"];
+                          break;
+                        }
+                      }
+                    }
+                    
+                    // Açıklama belirle (her zaman İngilizce)
+                    let serviceDescription = SERVICE_DESCRIPTION_MAP[normalizedName];
+                    
+                    // Eğer açıklama yoksa, İngilizce fallback oluştur
+                    if (!serviceDescription) {
+                      serviceDescription = `${translatedServiceName} service for ${categoryLabel.toLowerCase()}, our experts are with you.`;
+                    }
+                    
+                    return (
+                      <div
+                        key={service.id}
+                        style={{
+                          padding: "16px",
+                          backgroundColor: "#ffffff",
+                          borderRadius: "12px",
+                          border: "1px solid #e5e7eb",
+                          boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "8px",
+                          position: "relative",
+                          minHeight: "140px",
+                        }}
+                      >
+                        {/* Kategori Etiketi ve İkon */}
+                        <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
+                          <span style={{
+                            padding: "4px 12px",
+                            backgroundColor: "#4b5563",
+                            color: "#ffffff",
+                            borderRadius: "12px",
+                            fontSize: "11px",
+                            fontWeight: "600",
+                            textTransform: "uppercase",
+                          }}>
+                            {categoryLabel}
+                          </span>
+                          <span style={{ fontSize: "20px" }}>
+                            {serviceIcon}
+                          </span>
+                        </div>
+                        
+                        {/* Başlık */}
+                        <div style={{ fontSize: "15px", fontWeight: "700", color: "#1f2937", lineHeight: "1.3" }}>
+                          {translatedServiceName}
+                        </div>
+                        
+                        {/* Açıklama */}
+                        <div style={{ 
+                          fontSize: "13px", 
+                          color: "#6b7280", 
+                          lineHeight: "1.5",
+                          display: "-webkit-box",
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: "vertical",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          flex: 1,
+                        }}>
+                          {serviceDescription}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+            <footer className="dashboard-message-modal__actions">
+              <button type="button" className="dashboard-message-modal__cancel" onClick={() => setShowServiceList(false)}>
+                {t("common.close")}
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
+
+      {/* Reviews Modal */}
+      {showReviewsModal && currentUserProfile && (
+        <div
+          className="dashboard-message-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reviewsModalTitle"
+          onClick={() => setShowReviewsModal(false)}
+          style={{ zIndex: 10002 }}
+        >
+          <div className="dashboard-message-modal__content" onClick={(event) => event.stopPropagation()} style={{ maxWidth: "600px", maxHeight: "90vh", overflowY: "auto" }}>
+            <button
+              type="button"
+              className="dashboard-message-modal__close"
+              onClick={() => setShowReviewsModal(false)}
+              aria-label={t("common.close")}
+            >
+              ×
+            </button>
+            <div className="dashboard-message-modal__body">
+              <h2 style={{ margin: "0 0 20px 0", fontSize: "20px", fontWeight: "700", color: "#1f2937" }}>
+                {t("dashboard.reviews")}
+              </h2>
+              {currentUserProfile.reviews && currentUserProfile.reviews.length > 0 ? (
+                <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                  {currentUserProfile.reviews.map((review) => (
+                    <div
+                      key={review.id}
+                      style={{
+                        padding: "16px",
+                        backgroundColor: "#f9fafb",
+                        borderRadius: "8px",
+                        border: "1px solid #e5e7eb",
+                      }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                          <span style={{ fontWeight: "600", color: "#1f2937" }}>
+                            {review.commenterName || "Anonymous"}
+                          </span>
+                          <div style={{ display: "flex", gap: "4px", alignItems: "center" }}>
+                            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => {
+                              const isSelected = num <= review.rating;
+                              return (
+                                <span
+                                  key={num}
+                                  style={{
+                                    width: "26.88px",
+                                    height: "26.88px",
+                                    borderRadius: "50%",
+                                    border: "2px solid",
+                                    borderColor: isSelected ? "#10b981" : "#d1d5db",
+                                    backgroundColor: isSelected ? "#10b981" : "#ffffff",
+                                    color: isSelected ? "#ffffff" : "#6b7280",
+                                    fontSize: "11.52px",
+                                    fontWeight: "600",
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                  }}
+                                >
+                                  {num}
+                                </span>
+                              );
+                            })}
+                          </div>
+                          <span style={{ fontSize: "14px", color: "#6b7280" }}>
+                            {review.rating}/10
+                          </span>
+                        </div>
+                        <span style={{ fontSize: "12px", color: "#9ca3af" }}>
+                          {new Date(review.createdAt).toLocaleDateString()}
+                        </span>
+                      </div>
+                      {review.comment && (
+                        <p style={{ margin: 0, fontSize: "14px", color: "#4b5563", lineHeight: "1.5" }}>
+                          {review.comment}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div style={{ textAlign: "center", padding: "40px 20px", color: "#6b7280" }}>
+                  {t("dashboard.beTheFirstToReview") || "No reviews yet"}
+                </div>
+              )}
+            </div>
+            <footer className="dashboard-message-modal__actions">
+              <button type="button" className="dashboard-message-modal__cancel" onClick={() => setShowReviewsModal(false)}>
+                {t("common.close")}
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -349,6 +349,7 @@ export const translationsService = {
    */
   async getTranslationsFromDB(language: string) {
     try {
+      console.log("🔍 Querying translations from DB for language:", language);
       const dbTranslations = await prisma.translation.findMany({
         where: {
           language,
@@ -363,11 +364,15 @@ export const translationsService = {
           updatedAt: "desc",
         },
       });
-
+      console.log("✅ Found translations:", dbTranslations.length);
       return dbTranslations;
     } catch (error) {
-      console.error("DB'den çeviri getirme hatası:", error);
-      return [];
+      console.error("❌ DB'den çeviri getirme hatası:", {
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        language,
+      });
+      throw error; // Hatayı yukarı fırlat ki controller yakalayabilsin
     }
   },
 

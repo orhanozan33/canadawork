@@ -1,0 +1,391 @@
+{
+  "labels": [
+    {
+      "text": "Güvenlik / Alarm / Kamera",
+      "line": 1824
+    },
+    {
+      "text": "Sistem Türü",
+      "line": 1828
+    },
+    {
+      "text": "Pasta / Tatlı Detayları",
+      "line": 3263
+    },
+    {
+      "text": "Fasıl / Classical",
+      "line": 3346
+    },
+    {
+      "text": "Bindallı / Kaftan",
+      "line": 3552
+    },
+    {
+      "text": "Hymn Group / Fasıl",
+      "line": 3838
+    },
+    {
+      "text": "Özel notlar",
+      "line": 3871
+    }
+  ],
+  "placeholders": [
+    {
+      "text": "Genişlik x Yükseklik (ör. 1200x1500 mm)",
+      "line": 933
+    },
+    {
+      "text": "Örn: 4,2m x 1,5m x 2,6m",
+      "line": 1046
+    },
+    {
+      "text": "Örn: 4. kat",
+      "line": 1079
+    },
+    {
+      "text": "Örn: Çam, Zeytin vb.",
+      "line": 1196
+    },
+    {
+      "text": "Örn: 3x4 m",
+      "line": 1238
+    },
+    {
+      "text": "Örn: 15 gün / 2 ay",
+      "line": 1467
+    },
+    {
+      "text": "Örn: 5. kat, iskele yok",
+      "line": 1551
+    },
+    {
+      "text": "Örn. tavan içinden kablo çekilecek...",
+      "line": 1636
+    },
+    {
+      "text": "Sızıntının yeri, gider durumu vb.",
+      "line": 1704
+    },
+    {
+      "text": "Hata kodu, ses, su kaçırma vb.",
+      "line": 1733
+    },
+    {
+      "text": "Örn. tavan yüksekliği, elektrik bağlantısı...",
+      "line": 1954
+    },
+    {
+      "text": "Cihaz marka/model, arıza kodu...",
+      "line": 2019
+    },
+    {
+      "text": "Örn: Dell XPS 13",
+      "line": 2070
+    },
+    {
+      "text": "Termosifon marka/model, mevcut duşakabin tipi vb.",
+      "line": 2165
+    },
+    {
+      "text": "Adres, şehir, posta kodu",
+      "line": 2287
+    },
+    {
+      "text": "Adres, şehir, posta kodu",
+      "line": 2294
+    },
+    {
+      "text": "Piyano, büyük tablo, antika vb.",
+      "line": 2356
+    },
+    {
+      "text": "Örn: 2 adet 120x80x60 cm koli",
+      "line": 2382
+    },
+    {
+      "text": "Alınacak konum ve erişim bilgisi",
+      "line": 2388
+    },
+    {
+      "text": "Teslim konumu ve erişim bilgisi",
+      "line": 2395
+    },
+    {
+      "text": "Örn: 10-12 Mart arası",
+      "line": 2412
+    },
+    {
+      "text": "Örn: 6 metre, 2.5 ton",
+      "line": 2443
+    },
+    {
+      "text": "Çekici erişimi, özel talimatlar vb.",
+      "line": 2478
+    },
+    {
+      "text": "Adres, terminal, kapı numarası",
+      "line": 2519
+    },
+    {
+      "text": "Örn. Türkiye",
+      "line": 2632
+    },
+    {
+      "text": "Örn. Kanada",
+      "line": 2639
+    },
+    {
+      "text": "Gönderen kişi veya kurum",
+      "line": 2688
+    },
+    {
+      "text": "Parayı alacak kişi",
+      "line": 2702
+    },
+    {
+      "text": "Ek talimatlar, güvenlik önlemleri vb.",
+      "line": 2727
+    },
+    {
+      "text": "Adres ve iletişim bilgisi",
+      "line": 2752
+    },
+    {
+      "text": "Adres ve iletişim bilgisi",
+      "line": 2759
+    },
+    {
+      "text": "Mobilya, beyaz eşya, arşiv vb.",
+      "line": 2843
+    },
+    {
+      "text": "Örn: İstanbul / Türkiye",
+      "line": 2854
+    },
+    {
+      "text": "Örn: Vancouver / Kanada",
+      "line": 2860
+    },
+    {
+      "text": "İthalat/ihracat, kişisel eşya vb.",
+      "line": 2898
+    },
+    {
+      "text": "Beslenme, ilaç, hassasiyetler...",
+      "line": 2962
+    },
+    {
+      "text": "Örn: 185 cm NoFrost, 3 kişilik koltuk",
+      "line": 2990
+    },
+    {
+      "text": "Adres ve erişim bilgisi",
+      "line": 3017
+    },
+    {
+      "text": "Adres ve erişim bilgisi",
+      "line": 3024
+    },
+    {
+      "text": "Paletli ürün, inşaat atığı, sanayi makinesi, çöp vb.",
+      "line": 3041
+    },
+    {
+      "text": "Konum ve erişim bilgisi",
+      "line": 3066
+    },
+    {
+      "text": "Konum ve erişim bilgisi",
+      "line": 3073
+    },
+    {
+      "text": "Örn. 19:30",
+      "line": 3117
+    },
+    {
+      "text": "Örn. İstanbul, Kadıköy",
+      "line": 3163
+    },
+    {
+      "text": "Mekan adı, adres linki, giriş bilgileri",
+      "line": 3169
+    },
+    {
+      "text": "Konsept, tema, planlama notları",
+      "line": 3181
+    },
+    {
+      "text": "Tercih edilen menü, servis süresi, demo tadım vb.",
+      "line": 3258
+    },
+    {
+      "text": "Adres, teslim saati, kurulum ihtiyacı",
+      "line": 3320
+    },
+    {
+      "text": "Kuruyemiş, glüten, yumurta vb.",
+      "line": 3332
+    },
+    {
+      "text": "Giriş, ilk dans, özel parçalar vb.",
+      "line": 3400
+    },
+    {
+      "text": "Örn. 3x4 m sahne, dans pisti vb.",
+      "line": 3444
+    },
+    {
+      "text": "Açılış dansı, çocuk etkinlikleri, gösteri detayları",
+      "line": 3471
+    },
+    {
+      "text": "Örn. çocuklar 5-8 yaş, yetişkin, karışık",
+      "line": 3477
+    },
+    {
+      "text": "Örn. 4-7 yaş",
+      "line": 3488
+    },
+    {
+      "text": "Süper kahraman, prenses, okula dönüş...",
+      "line": 3500
+    },
+    {
+      "text": "Alerji, özel gereksinim, ebeveyn istekleri...",
+      "line": 3527
+    },
+    {
+      "text": "Beden, ölçü alınması gereken tarih",
+      "line": 3572
+    },
+    {
+      "text": "Pinterest, Instagram veya görsel bağlantısı",
+      "line": 3620
+    },
+    {
+      "text": "Alınacak adres, güzergah, duraklar",
+      "line": 3673
+    },
+    {
+      "text": "Örn. 18:00-23:00",
+      "line": 3679
+    },
+    {
+      "text": "Örn. beyaz & altın, pastel tonlar",
+      "line": 3776
+    },
+    {
+      "text": "Kurulum başlangıç saati, süre",
+      "line": 3818
+    },
+    {
+      "text": "Aranjman türü, buket sayısı, balon vs.",
+      "line": 3824
+    },
+    {
+      "text": "Merasim akışı, konuşmacı, program detayları",
+      "line": 3873
+    },
+    {
+      "text": "Kurulum saati, alan bilgisi, özel talepler",
+      "line": 3932
+    },
+    {
+      "text": "Örn. Volkswagen Passat",
+      "line": 3955
+    },
+    {
+      "text": "Örn. İstanbul",
+      "line": 4010
+    },
+    {
+      "text": "Örn. Kadıköy",
+      "line": 4016
+    },
+    {
+      "text": "Atölye adresi veya aracın bulunduğu lokasyon",
+      "line": 4022
+    },
+    {
+      "text": "Yaşadığınız sorunu, istediğiniz işlemi detaylandırın",
+      "line": 4044
+    },
+    {
+      "text": "Örn. mat siyah, orijinal renk kodu",
+      "line": 4132
+    },
+    {
+      "text": "Örn. 205/55 R16",
+      "line": 4236
+    },
+    {
+      "text": "Gösterge uyarısı, yaşanan sorunlar",
+      "line": 4367
+    },
+    {
+      "text": "Örn. motor arıza, ABS, airbag",
+      "line": 4382
+    },
+    {
+      "text": "Örn. KanadaWork",
+      "line": 4393
+    },
+    {
+      "text": "Örn. Toronto",
+      "line": 4399
+    },
+    {
+      "text": "Örn. Ontario",
+      "line": 4405
+    },
+    {
+      "text": "Görevin genel amacı",
+      "line": 4470
+    },
+    {
+      "text": "Beklenen görevler",
+      "line": 4476
+    },
+    {
+      "text": "Ücretli izin, sağlık sigortası vb.",
+      "line": 4482
+    },
+    {
+      "text": "Vardiya planı, rotasyon detayları",
+      "line": 4552
+    },
+    {
+      "text": "Yoğun bakım, pediatri, fizyoterapi vb.",
+      "line": 4720
+    },
+    {
+      "text": "Örn. CNC, kaynak ekipmanı, el aletleri",
+      "line": 4741
+    },
+    {
+      "text": "Örn. React, Node.js, SQL",
+      "line": 4832
+    },
+    {
+      "text": "Örn. AWS, Docker, Jenkins",
+      "line": 4849
+    },
+    {
+      "text": "Örn. Slack, Jira",
+      "line": 4855
+    },
+    {
+      "text": "Örn. sosyal medya görseli, kampanya görseli",
+      "line": 4884
+    },
+    {
+      "text": "Örn. Operasyon Müdürü",
+      "line": 4907
+    }
+  ],
+  "summary": {
+    "totalLabels": 7,
+    "totalPlaceholders": 88,
+    "totalItems": 95
+  }
+}

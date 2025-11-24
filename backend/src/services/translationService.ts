@@ -864,7 +864,10 @@ export class AdvancedTranslationService {
   /**
    * Basit çeviri sözlüğü (acil durum için)
    */
-  private getSimpleTranslation(text: string, targetLang: string, sourceLang: string): string | null {
+  /**
+   * Public method to get simple translation from dictionary
+   */
+  getSimpleTranslation(text: string, targetLang: string, sourceLang: string): string | null {
     // Trim yap ve boşlukları normalize et
     const normalizedText = text.trim();
     
@@ -1990,8 +1993,23 @@ export class AdvancedTranslationService {
         "Deneyim Seviyesi": "Experience Level",
         "Yeni Başlayan": "Newcomer",
         "1-3 Yıl": "1-3 Years",
+        "1-3 Yil": "1-3 Years",
         "3-5 Yıl": "3-5 Years",
+        "3-5 Yil": "3-5 Years",
         "5+ Yıl": "5+ Years",
+        "5+ Yil": "5+ Years",
+        "Table Service": "Table Service",
+        "Masa Servisi": "Table Service",
+        "Sofa Cleaning": "Sofa Cleaning",
+        "Kanepe Temizliği": "Sofa Cleaning",
+        "Window Cleaning": "Window Cleaning",
+        "Pencere Temizliği": "Window Cleaning",
+        "Deep Cleaning": "Deep Cleaning",
+        "Derin Temizlik": "Deep Cleaning",
+        "Pest Control": "Pest Control",
+        "Haşere Kontrolü": "Pest Control",
+        "Carpet Cleaning": "Carpet Cleaning",
+        "Halı Temizliği": "Carpet Cleaning",
         "İlan Notları": "Job Notes",
         "Çalışma Saati": "Working Hours",
         "Çalışma Kapsamı": "Work Scope",

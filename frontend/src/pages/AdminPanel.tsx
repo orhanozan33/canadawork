@@ -2694,63 +2694,90 @@ export function AdminPanel() {
     setDashboardLoading(true);
     setDashboardError(null);
     try {
-      // Kullanıcı istatistikleri
-      const usersResponse = await fetch("/api/v1/admin/users", {
+      // Backend'den dashboard istatistiklerini al
+      console.log("📊 Loading dashboard stats from:", `${API_BASE}/stats/dashboard`);
+      const statsResponse = await fetch(`${API_BASE}/stats/dashboard`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (usersResponse.ok) {
-        const usersData = await usersResponse.json();
-        const usersList = Array.isArray(usersData) ? usersData : (usersData?.users || usersData?.data || []);
-        const totalUsers = usersList.length;
-        const totalProviders = usersList.filter((u: AdminUser) => u.role === "PROVIDER").length;
-        const totalCustomers = usersList.filter((u: AdminUser) => u.role === "CUSTOMER").length;
+      console.log("📊 Dashboard stats response status:", statsResponse.status);
+      if (statsResponse.ok) {
+        const statsData = await statsResponse.json();
+        console.log("📊 Dashboard stats data received:", statsData);
+        setDashboardStats({
+          totalUsers: statsData.totalUsers || 0,
+          totalProviders: statsData.totalProviders || 0,
+          totalCustomers: statsData.totalCustomers || 0,
+          totalCategories: statsData.totalCategories || 0,
+          totalServices: statsData.totalServices || 0,
+          totalRequests: statsData.totalRequests || 0,
+          totalOffers: statsData.totalOffers || 0,
+          pendingOffers: statsData.pendingOffers || 0,
+          approvedOffers: 0, // Bu bilgi stats'da yok, gerekirse eklenebilir
+        });
+      } else {
+        const errorText = await statsResponse.text();
+        console.error("❌ Dashboard stats endpoint failed:", statsResponse.status, errorText);
+        // Fallback: Eski yöntemle yükle
+        console.warn("Dashboard stats endpoint failed, using fallback method");
         
-        // İlan istatistikleri
-        try {
-          const requestsResponse = await fetch("/api/v1/quote-requests", {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          if (requestsResponse.ok) {
-            const requestsData = await requestsResponse.json();
-            const requestsList = Array.isArray(requestsData) ? requestsData : (requestsData?.requests || requestsData?.data || requestsData?.quoteRequests || []);
-            setDashboardStats((prev) => ({
-              ...prev,
-              totalRequests: requestsList.length,
-            }));
+        // Kullanıcı istatistikleri
+        const usersResponse = await fetch(`${API_BASE}/admin/users?pageSize=1000`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (usersResponse.ok) {
+          const usersData = await usersResponse.json();
+          const totalUsers = usersData.total || 0;
+          const usersList = Array.isArray(usersData.users) ? usersData.users : (usersData?.users || usersData?.data || []);
+          const totalProviders = usersList.filter((u: AdminUser) => u.role === "PROVIDER").length;
+          const totalCustomers = usersList.filter((u: AdminUser) => u.role === "CUSTOMER").length;
+          
+          // İlan istatistikleri
+          try {
+            const requestsResponse = await fetch(`${API_BASE}/quote-requests`, {
+              headers: { Authorization: `Bearer ${token}` },
+            });
+            if (requestsResponse.ok) {
+              const requestsData = await requestsResponse.json();
+              const requestsList = Array.isArray(requestsData) ? requestsData : (requestsData?.requests || requestsData?.data || requestsData?.quoteRequests || []);
+              setDashboardStats((prev) => ({
+                ...prev,
+                totalRequests: requestsList.length,
+              }));
+            }
+          } catch (error) {
+            console.error("İlan istatistikleri yüklenemedi:", error);
           }
-        } catch (error) {
-          console.error("İlan istatistikleri yüklenemedi:", error);
-        }
-        
-        // Teklif istatistikleri
-        try {
-          const offersResponse = await fetch("/api/v1/offers", {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          if (offersResponse.ok) {
-            const offersData = await offersResponse.json();
-            const offersList = Array.isArray(offersData) ? offersData : (offersData?.offers || offersData?.data || []);
-            const pendingOffers = offersList.filter((o: any) => o.status === "PENDING" || o.status === "QUEUED" || o.status === "UNDER_REVIEW").length;
-            const approvedOffers = offersList.filter((o: any) => o.status === "APPROVED").length;
-            setDashboardStats((prev) => ({
-              ...prev,
-              totalOffers: offersList.length,
-              pendingOffers,
-              approvedOffers,
-            }));
+          
+          // Teklif istatistikleri
+          try {
+            const offersResponse = await fetch(`${API_BASE}/offers`, {
+              headers: { Authorization: `Bearer ${token}` },
+            });
+            if (offersResponse.ok) {
+              const offersData = await offersResponse.json();
+              const offersList = Array.isArray(offersData) ? offersData : (offersData?.offers || offersData?.data || []);
+              const pendingOffers = offersList.filter((o: any) => o.status === "PENDING" || o.status === "QUEUED" || o.status === "UNDER_REVIEW").length;
+              const approvedOffers = offersList.filter((o: any) => o.status === "APPROVED").length;
+              setDashboardStats((prev) => ({
+                ...prev,
+                totalOffers: offersList.length,
+                pendingOffers,
+                approvedOffers,
+              }));
+            }
+          } catch (error) {
+            console.error("Teklif istatistikleri yüklenemedi:", error);
           }
-        } catch (error) {
-          console.error("Teklif istatistikleri yüklenemedi:", error);
+          
+          setDashboardStats((prev) => ({
+            ...prev,
+            totalUsers,
+            totalProviders,
+            totalCustomers,
+            totalCategories: groups.length,
+            totalServices: jobServices.length,
+          }));
         }
-        
-        setDashboardStats((prev) => ({
-          ...prev,
-          totalUsers,
-          totalProviders,
-          totalCustomers,
-          totalCategories: groups.length,
-          totalServices: jobServices.length,
-        }));
       }
     } catch (error) {
       console.error(error);
@@ -2897,6 +2924,17 @@ export function AdminPanel() {
   const [selectedOfferDetail, setSelectedOfferDetail] = useState<any | null>(null);
   const [offerDetailLoading, setOfferDetailLoading] = useState(false);
   const [requestOffers, setRequestOffers] = useState<any[]>([]);
+  
+  // Kullanıcı Profil Modal state'leri
+  const [userProfileModal, setUserProfileModal] = useState<{
+    userId: string;
+    userName: string;
+    userEmail: string;
+  } | null>(null);
+  const [userProfileData, setUserProfileData] = useState<any | null>(null);
+  const [userProfileLoading, setUserProfileLoading] = useState(false);
+  const [userProfileError, setUserProfileError] = useState<string | null>(null);
+  const [avatarZoomOpen, setAvatarZoomOpen] = useState(false);
 
   const loadOffers = useCallback(async () => {
     if (!token) return;
@@ -3002,12 +3040,67 @@ export function AdminPanel() {
     try {
       // İlana ait tüm teklifleri yükle
       await loadRequestOffers(requestId);
+      
+      // Eğer quoteRequest bilgileri yoksa, request'ten quoteRequest'i yükle
+      if (offer.request && !offer.request.quoteRequests && offer.request.quoteRequests === undefined) {
+        try {
+          // ServiceRequest'ten quoteRequest'i bul
+          const quoteRequestResponse = await fetch(`${API_BASE}/quote-requests?serviceRequestId=${requestId}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (quoteRequestResponse.ok) {
+            const quoteData = await quoteRequestResponse.json();
+            const quoteRequests = Array.isArray(quoteData) ? quoteData : (quoteData?.quoteRequests || quoteData?.data || []);
+            if (quoteRequests.length > 0) {
+              setSelectedOfferDetail((prev: any) => ({
+                ...prev,
+                request: {
+                  ...prev.request,
+                  quoteRequests: quoteRequests,
+                },
+              }));
+            }
+          }
+        } catch (quoteError) {
+          console.error("QuoteRequest bilgileri yüklenemedi:", quoteError);
+        }
+      }
     } catch (error) {
       console.error("İlan detayları yüklenemedi:", error);
     } finally {
       setOfferDetailLoading(false);
     }
-  }, [loadRequestOffers]);
+  }, [loadRequestOffers, token]);
+
+  // Kullanıcı profil bilgilerini yükle
+  const loadUserProfile = useCallback(async (userId: string) => {
+    if (!token || !userId) return;
+    setUserProfileLoading(true);
+    setUserProfileError(null);
+    try {
+      const response = await fetch(`${API_BASE}/users/${userId}/profile`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) {
+        throw new Error("Profil yüklenemedi");
+      }
+      const data = await response.json();
+      setUserProfileData(data);
+    } catch (error) {
+      console.error("Profil yükleme hatası:", error);
+      setUserProfileError(error instanceof Error ? error.message : "Profil yüklenemedi");
+    } finally {
+      setUserProfileLoading(false);
+    }
+  }, [token]);
+
+  // Kullanıcı ismine tıklanınca profil modal'ını aç
+  const handleUserNameClick = useCallback((userId: string, userName: string, userEmail: string) => {
+    setUserProfileModal({ userId, userName, userEmail });
+    setUserProfileData(null);
+    setUserProfileError(null);
+    loadUserProfile(userId);
+  }, [loadUserProfile]);
 
   const renderOffersPage = () => {
     const filteredOffers = offersFilter === "ALL" 
@@ -3058,8 +3151,10 @@ export function AdminPanel() {
               <thead>
                 <tr>
                   <th>Hizmet Sağlayıcı</th>
+                  <th>İlan Veren</th>
                   <th>İlan</th>
-                  <th>Fiyat</th>
+                  <th>İlan Fiyatı</th>
+                  <th>Teklif Fiyatı</th>
                   <th>Durum</th>
                   <th>Tarih</th>
                   <th>İşlemler</th>
@@ -3070,8 +3165,30 @@ export function AdminPanel() {
                   const providerName = offer.provider?.profile 
                     ? `${offer.provider.profile.firstName || ""} ${offer.provider.profile.lastName || ""}`.trim() || offer.provider.email
                     : offer.provider?.email || "-";
+                  const customerName = offer.request?.customer?.profile 
+                    ? `${offer.request.customer.profile.firstName || ""} ${offer.request.customer.profile.lastName || ""}`.trim() || offer.request.customer.email
+                    : offer.request?.customer?.email || offer.customer?.email || "-";
                   const requestTitle = offer.request?.title || offer.requestDetails?.title || "-";
-                  const price = offer.price || offer.requestDetails?.offerPrice || null;
+                  const requestPrice = offer.request?.offerPrice || offer.requestDetails?.offerPrice || null;
+                  // amount Decimal tipinde olabilir, toNumber() ile dönüştür
+                  let offerPrice = null;
+                  if (offer.amount) {
+                    if (typeof offer.amount === 'object' && offer.amount !== null && 'toNumber' in offer.amount) {
+                      offerPrice = (offer.amount as any).toNumber();
+                    } else if (typeof offer.amount === 'number') {
+                      offerPrice = offer.amount;
+                    } else if (typeof offer.amount === 'string') {
+                      offerPrice = parseFloat(offer.amount);
+                    }
+                  } else if (offer.price) {
+                    if (typeof offer.price === 'object' && offer.price !== null && 'toNumber' in offer.price) {
+                      offerPrice = (offer.price as any).toNumber();
+                    } else if (typeof offer.price === 'number') {
+                      offerPrice = offer.price;
+                    } else if (typeof offer.price === 'string') {
+                      offerPrice = parseFloat(offer.price);
+                    }
+                  }
                   return (
                     <tr 
                       key={offer.id}
@@ -3085,8 +3202,10 @@ export function AdminPanel() {
                       }}
                     >
                       <td>{providerName}</td>
+                      <td>{customerName}</td>
                       <td>{requestTitle}</td>
-                      <td>{price ? `$${price}` : "-"}</td>
+                      <td>{requestPrice ? `$${typeof requestPrice === 'object' && requestPrice !== null && 'toNumber' in requestPrice ? requestPrice.toNumber() : Number(requestPrice)}` : "-"}</td>
+                      <td>{offerPrice !== null && !isNaN(offerPrice) ? `$${offerPrice.toFixed(2)}` : "-"}</td>
                       <td>
                         <span className={`badge badge--${offer.status === "APPROVED" ? "success" : offer.status === "DECLINED" ? "danger" : "warning"}`}>
                           {offer.status === "APPROVED" ? "Onaylandı" : offer.status === "DECLINED" ? "Reddedildi" : offer.status === "PENDING" ? "Bekliyor" : offer.status || "-"}
@@ -3179,6 +3298,78 @@ export function AdminPanel() {
                 <div>
                         <strong>İlan Başlığı:</strong> {selectedOfferDetail?.request?.title || selectedOfferDetail?.requestDetails?.title || "-"}
                 </div>
+                      {/* İlan Numarası (Tracking Code) */}
+                      {(selectedOfferDetail?.request?.quoteRequests?.[0]?.trackingCode || 
+                        selectedOfferDetail?.requestDetails?.trackingCode ||
+                        selectedOfferDetail?.trackingCode) && (
+                        <div>
+                          <strong>İlan Numarası (Takip Kodu):</strong> {
+                            selectedOfferDetail?.request?.quoteRequests?.[0]?.trackingCode || 
+                            selectedOfferDetail?.requestDetails?.trackingCode ||
+                            selectedOfferDetail?.trackingCode ||
+                            "-"
+                          }
+                        </div>
+                      )}
+                      {/* İlan ID */}
+                      {(selectedOfferDetail?.request?.id || selectedOfferDetail?.requestId) && (
+                        <div>
+                          <strong>İlan ID:</strong> {selectedOfferDetail?.request?.id || selectedOfferDetail?.requestId || "-"}
+                        </div>
+                      )}
+                      {/* İlan Veren Bilgileri */}
+                      {selectedOfferDetail?.request?.customer && (
+                        <div style={{ padding: "12px", background: "#eff6ff", borderRadius: "6px", marginTop: "8px" }}>
+                          <strong style={{ display: "block", marginBottom: "8px" }}>İlan Veren:</strong>
+                          <div>
+                            <strong>Ad Soyad:</strong> {
+                              selectedOfferDetail.request.customer.id ? (
+                                <span
+                                  style={{ cursor: "pointer", color: "#3b82f6", textDecoration: "underline" }}
+                                  onClick={() => {
+                                    const customerName = selectedOfferDetail.request.customer.profile 
+                                      ? `${selectedOfferDetail.request.customer.profile.firstName || ""} ${selectedOfferDetail.request.customer.profile.lastName || ""}`.trim() || "-"
+                                      : "-";
+                                    handleUserNameClick(
+                                      selectedOfferDetail.request.customer.id,
+                                      customerName,
+                                      selectedOfferDetail.request.customer.email || ""
+                                    );
+                                  }}
+                                >
+                                  {selectedOfferDetail.request.customer.profile 
+                                    ? `${selectedOfferDetail.request.customer.profile.firstName || ""} ${selectedOfferDetail.request.customer.profile.lastName || ""}`.trim() || "-"
+                                    : "-"}
+                                </span>
+                              ) : (
+                                selectedOfferDetail.request.customer.profile 
+                                  ? `${selectedOfferDetail.request.customer.profile.firstName || ""} ${selectedOfferDetail.request.customer.profile.lastName || ""}`.trim() || "-"
+                                  : "-"
+                              )
+                            }
+                          </div>
+                          <div>
+                            <strong>E-posta:</strong> {selectedOfferDetail.request.customer.email || "-"}
+                          </div>
+                          {selectedOfferDetail.request.customer.profile?.phone && (
+                            <div>
+                              <strong>Telefon:</strong> {selectedOfferDetail.request.customer.profile.phone}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      {/* İlan Fiyatı */}
+                      {(selectedOfferDetail?.request?.offerPrice || selectedOfferDetail?.requestDetails?.offerPrice) && (
+                        <div>
+                          <strong>İlan Sahibinin Belirlediği Fiyat:</strong> {
+                            (() => {
+                              const price = selectedOfferDetail?.request?.offerPrice || selectedOfferDetail?.requestDetails?.offerPrice;
+                              const numPrice = typeof price === 'object' && price !== null && 'toNumber' in price ? price.toNumber() : Number(price);
+                              return `$${numPrice}`;
+                            })()
+                          }
+                        </div>
+                      )}
                       {selectedOfferDetail?.requestDetails?.note && (
                         <div>
                           <strong>Açıklama:</strong>
@@ -3186,6 +3377,138 @@ export function AdminPanel() {
                             {selectedOfferDetail.requestDetails.note}
             </div>
                 </div>
+                      )}
+                      {/* Details - İlan Detayları */}
+                      {(selectedOfferDetail?.request?.details || selectedOfferDetail?.requestDetails?.details) && (
+                        <div>
+                          <strong>Details:</strong>
+                          <div style={{ marginTop: "8px", padding: "12px", background: "#f3f4f6", borderRadius: "6px", whiteSpace: "pre-wrap" }}>
+                            {selectedOfferDetail?.request?.details || selectedOfferDetail?.requestDetails?.details}
+                          </div>
+                        </div>
+                      )}
+                      {selectedOfferDetail?.request?.note && (
+                        <div>
+                          <strong>Not:</strong>
+                          <div style={{ marginTop: "8px", padding: "12px", background: "#f3f4f6", borderRadius: "6px", whiteSpace: "pre-wrap" }}>
+                            {selectedOfferDetail.request.note}
+                          </div>
+                        </div>
+                      )}
+                      {/* Fields - Form Alanları */}
+                      {(selectedOfferDetail?.request?.quoteRequests?.[0]?.fieldsData || 
+                        selectedOfferDetail?.request?.quoteRequests?.[0]?.fields ||
+                        selectedOfferDetail?.requestDetails?.fields ||
+                        selectedOfferDetail?.request?.fields) && (
+                        <div>
+                          <strong>Fields:</strong>
+                          <div style={{ marginTop: "8px", padding: "12px", background: "#f9fafb", borderRadius: "6px" }}>
+                            {(() => {
+                              const fieldsData = selectedOfferDetail?.request?.quoteRequests?.[0]?.fieldsData;
+                              const fields = selectedOfferDetail?.request?.quoteRequests?.[0]?.fields || 
+                                            selectedOfferDetail?.requestDetails?.fields ||
+                                            selectedOfferDetail?.request?.fields;
+                              
+                              // Önce fieldsData'yı parse et
+                              let parsedFields: any = null;
+                              if (fieldsData) {
+                                try {
+                                  if (typeof fieldsData === 'string') {
+                                    parsedFields = JSON.parse(fieldsData);
+                                  } else if (typeof fieldsData === 'object') {
+                                    parsedFields = fieldsData;
+                                  }
+                                  // fieldsData içindeki fields objesini al
+                                  if (parsedFields && typeof parsedFields === 'object' && parsedFields.fields) {
+                                    parsedFields = parsedFields.fields;
+                                  }
+                                } catch (e) {
+                                  console.error("Fields parse error:", e);
+                                }
+                              }
+                              
+                              const finalFields = parsedFields || fields;
+                              
+                              if (typeof finalFields === 'object' && finalFields !== null && !Array.isArray(finalFields)) {
+                                return (
+                                  <div style={{ display: "grid", gap: "8px" }}>
+                                    {Object.entries(finalFields).map(([key, value]) => (
+                                      <div key={key} style={{ display: "flex", gap: "8px" }}>
+                                        <strong style={{ minWidth: "120px" }}>{key}:</strong>
+                                        <span>{typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value)}</span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                );
+                              }
+                              return String(finalFields || "-");
+                            })()}
+                          </div>
+                        </div>
+                      )}
+                      {/* Related Services - Yapılacak İşlemler */}
+                      {(selectedOfferDetail?.request?.service || selectedOfferDetail?.requestDetails?.service) && (
+                        <div>
+                          <strong>Related Services (Yapılacak İşlemler):</strong>
+                          <div style={{ marginTop: "8px", padding: "12px", background: "#f0fdf4", borderRadius: "6px" }}>
+                            <ul style={{ margin: 0, paddingLeft: "20px" }}>
+                              {(() => {
+                                const service = selectedOfferDetail?.request?.service || selectedOfferDetail?.requestDetails?.service;
+                                const quoteRequest = selectedOfferDetail?.request?.quoteRequests?.[0];
+                                const services: string[] = [];
+                                
+                                // Ana hizmet
+                                if (service?.title || service?.name) {
+                                  services.push(service.title || service.name);
+                                }
+                                
+                                // QuoteRequest'ten hizmet bilgisi
+                                if (quoteRequest?.serviceLabel) {
+                                  services.push(quoteRequest.serviceLabel);
+                                }
+                                
+                                // Fields'dan ilgili hizmetler
+                                const fieldsData = quoteRequest?.fieldsData;
+                                let parsedFields: any = null;
+                                if (fieldsData) {
+                                  try {
+                                    if (typeof fieldsData === 'string') {
+                                      parsedFields = JSON.parse(fieldsData);
+                                    } else if (typeof fieldsData === 'object') {
+                                      parsedFields = fieldsData;
+                                    }
+                                    if (parsedFields && typeof parsedFields === 'object' && parsedFields.fields) {
+                                      parsedFields = parsedFields.fields;
+                                    }
+                                  } catch (e) {
+                                    // Ignore
+                                  }
+                                }
+                                
+                                if (parsedFields && typeof parsedFields === 'object') {
+                                  if (Array.isArray(parsedFields.relatedServices)) {
+                                    parsedFields.relatedServices.forEach((s: any) => services.push(String(s)));
+                                  }
+                                  if (Array.isArray(parsedFields.services)) {
+                                    parsedFields.services.forEach((s: any) => services.push(String(s)));
+                                  }
+                                }
+                                
+                                // Eğer hiç hizmet yoksa, varsayılan mesaj
+                                if (services.length === 0) {
+                                  return <li>Hizmet bilgisi bulunamadı</li>;
+                                }
+                                
+                                // Tekrarları kaldır
+                                const uniqueServices = Array.from(new Set(services));
+                                
+                                return uniqueServices.map((serviceName, index) => (
+                                  <li key={index}>{serviceName}</li>
+                                ));
+                              })()}
+                            </ul>
+                          </div>
+                        </div>
                       )}
                       {selectedOfferDetail?.requestDetails?.address && (
                         <div>
@@ -3198,6 +3521,24 @@ export function AdminPanel() {
                           ].filter(Boolean).join(", ")}
                         </div>
                       )}
+                      {(selectedOfferDetail?.request?.address || selectedOfferDetail?.requestDetails?.address) && (
+                        <div>
+                          <strong>Adres:</strong> {(() => {
+                            const addr = selectedOfferDetail?.request?.address || selectedOfferDetail?.requestDetails?.address;
+                            if (typeof addr === 'object' && addr !== null) {
+                              return [
+                                addr.addressLine || addr.addressLine1,
+                                addr.city,
+                                addr.province,
+                                addr.district,
+                                addr.neighborhood,
+                                addr.postalCode,
+                              ].filter(Boolean).join(", ") || "-";
+                            }
+                            return "-";
+                          })()}
+                        </div>
+                      )}
                       {selectedOfferDetail?.requestDetails?.scheduleStart && (
                         <div>
                           <strong>Başlangıç Tarihi:</strong> {formatDate(selectedOfferDetail.requestDetails.scheduleStart)}
@@ -3207,6 +3548,20 @@ export function AdminPanel() {
                         <div>
                           <strong>Bitiş Tarihi:</strong> {formatDate(selectedOfferDetail.requestDetails.scheduleEnd)}
                         </div>
+                      )}
+                      {(selectedOfferDetail?.request?.scheduleStart || selectedOfferDetail?.request?.scheduleEnd) && (
+                        <>
+                          {selectedOfferDetail.request.scheduleStart && (
+                            <div>
+                              <strong>Başlangıç Tarihi:</strong> {formatDate(selectedOfferDetail.request.scheduleStart)}
+                            </div>
+                          )}
+                          {selectedOfferDetail.request.scheduleEnd && (
+                            <div>
+                              <strong>Bitiş Tarihi:</strong> {formatDate(selectedOfferDetail.request.scheduleEnd)}
+                            </div>
+                          )}
+                        </>
                       )}
                       {selectedOfferDetail?.request?.status && (
                         <div>
@@ -3278,7 +3633,24 @@ export function AdminPanel() {
                                 const itemPrice = offerItem.price || offerItem.requestDetails?.offerPrice || null;
                                 return (
                                   <tr key={offerItem.id}>
-                                    <td>{itemProviderName}</td>
+                                    <td>
+                                      {offerItem.provider?.id ? (
+                                        <span
+                                          style={{ cursor: "pointer", color: "#3b82f6", textDecoration: "underline" }}
+                                          onClick={() => {
+                                            handleUserNameClick(
+                                              offerItem.provider.id,
+                                              itemProviderName,
+                                              offerItem.provider.email || ""
+                                            );
+                                          }}
+                                        >
+                                          {itemProviderName}
+                                        </span>
+                                      ) : (
+                                        itemProviderName
+                                      )}
+                                    </td>
                                     <td>{itemPrice ? `$${itemPrice}` : "-"}</td>
                                     <td>
                                       <span className={`badge badge--${offerItem.status === "APPROVED" ? "success" : offerItem.status === "DECLINED" ? "danger" : "warning"}`}>
@@ -3329,6 +3701,267 @@ export function AdminPanel() {
           </div>
         </div>
       )}
+      </div>
+    );
+  };
+
+  // Kullanıcı Profil Modal'ı
+  const renderUserProfileModal = () => {
+    if (!userProfileModal) return null;
+
+    return (
+      <div
+        className="admin-modal-overlay"
+        role="dialog"
+        aria-modal="true"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) {
+            setUserProfileModal(null);
+            setUserProfileData(null);
+            setAvatarZoomOpen(false);
+          }
+        }}
+      >
+        <div
+          className="admin-modal-content"
+          style={{
+            background: "white",
+            padding: "24px",
+            borderRadius: "8px",
+            maxWidth: "800px",
+            width: "90%",
+            maxHeight: "90vh",
+            overflowY: "auto",
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px" }}>
+            <h2 id="userProfileTitle" style={{ margin: 0 }}>Kullanıcı Profili</h2>
+            <button
+              type="button"
+              className="admin-button tertiary"
+              onClick={() => {
+                setUserProfileModal(null);
+                setUserProfileData(null);
+                setAvatarZoomOpen(false);
+              }}
+              style={{ padding: "8px 16px" }}
+            >
+              ✕
+            </button>
+          </div>
+
+          {userProfileLoading ? (
+            <div style={{ padding: "20px", textAlign: "center" }}>
+              <p>Yükleniyor...</p>
+            </div>
+          ) : userProfileError ? (
+            <div style={{ padding: "20px", textAlign: "center", color: "#ef4444" }}>
+              <p>Hata: {userProfileError}</p>
+            </div>
+          ) : userProfileData ? (
+            <>
+              {/* Profil Başlık */}
+              <div style={{ display: "flex", alignItems: "center", gap: "20px", marginBottom: "24px", padding: "16px", background: "#f9fafb", borderRadius: "8px" }}>
+                <div
+                  style={{
+                    width: "80px",
+                    height: "80px",
+                    borderRadius: "50%",
+                    overflow: "hidden",
+                    cursor: userProfileData.avatarUrl ? "pointer" : "default",
+                    border: "2px solid #e5e7eb",
+                  }}
+                  onClick={() => {
+                    if (userProfileData.avatarUrl) {
+                      setAvatarZoomOpen(true);
+                    }
+                  }}
+                >
+                  {userProfileData.avatarUrl ? (
+                    <img
+                      src={userProfileData.avatarUrl}
+                      alt={`${userProfileData.firstName || ""} ${userProfileData.lastName || ""}`.trim() || "Kullanıcı"}
+                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                    />
+                  ) : (
+                    <div style={{ width: "100%", height: "100%", background: "#3b82f6", display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontSize: "24px", fontWeight: "bold" }}>
+                      {(userProfileData.firstName?.[0] || userProfileData.lastName?.[0] || userProfileModal.userName[0] || "?").toUpperCase()}
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, marginBottom: "4px" }}>
+                    {`${userProfileData.firstName || ""} ${userProfileData.lastName || ""}`.trim() || userProfileModal.userName}
+                  </h3>
+                  <p style={{ margin: 0, color: "#64748b", fontSize: "14px" }}>{userProfileModal.userEmail}</p>
+                  {userProfileData.averageRating !== null && (
+                    <div style={{ marginTop: "8px", display: "flex", alignItems: "center", gap: "8px" }}>
+                      <span style={{ fontSize: "18px", fontWeight: "bold", color: "#f59e0b" }}>
+                        ⭐ {userProfileData.averageRating.toFixed(1)}
+                      </span>
+                      <span style={{ color: "#64748b", fontSize: "14px" }}>
+                        ({userProfileData.totalReviews} değerlendirme)
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Profil Bilgileri */}
+              <div className="admin-card" style={{ marginBottom: "24px" }}>
+                <div className="admin-card__header">
+                  <h3>Profil Bilgileri</h3>
+                </div>
+                <div className="admin-card__content">
+                  <div style={{ display: "grid", gap: "12px" }}>
+                    {userProfileData.city && (
+                      <div>
+                        <strong>Şehir:</strong> {userProfileData.city}
+                      </div>
+                    )}
+                    {userProfileData.province && (
+                      <div>
+                        <strong>İl:</strong> {userProfileData.province}
+                      </div>
+                    )}
+                    {userProfileData.district && (
+                      <div>
+                        <strong>İlçe:</strong> {userProfileData.district}
+                      </div>
+                    )}
+                    {userProfileData.neighborhood && (
+                      <div>
+                        <strong>Mahalle:</strong> {userProfileData.neighborhood}
+                      </div>
+                    )}
+                    {userProfileData.addressLine && (
+                      <div>
+                        <strong>Adres:</strong> {userProfileData.addressLine}
+                      </div>
+                    )}
+                    {userProfileData.postalCode && (
+                      <div>
+                        <strong>Posta Kodu:</strong> {userProfileData.postalCode}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Puanlar ve Yorumlar */}
+              {userProfileData.reviews && userProfileData.reviews.length > 0 && (
+                <div className="admin-card" style={{ marginBottom: "24px" }}>
+                  <div className="admin-card__header">
+                    <h3>Yorumlar ve Değerlendirmeler ({userProfileData.reviews.length})</h3>
+                  </div>
+                  <div className="admin-card__content">
+                    <div style={{ display: "grid", gap: "16px" }}>
+                      {userProfileData.reviews.map((review: any) => (
+                        <div
+                          key={review.id}
+                          style={{
+                            padding: "16px",
+                            background: "#f9fafb",
+                            borderRadius: "8px",
+                            border: "1px solid #e5e7eb",
+                          }}
+                        >
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", marginBottom: "8px" }}>
+                            <div>
+                              <strong>{review.commenterName || "Anonim"}</strong>
+                              <div style={{ marginTop: "4px", display: "flex", alignItems: "center", gap: "4px" }}>
+                                {Array.from({ length: 5 }).map((_, i) => (
+                                  <span key={i} style={{ color: i < review.rating ? "#f59e0b" : "#d1d5db", fontSize: "16px" }}>
+                                    ⭐
+                                  </span>
+                                ))}
+                                <span style={{ marginLeft: "8px", fontSize: "14px", color: "#64748b" }}>
+                                  {formatDate(review.createdAt)}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                          {review.comment && (
+                            <p style={{ margin: 0, color: "#374151", lineHeight: "1.6" }}>{review.comment}</p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {(!userProfileData.reviews || userProfileData.reviews.length === 0) && (
+                <div className="admin-card">
+                  <div className="admin-card__content">
+                    <p style={{ textAlign: "center", color: "#64748b" }}>Henüz yorum yapılmamış.</p>
+                  </div>
+                </div>
+              )}
+            </>
+          ) : null}
+        </div>
+      </div>
+    );
+  };
+
+  // Avatar Büyütme Modal'ı
+  const renderAvatarZoomModal = () => {
+    if (!avatarZoomOpen || !userProfileData?.avatarUrl) return null;
+
+    return (
+      <div
+        className="admin-modal-overlay"
+        role="dialog"
+        aria-modal="true"
+        style={{ background: "rgba(0, 0, 0, 0.9)", zIndex: 10000 }}
+        onClick={() => setAvatarZoomOpen(false)}
+      >
+        <div
+          style={{
+            position: "absolute",
+            top: "50%",
+            left: "50%",
+            transform: "translate(-50%, -50%)",
+            maxWidth: "90vw",
+            maxHeight: "90vh",
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <img
+            src={userProfileData.avatarUrl}
+            alt={`${userProfileData.firstName || ""} ${userProfileData.lastName || ""}`.trim() || "Kullanıcı"}
+            style={{
+              maxWidth: "100%",
+              maxHeight: "90vh",
+              objectFit: "contain",
+              borderRadius: "8px",
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => setAvatarZoomOpen(false)}
+            style={{
+              position: "absolute",
+              top: "16px",
+              right: "16px",
+              background: "rgba(0, 0, 0, 0.7)",
+              color: "white",
+              border: "none",
+              borderRadius: "50%",
+              width: "40px",
+              height: "40px",
+              fontSize: "20px",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            ✕
+          </button>
+        </div>
       </div>
     );
   };
@@ -6669,6 +7302,12 @@ export function AdminPanel() {
         {activePage === "settings" ? renderSettingsPage() : null}
         {activePage === "form-editor" ? renderFormEditorPage() : null}
       </main>
+
+      {/* Kullanıcı Profil Modal'ı */}
+      {renderUserProfileModal()}
+      
+      {/* Avatar Büyütme Modal'ı */}
+      {renderAvatarZoomModal()}
 
       {/* Kullanıcıya Mesaj Gönderme Modal'ı */}
       {userMessageModalOpen && selectedUserId ? (

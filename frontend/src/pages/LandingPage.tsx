@@ -1,5 +1,5 @@
 import type { FormEvent, KeyboardEvent } from "react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, memo } from "react";
 import "./LandingPageClassic.css";
 import { getFooterSections } from "./footerContent";
 import type { CategoryGroup } from "./categoryGroups";
@@ -68,6 +68,28 @@ const getTopCategoryLinks = (t: (key: string) => string) => {
   ];
 };
 
+// Arama butonu component'i - React'in karıştırmasını önlemek için
+const SearchButton = memo(({ onClick }: { onClick: () => void }) => {
+  // Buton içeriğini sabit tutmak için useMemo kullan
+  const buttonText = useMemo(() => "Search", []);
+  
+  return (
+    <button 
+      key="hero-search-button"
+      id="hero-search-button"
+      type="button" 
+      className="search-btn" 
+      data-component="search-button"
+      data-page="landing"
+      onClick={onClick}
+      aria-label="Search"
+    >
+      <span key="hero-search-button-text">{buttonText}</span>
+    </button>
+  );
+});
+SearchButton.displayName = "SearchButton";
+
 export function LandingPage() {
   const { isAuthenticated, openAuthModal, logout } = useAuth();
   const { language } = useLanguage();
@@ -80,6 +102,7 @@ export function LandingPage() {
   const [selectedServiceDetail, setSelectedServiceDetail] = useState<ServiceDetail | null>(null);
   const [stats, setStats] = useState<StatsData | null>(null);
   const [statsLoading, setStatsLoading] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [allServices, setAllServices] = useState<Array<{ id: number; name: string; slug: string; groupSlug: string }>>([]);
   const [searchResults, setSearchResults] = useState<Array<{ id: number; name: string; slug: string; groupSlug: string }>>([]);
   const [showSearchResults, setShowSearchResults] = useState(false);
@@ -128,6 +151,68 @@ export function LandingPage() {
     };
   }, []);
 
+  // Çok dilli arama fonksiyonu
+  const searchInAllLanguages = useCallback((searchTerm: string, services: Array<{ id: number; name: string; slug: string; groupSlug: string }>) => {
+    if (!searchTerm.trim()) {
+      return [];
+    }
+    
+    const normalizedSearch = searchTerm.toLowerCase().trim();
+    const matchedServices = new Set<number>(); // Duplicate'leri önlemek için
+    
+    // Her servis için kontrol et
+    services.forEach((service) => {
+      const serviceName = service.name;
+      
+      // 1. Türkçe isimle eşleşme kontrolü
+      if (serviceName.toLowerCase().includes(normalizedSearch)) {
+        matchedServices.add(service.id);
+        return;
+      }
+      
+      // 2. SERVICE_TRANSLATIONS'da tüm dillerde arama
+      if (SERVICE_TRANSLATIONS[serviceName]) {
+        const translations = SERVICE_TRANSLATIONS[serviceName];
+        
+        // İngilizce, Fransızca, Türkçe çevirilerini kontrol et
+        const enTranslation = translations.en?.toLowerCase() || "";
+        const frTranslation = translations.fr?.toLowerCase() || "";
+        const trTranslation = translations.tr?.toLowerCase() || serviceName.toLowerCase();
+        
+        if (
+          enTranslation.includes(normalizedSearch) ||
+          frTranslation.includes(normalizedSearch) ||
+          trTranslation.includes(normalizedSearch)
+        ) {
+          matchedServices.add(service.id);
+        }
+      }
+    });
+    
+    // 3. Ters arama: Arama teriminin çevirilerini kontrol et (sadece bir kez)
+    // Örneğin "cleaning" yazıldığında, "cleaning" içeren tüm servisleri bul
+    Object.entries(SERVICE_TRANSLATIONS).forEach(([key, translations]) => {
+      const enTrans = translations.en?.toLowerCase() || "";
+      const frTrans = translations.fr?.toLowerCase() || "";
+      const trTrans = translations.tr?.toLowerCase() || key.toLowerCase();
+      
+      if (
+        enTrans.includes(normalizedSearch) ||
+        frTrans.includes(normalizedSearch) ||
+        trTrans.includes(normalizedSearch)
+      ) {
+        // Bu çeviriye sahip servisi bul
+        const matchingService = services.find(s => s.name === key);
+        if (matchingService) {
+          matchedServices.add(matchingService.id);
+        }
+      }
+    });
+    
+    // Eşleşen servisleri döndür
+    return services.filter(service => matchedServices.has(service.id));
+  }, []);
+
   // Arama sonuçlarını filtrele
   useEffect(() => {
     if (!searchValue.trim()) {
@@ -135,13 +220,11 @@ export function LandingPage() {
       setShowSearchResults(false);
       return;
     }
-    const search = searchValue.toLowerCase().trim();
-    const filtered = allServices.filter((service) => 
-      service.name.toLowerCase().includes(search)
-    ).slice(0, 10); // İlk 10 sonucu göster
+    
+    const filtered = searchInAllLanguages(searchValue, allServices).slice(0, 10); // İlk 10 sonucu göster
     setSearchResults(filtered);
     setShowSearchResults(filtered.length > 0);
-  }, [searchValue, allServices]);
+  }, [searchValue, allServices, searchInAllLanguages]);
 
   // Helper function to translate service names
   const translateServiceName = useCallback((serviceName: string): string => {
@@ -336,16 +419,16 @@ export function LandingPage() {
   return (
     <div>
       <header>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 20px", backgroundColor: "#fff", borderBottom: "1px solid #e2e8f0" }}>
-          <LanguageSelector reverse={true} />
-          <LanguageSelector />
-        </div>
-        <nav>
-          <a href="#" className="logo">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 20px", backgroundColor: "#fff", borderBottom: "1px solid #e2e8f0", position: "relative" }}>
+          <div className="language-selector--mobile-compact">
+            <LanguageSelector reverse={true} />
+          </div>
+          <a href="#" className="logo" style={{ position: "absolute", left: "50%", transform: "translateX(-44%)", display: "flex", alignItems: "center", gap: "12px" }}>
             <img 
               src="/images/canada-flag.png" 
               alt="Kanada Bayrağı" 
               className="logo-flag"
+              style={{ marginRight: "0" }}
               onError={(e) => {
                 // Görsel yüklenemezse emoji göster
                 const target = e.currentTarget;
@@ -356,8 +439,26 @@ export function LandingPage() {
                 target.parentNode?.insertBefore(emoji, target);
               }}
             />
-            CanadaWork
+            <span style={{ margin: "0 8px" }}>CanadaWork</span>
+            <img 
+              src="/images/canada-flag.png" 
+              alt="Kanada Bayrağı" 
+              className="logo-flag logo-flag-right"
+              style={{ marginLeft: "0" }}
+              onError={(e) => {
+                // Görsel yüklenemezse emoji göster
+                const target = e.currentTarget;
+                target.style.display = 'none';
+                const emoji = document.createElement('span');
+                emoji.textContent = '🇨🇦';
+                emoji.className = 'logo-flag logo-flag-right';
+                target.parentNode?.insertBefore(emoji, target);
+              }}
+            />
           </a>
+          <LanguageSelector />
+        </div>
+        <nav>
           <ul className="nav-categories" aria-label={t("nav.categories")}>
             {getTopCategoryLinks(t).map((item) => {
               const isActive = typeof window !== "undefined" && window.location.pathname === item.href;
@@ -405,17 +506,15 @@ export function LandingPage() {
             </a>
             ) : null}
           </div>
-          <button type="button" className="mobile-menu-btn" aria-label={t("common.openMenu")}>
-            ☰
-          </button>
         </nav>
       </header>
 
       <main>
-        <section className="hero" style={{ position: "relative" }}>
-          <p className="hero-subtitle">{pageTranslations.hero.description}</p>
+        <section className="hero hero--category hero--landing">
           <div className="search-container" style={{ position: "relative" }}>
             <input
+              key="hero-search-input"
+              id="hero-search-input"
               type="text"
               className="search-input"
               placeholder={t("categoryPage.searchPlaceholder")}
@@ -435,9 +534,9 @@ export function LandingPage() {
               }}
               onKeyDown={handleSearchKeyDown}
             />
-            <button type="button" className="search-btn" onClick={handleSearch}>
-              {t("common.search")}
-            </button>
+            <SearchButton 
+              onClick={handleSearch}
+            />
             {showSearchResults && searchResults.length > 0 && (
               <div style={{
                 position: "absolute",
@@ -480,7 +579,7 @@ export function LandingPage() {
                     }}
                   >
                     <span style={{ fontWeight: "600", color: "#1f2a44", fontSize: "0.95rem" }}>
-                      {service.name}
+                      {translateServiceName(service.name)}
                     </span>
                     <span style={{ fontSize: "0.75rem", color: "#64748b" }}>
                       {service.groupSlug === "temizlik" ? t("categories.cleaning") :
@@ -757,7 +856,9 @@ export function LandingPage() {
         </div>
         <div className="footer-bottom">
           {pageTranslations.footer.bottom}
-          <span className="footer-emblem" aria-hidden="true">🦁 {t("landing.design")}</span>
+          <span className="footer-emblem" aria-hidden="true">
+            <img src="/images/logo-small.png.png" alt="Design" style={{ width: "24px", height: "24px", verticalAlign: "middle" }} />
+          </span>
         </div>
       </footer>
 

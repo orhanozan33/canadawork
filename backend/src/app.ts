@@ -162,41 +162,41 @@ export function createApp() {
   registerRoutes(app);
 
   // Global error handler middleware - tüm yakalanmamış hataları yakalar
-  app.use((err: Error, req: express.Request, res: express.Response, next: express.NextFunction) => {
-    console.error("Unhandled error:", {
-      message: err.message,
-      stack: err.stack,
-      url: req.url,
-      method: req.method,
-      body: req.body,
-      query: req.query,
-    });
-    
-    return res.status(500).json({
-      message: "Bir hata oluştu. Lütfen tekrar deneyin.",
-      error: process.env.NODE_ENV === "development" ? err.message : undefined,
-    });
-  });
-
-  // Global error handler - tüm hataları yakalar
   app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+    // Eğer response zaten gönderilmişse, bir şey yapma
+    if (res.headersSent) {
+      return next(err);
+    }
+
+    const statusCode = err.statusCode || err.status || 500;
+    const message = err.message || "Internal Server Error";
+    
+    // Detaylı hata loglama
     console.error("❌ Global Error Handler:", {
       error: err.message,
       stack: err.stack,
       method: req.method,
       url: req.url,
       path: req.path,
+      body: req.body,
+      query: req.query,
+      statusCode,
+      timestamp: new Date().toISOString(),
     });
-    
-    const statusCode = err.statusCode || err.status || 500;
-    const message = err.message || "Internal Server Error";
     
     res.status(statusCode).json({
       success: false,
-      message: message,
+      message: process.env.NODE_ENV === "production" 
+        ? "Bir hata oluştu. Lütfen tekrar deneyin." 
+        : message,
       ...(process.env.NODE_ENV === "development" && { 
         stack: err.stack,
-        error: err.message 
+        error: err.message,
+        details: {
+          method: req.method,
+          path: req.path,
+          url: req.url,
+        }
       }),
     });
   });

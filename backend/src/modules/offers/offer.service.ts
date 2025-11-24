@@ -1,8 +1,9 @@
-import { OfferStatus, QuoteRequestStatus, ServiceRequestStatus } from "@prisma/client";
+import { OfferStatus, QuoteRequestStatus, ServiceRequestStatus, Role, Prisma } from "@prisma/client";
 import { prisma } from "../../core/prisma";
 import { queueNotification } from "../notifications/notification.service";
 import { createServiceRequestFromQuote, deriveQuoteInputFromRecord } from "../quoteRequests/quoteRequest.service";
 import { SubmitOfferInput } from "./offer.schema";
+import { createReview } from "../reviews/review.service";
 
 export async function submitOffer(providerId: string, input: SubmitOfferInput) {
   // requestId serviceRequestId, quoteRequestId veya trackingCode olabilir
@@ -72,18 +73,18 @@ export async function submitOffer(providerId: string, input: SubmitOfferInput) {
       } else {
         // serviceRequest yoksa, otomatik olarak oluştur
         if (!quoteRequest.customerId) {
-          throw new Error("Bu ilan için müşteri bilgisi bulunamadı.");
+          throw new Error("Customer information not found for this listing.");
         }
-        const derivedInput = deriveQuoteInputFromRecord(quoteRequest);
+        const derivedInput = deriveQuoteInputFromRecord(quoteRequest as any);
         const createdServiceRequest = await createServiceRequestFromQuote({
           customerId: quoteRequest.customerId,
           trackingCode: quoteRequest.trackingCode,
           input: derivedInput,
           group: quoteRequest.group,
           service: quoteRequest.service,
-        });
+        } as any);
         if (!createdServiceRequest) {
-          throw new Error("Hizmet talebi oluşturulamadı.");
+          throw new Error("Service request could not be created.");
         }
         serviceRequestId = createdServiceRequest.id;
         
@@ -114,7 +115,7 @@ export async function submitOffer(providerId: string, input: SubmitOfferInput) {
   });
 
   if (existingPendingOffer) {
-    throw new Error("Bu ilana ait bekleyen teklifiniz varken yeni teklif veremezsiniz.");
+    throw new Error("You cannot submit a new offer while you have a pending offer for this listing.");
   }
 
   const request = await prisma.serviceRequest.findUnique({
@@ -135,6 +136,7 @@ export async function submitOffer(providerId: string, input: SubmitOfferInput) {
         select: {
           id: true,
           providerId: true,
+          status: true,
         },
       },
     },
@@ -200,9 +202,9 @@ export async function submitOffer(providerId: string, input: SubmitOfferInput) {
   return offer;
 }
 
-export function listProviderOffers(providerId: string) {
+export async function listProviderOffers(providerId: string) {
   try {
-    return prisma.offer.findMany({
+    return await prisma.offer.findMany({
       where: { providerId },
       include: {
         request: {
@@ -213,8 +215,22 @@ export function listProviderOffers(providerId: string) {
               },
             },
             customer: {
-              include: {
-                profile: true,
+              select: {
+                id: true,
+                email: true,
+                profile: {
+                  select: {
+                    id: true,
+                    firstName: true,
+                    lastName: true,
+                    province: true,
+                    city: true,
+                    district: true,
+                    neighborhood: true,
+                    addressLine: true,
+                    postalCode: true,
+                  },
+                },
               },
             },
             offers: {
@@ -225,7 +241,26 @@ export function listProviderOffers(providerId: string) {
                 status: true,
               },
             },
-            quoteRequests: true,
+            quoteRequests: {
+              select: {
+                id: true,
+                trackingCode: true,
+                fieldsData: true,
+                address: true,
+                contact: true,
+                scheduleStart: true,
+                scheduleEnd: true,
+                offerPrice: true,
+                note: true,
+                status: true,
+                timeStart: true,
+                timeEnd: true,
+              },
+              take: 1, // Sadece ilk quoteRequest'i al (en yeni)
+              orderBy: {
+                id: "desc",
+              },
+            },
             _count: {
               select: {
                 offers: true,
@@ -238,6 +273,14 @@ export function listProviderOffers(providerId: string) {
     });
   } catch (error) {
     console.error("listProviderOffers failed:", error);
+    // Daha detaylı hata loglama
+    if (error instanceof Error) {
+      console.error("Error details:", {
+        message: error.message,
+        stack: error.stack,
+        providerId,
+      });
+    }
     throw error;
   }
 }
@@ -247,19 +290,55 @@ export function listOffersForRequest(requestId: string) {
     where: { requestId },
     include: {
       provider: {
-        include: {
-          profile: true,
+        select: {
+          id: true,
+          email: true,
+          profile: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              province: true,
+              city: true,
+              district: true,
+              neighborhood: true,
+              addressLine: true,
+              postalCode: true,
+            },
+          },
         },
       },
+      request: true,
     },
-    orderBy: { submittedAt: "asc" },
+    orderBy: { submittedAt: "desc" },
   });
 }
 
 export function listOffersPendingReview() {
   return prisma.offer.findMany({
     where: { status: OfferStatus.SUBMITTED },
-    include: { request: true, provider: true },
+    include: { 
+      request: true, 
+      provider: {
+        select: {
+          id: true,
+          email: true,
+          profile: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              province: true,
+              city: true,
+              district: true,
+              neighborhood: true,
+              addressLine: true,
+              postalCode: true,
+            },
+          },
+        },
+      },
+    },
     orderBy: { submittedAt: "asc" },
   });
 }
@@ -268,8 +347,22 @@ export function listAllOffers() {
   return prisma.offer.findMany({
     include: {
       provider: {
-        include: {
-          profile: true,
+        select: {
+          id: true,
+          email: true,
+          profile: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              province: true,
+              city: true,
+              district: true,
+              neighborhood: true,
+              addressLine: true,
+              postalCode: true,
+            },
+          },
         },
       },
       request: {
@@ -280,8 +373,22 @@ export function listAllOffers() {
             },
           },
           customer: {
-            include: {
-              profile: true,
+            select: {
+              id: true,
+              email: true,
+              profile: {
+                select: {
+                  id: true,
+                  firstName: true,
+                  lastName: true,
+                  province: true,
+                  city: true,
+                  district: true,
+                  neighborhood: true,
+                  addressLine: true,
+                  postalCode: true,
+                },
+              },
             },
           },
         },
@@ -295,7 +402,25 @@ export async function deleteOffer(id: string, userId?: string): Promise<void> {
   const offer = await prisma.offer.findUnique({
     where: { id },
     include: {
-      provider: true,
+      provider: {
+        select: {
+          id: true,
+          email: true,
+          profile: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              province: true,
+              city: true,
+              district: true,
+              neighborhood: true,
+              addressLine: true,
+              postalCode: true,
+            },
+          },
+        },
+      },
       request: true,
     },
   });
@@ -325,11 +450,20 @@ export function adminReviewOffer(id: string, status: OfferStatus, adminNote?: st
   });
 }
 
-export async function customerDecision(offerId: string, customerId: string, decision: OfferStatus.APPROVED | OfferStatus.DECLINED) {
+export async function customerDecision(offerId: string, customerId: string, decision: OfferStatus) {
   const offer = await prisma.offer.findUnique({
     where: { id: offerId },
     include: {
-      request: true,
+      request: {
+        include: {
+          quoteRequests: {
+            select: {
+              trackingCode: true,
+            },
+            take: 1,
+          },
+        },
+      },
       provider: {
         select: {
           id: true,
@@ -344,11 +478,12 @@ export async function customerDecision(offerId: string, customerId: string, deci
     throw new Error("Offer not found for customer");
   }
 
-  if (![OfferStatus.APPROVED, OfferStatus.UNDER_REVIEW, OfferStatus.SUBMITTED].includes(offer.status)) {
+  const reviewableStatuses: OfferStatus[] = [OfferStatus.APPROVED, OfferStatus.UNDER_REVIEW, OfferStatus.SUBMITTED];
+  if (!reviewableStatuses.includes(offer.status)) {
     throw new Error("Offer not reviewable");
   }
 
-  const operations = [] as Parameters<typeof prisma.$transaction>[0];
+  const operations: Array<Prisma.PrismaPromise<unknown>> = [];
   let pendingOffersToDecline: Array<{ id: string; providerId: string; submittedAt: Date | null; amount: number; currency: string }> = [];
 
   operations.push(
@@ -383,7 +518,7 @@ export async function customerDecision(offerId: string, customerId: string, deci
       id: item.id,
       providerId: item.providerId,
       submittedAt: item.submittedAt,
-      amount: item.amount,
+      amount: Number(item.amount),
       currency: item.currency,
     }));
     operations.push(
@@ -434,42 +569,68 @@ export async function customerDecision(offerId: string, customerId: string, deci
     );
   }
 
-  const [updatedOffer] = await prisma.$transaction(operations);
+  const results = await prisma.$transaction(operations);
+  const updatedOffer = results[0] as typeof offer;
 
   if (offer.providerId) {
     const basePayload = {
       offerId,
       requestId: offer.requestId,
       requestTitle: offer.request.title,
-      trackingCode: offer.request.trackingCode,
+      trackingCode: offer.request.quoteRequests?.[0]?.trackingCode ?? null,
       decision,
       amount: offer.amount,
       currency: offer.currency,
-      submittedAt: updatedOffer.submittedAt?.toISOString() ?? new Date().toISOString(),
+      submittedAt: updatedOffer?.submittedAt?.toISOString() ?? new Date().toISOString(),
       customerId,
       providerId: offer.providerId,
     } satisfies Record<string, unknown>;
 
     if (decision === OfferStatus.APPROVED) {
+      // Teklif onaylandığında provider'a 1 puan ver
+      if (offer.providerId) {
+        try {
+          // İlk SUPER_ADMIN kullanıcısını bul (sistem kullanıcısı olarak)
+          const systemUser = await prisma.user.findFirst({
+            where: { role: Role.SUPER_ADMIN },
+            select: { id: true },
+          });
+
+          if (systemUser) {
+            await createReview(systemUser.id, {
+              revieweeId: offer.providerId,
+              rating: 1,
+              comment: `Offer approved - Bonus point for: ${offer.request.title}`,
+              offerId: offerId,
+            });
+            console.log("✅ Offer approved bonus (1 point) given to provider:", offer.providerId);
+          }
+        } catch (error) {
+          // Review tablosu yoksa veya başka bir hata varsa sessizce geç
+          console.warn("Could not give offer approved bonus", { providerId: offer.providerId, error: error instanceof Error ? error.message : String(error) });
+        }
+      }
+
       await Promise.all([
         queueNotification(offer.providerId, "IN_APP", "offer.awarded", {
           ...basePayload,
-          message: "Tebrikler! İş sizindir. Müşteri ile iletişime geçin.",
+          message: "Congratulations! The job is yours. Please contact the customer.",
         }),
         queueNotification(offer.providerId, "EMAIL", "offer.awarded", {
           ...basePayload,
-          message: "Tebrikler! İş sizindir. Müşteri ile iletişime geçin.",
+          message: "Congratulations! The job is yours. Please contact the customer.",
         }),
         queueNotification(customerId, "IN_APP", "offer.awarded.customer", {
           ...basePayload,
-          message: "Teklifi başarıyla verdiniz. Sağlayıcı ile iletişime geçebilirsiniz.",
+          message: "You have successfully awarded the offer. You can contact the provider.",
         }),
       ]);
     } else if (decision === OfferStatus.DECLINED) {
       await Promise.all([
         queueNotification(offer.providerId, "IN_APP", "offer.declined", {
           ...basePayload,
-          message: "Üzgünüz, teklifiniz uygun görülmedi.",
+          title: "Your Offer Was Declined",
+          message: "Sorry, your offer was not suitable.",
         }),
       ]);
     }
@@ -484,14 +645,15 @@ export async function customerDecision(offerId: string, customerId: string, deci
             offerId: item.id,
             requestId: offer.requestId,
             requestTitle: offer.request.title,
-            trackingCode: offer.request.trackingCode,
+            trackingCode: offer.request.quoteRequests?.[0]?.trackingCode ?? null,
             decision: OfferStatus.DECLINED,
             amount: item.amount,
             currency: item.currency,
             submittedAt: item.submittedAt?.toISOString() ?? new Date().toISOString(),
             customerId,
             providerId: item.providerId,
-            message: "Üzgünüz, teklifiniz uygun görülmedi.",
+            title: "Your Offer Was Declined",
+            message: "Sorry, your offer was not suitable.",
           }),
         ),
     );

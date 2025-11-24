@@ -130,7 +130,7 @@ export const OfferController = {
       const offers = await listProviderOffers(req.user.id);
       return res.json({
         offers: offers.map((offer) => {
-        const request = offer.request;
+        const request = (offer as any).request;
         const primaryQuote = request?.quoteRequests?.[0] ?? null;
         const trackingCode = primaryQuote?.trackingCode ?? null;
         const customerProfile = request?.customer?.profile;
@@ -143,7 +143,7 @@ export const OfferController = {
         const fieldsDataRecord = extractPlainRecord(primaryQuote?.fieldsData ?? null);
         const fieldsRecord = extractFieldsFromData(primaryQuote?.fieldsData ?? null);
         const offerCount = request?._count?.offers ?? 0;
-        const awardedOffer = request?.offers?.find((item) => item.status === OfferStatus.APPROVED) ?? null;
+        const awardedOffer = request?.offers?.find((item: { status: OfferStatus }) => item.status === OfferStatus.APPROVED) ?? null;
         const awardedAmount = awardedOffer ? Number(awardedOffer.amount) : null;
         const awardedOfferId = awardedOffer?.id ?? null;
         const awardedProviderId = awardedOffer?.providerId ?? null;
@@ -227,7 +227,20 @@ export const OfferController = {
 
   adminList: async (_req: AuthenticatedRequest, res: Response) => {
     const offers = await listAllOffers();
-    res.json({ offers });
+    // Decimal amount'ları number'a çevir
+    const normalizedOffers = offers.map((offer: any) => ({
+      ...offer,
+      amount: offer.amount 
+        ? (typeof offer.amount === 'object' && offer.amount !== null && 'toNumber' in offer.amount 
+            ? (offer.amount as any).toNumber() 
+            : typeof offer.amount === 'number' 
+            ? offer.amount 
+            : typeof offer.amount === 'string' 
+            ? parseFloat(offer.amount) 
+            : null)
+        : null,
+    }));
+    res.json({ offers: normalizedOffers });
   },
 
   delete: async (req: AuthenticatedRequest, res: Response) => {
@@ -272,7 +285,7 @@ export const OfferController = {
     }
 
     const payload = customerDecisionSchema.parse(req.body);
-    const decisionMap: Record<string, OfferStatus.APPROVED | OfferStatus.DECLINED> = {
+    const decisionMap: Record<string, OfferStatus> = {
       APPROVED: OfferStatus.APPROVED,
       DECLINED: OfferStatus.DECLINED,
     };

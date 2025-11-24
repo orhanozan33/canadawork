@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { Role } from "@prisma/client";
-import { getUserById, listUsers, updateUser } from "./user.service";
+import { getUserById, listUsers, updateUser, getUserPublicProfile, getUserServices, updateUserAvatar, updateUserProfile } from "./user.service";
 import { listQuoteRequestsByCustomer } from "../quoteRequests/quoteRequest.service";
 import { mapQuoteRequestRecord } from "../quoteRequests/quoteRequest.controller";
 
@@ -68,6 +68,106 @@ export const UserController = {
     const records = await listQuoteRequestsByCustomer(userId);
     const requests = records.map(mapQuoteRequestRecord);
     res.json({ requests });
+  },
+
+  async getPublicProfile(req: Request, res: Response) {
+    try {
+      const userId = req.params.id;
+      console.log("🔵 Getting public profile for userId:", userId);
+      const profile = await getUserPublicProfile(userId);
+      if (!profile) {
+        console.log("🔵 Profile not found for userId:", userId);
+        return res.status(404).json({ message: "User not found" });
+      }
+      console.log("🔵 Profile found, returning data");
+      res.json(profile);
+    } catch (error) {
+      console.error("🔵 Error getting user public profile:", error);
+      console.error("🔵 Error stack:", error instanceof Error ? error.stack : "No stack");
+      res.status(500).json({ 
+        message: "Internal server error",
+        error: process.env.NODE_ENV === "development" ? (error instanceof Error ? error.message : String(error)) : undefined
+      });
+    }
+  },
+
+  async getUserServices(req: Request, res: Response) {
+    try {
+      const userId = req.params.id;
+      const result = await getUserServices(userId);
+      res.json(result);
+    } catch (error) {
+      console.error("Error getting user services:", error);
+      res.status(500).json({ 
+        message: "Internal server error",
+        error: process.env.NODE_ENV === "development" ? (error instanceof Error ? error.message : String(error)) : undefined
+      });
+    }
+  },
+
+  async updateAvatar(req: Request, res: Response) {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const { avatarDataUrl } = req.body as { avatarDataUrl?: string };
+      
+      if (!avatarDataUrl) {
+        return res.status(400).json({ message: "Avatar data URL is required" });
+      }
+
+      const result = await updateUserAvatar(userId, avatarDataUrl);
+      res.json(result);
+    } catch (error) {
+      console.error("Error updating user avatar:", error);
+      res.status(500).json({ 
+        message: error instanceof Error ? error.message : "Internal server error",
+        error: process.env.NODE_ENV === "development" ? (error instanceof Error ? error.stack : String(error)) : undefined
+      });
+    }
+  },
+
+  async updateProfile(req: Request, res: Response) {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const {
+        firstName,
+        lastName,
+        phone,
+        province,
+        city,
+        district,
+        neighborhood,
+        addressLine,
+        postalCode,
+      } = req.body;
+
+      const result = await updateUserProfile(userId, {
+        firstName,
+        lastName,
+        phone,
+        province,
+        city,
+        district,
+        neighborhood,
+        addressLine,
+        postalCode,
+      });
+
+      res.json({ user: result });
+    } catch (error) {
+      console.error("Error updating user profile:", error);
+      res.status(500).json({ 
+        message: error instanceof Error ? error.message : "Internal server error",
+        error: process.env.NODE_ENV === "development" ? (error instanceof Error ? error.stack : String(error)) : undefined
+      });
+    }
   },
 };
 

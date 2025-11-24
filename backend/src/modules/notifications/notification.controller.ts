@@ -9,12 +9,18 @@ export const NotificationController = {
     }
 
     try {
+      console.log("📬 Fetching notifications for user:", req.user.id);
       const notifications = await listNotifications(req.user.id);
+      console.log("✅ Notifications fetched successfully, count:", notifications.length);
       res.json({ notifications });
     } catch (error) {
-      console.error("Notifications fetch failed", error);
+      console.error("❌ Notifications fetch failed:", {
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        userId: req.user?.id,
+      });
       return res.status(500).json({ 
-        message: "Bildirimler yüklenemedi. Lütfen tekrar deneyin.",
+        message: "Mesajlar yüklenemedi. Lütfen tekrar deneyin.",
         error: error instanceof Error ? error.message : "Unknown error"
       });
     }

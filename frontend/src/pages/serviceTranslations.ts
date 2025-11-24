@@ -848,8 +848,8 @@ export const SERVICE_TRANSLATIONS: Record<string, Record<string, string>> = {
     "ar": "نقل غسالة الملابس", "fa": "انتقال ماشین لباسشویی", "zh": "洗衣机搬运", "ja": "洗濯機の移動", "hi": "वॉशिंग मशीन स्थानांतरण", "he": "העברת מכונת כביסה",
   },
   "Çöp Taşıma": {
-    "en": "Garbage Moving", "fr": "Transport de Déchets", "it": "Çöp Taşıma", "es": "Çöp Taşıma",
-    "ar": "Çöp Taşıma", "fa": "Çöp Taşıma", "zh": "Çöp Taşıma", "ja": "Çöp Taşıma", "hi": "Çöp Taşıma", "he": "Çöp Taşıma",
+    "en": "Garbage Removal", "fr": "Élimination des Déchets", "it": "Rimozione Rifiuti", "es": "Eliminación de Basura",
+    "ar": "إزالة القمامة", "fa": "حذف زباله", "zh": "垃圾清除", "ja": "ごみ除去", "hi": "कचरा हटाना", "he": "הסרת אשפה",
   },
   "Depo Kiralama": {
     "en": "Warehouse Rental", "fr": "Location d'Entrepôt", "it": "Noleggio Magazzino", "es": "Alquiler de Almacén",
